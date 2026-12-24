@@ -36,6 +36,8 @@ test('actions appear for everyone, and a server restart in mid-game loses nothin
 	server,
 	watch
 }) => {
+	// Finding the server again alone may take 25 seconds.
+	test.setTimeout(90_000);
 	const ann = await person(browser, server);
 	const ben = await person(browser, server);
 	watch(ann);
