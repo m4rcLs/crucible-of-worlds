@@ -31,6 +31,8 @@ Accounts, matchmaking with strangers, native mobile apps, real-time combat, AI-g
 | [08-roadmap.md](08-roadmap.md) | Milestones and tasks |
 | [09-terrain.md](09-terrain.md) | Tiles, climate, corruption, alignment, and their optional rules |
 | [10-names.md](10-names.md) | Name suggestions and naming styles |
+| [11-personas-objectives.md](11-personas-objectives.md) | God personas and bonus objectives: reasons, numbers, what the app needs |
+| [table-rules.md](../table-rules.md) | Rules for personas and objectives, playable at the table without the app |
 
 ## Terms
 

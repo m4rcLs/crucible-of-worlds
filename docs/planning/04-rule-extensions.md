@@ -179,9 +179,4 @@ Artifacts are created through powers that already exist:
 
 ## Later: god personas and bonus objectives
 
-These get their own design round before M10. The architecture prepares for them in two places:
-
-- **Modifiers** can change any cost, roll or limit, and always show their source.
-- **Triggers** react to events in the chronicle, for example "first city founded in a desert".
-
-Questions for later: Do personas have rule effects or only flavour? Are objectives open or secret? What do they give, when nobody can win?
+Designed, not built yet. Rules: [table-rules.md](../table-rules.md). Reasons, numbers and what the app needs: [11-personas-objectives.md](11-personas-objectives.md).

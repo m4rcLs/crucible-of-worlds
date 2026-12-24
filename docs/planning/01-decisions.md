@@ -98,6 +98,23 @@ Details in [09-terrain.md](09-terrain.md).
 | D-80 | Other naming styles | Lobby option, on by default without a GM. When on, every name can use any style |
 | D-81 | Number of styles | 24 at launch: 17 inspired by real languages, 7 fantasy |
 
+### Fourth round: god personas and bonus objectives
+
+Details in [11-personas-objectives.md](11-personas-objectives.md), rules in [table-rules.md](../table-rules.md).
+
+| ID | Topic | Decision |
+|---|---|---|
+| D-82 | Persona | A secret goal and a short character. No abilities |
+| D-83 | Drawing gods | Draw two, keep one |
+| D-84 | Reward of a god | Up to 10 power at the end of an age |
+| D-85 | Third Age | Instead of power, one to three sentences of the epilogue |
+| D-86 | Objectives | Three lie open for everyone. At the table with a deck of cards |
+| D-87 | Reward of an objective | 2 to 6 power, depending on the card |
+| D-88 | Table rules | In English for now |
+
+Filled in by me, tell me if something is wrong: with 6 to 8 players everyone draws one god, because there are ten per age.
+An ordinary deck of playing cards replaces printed cards. The objective row always holds at least one simple objective. At most one objective per turn.
+
 ## Details filled in while updating
 
 Small consequences of your answers. Tell me if one of them is wrong.

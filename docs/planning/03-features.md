@@ -66,7 +66,7 @@ Release **1.0** is the first public version (after M8). **Later** features have 
 | F-47 | Three name suggestions wherever something is named, always editable | 1.0 |
 | F-48 | 24 naming styles with description and live examples, chosen per race | 1.0 |
 | F-41 | HellMarch battles, loose, with odds shown in simple words | Later (M9) |
-| F-42 | God personas and bonus objectives | Later (M10) |
+| F-42 | [God personas and bonus objectives](11-personas-objectives.md) | Later (M10) |
 | F-43 | HellMarch battles on a tactical map with sieges | Later (M11) |
 
 ## History and lore
