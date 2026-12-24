@@ -29,6 +29,12 @@ export const software = [
 	['uqr', 'MIT']
 ] as const;
 
+/** Fonts with the file that holds their licence. */
+export const fonts = [
+	['Alegreya', 'alegreya'],
+	['Alegreya Sans', 'alegreya-sans']
+] as const;
+
 export const privacy: Both = {
 	en: [
 		{

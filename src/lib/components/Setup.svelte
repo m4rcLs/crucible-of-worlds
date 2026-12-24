@@ -44,7 +44,7 @@
 		<ol class="flex flex-1 flex-wrap items-center gap-1 text-sm">
 			{#each steps as p, i (p)}
 				<li class="flex items-center gap-1" aria-current={i === at ? 'step' : undefined}>
-					{#if i}<Icon name="right" size={14} />{/if}
+					{#if i}<span class="max-md:hidden"><Icon name="right" size={14} /></span>{/if}
 					<span
 						class="rounded-full px-2 py-0.5 transition-colors duration-500 {i === at
 							? 'bg-accent text-(--on-accent) font-semibold'

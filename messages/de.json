@@ -2100,5 +2100,7 @@
 	"numbers_all": "Alle {n} zeigen",
 	"numbers_power_share": "Wohin die Macht der Götter floss",
 	"numbers_terrain": "Woraus die Länder bestehen",
-	"numbers_climate": "Der Himmel darüber"
+	"numbers_climate": "Der Himmel darüber",
+	"credits_fonts": "Schriften",
+	"credits_fonts_text": "Gestaltet von Juan Pablo del Peral für Huerta Tipográfica."
 }

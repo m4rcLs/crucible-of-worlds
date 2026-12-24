@@ -20,6 +20,8 @@
 		"db:generate": "drizzle-kit generate"
 	},
 	"dependencies": {
+		"@fontsource-variable/alegreya": "5.3.1",
+		"@fontsource/alegreya-sans": "5.3.1",
 		"better-sqlite3": "^13.2.0",
 		"drizzle-orm": "^0.45.4",
 		"simplex-noise": "^4.0.3",

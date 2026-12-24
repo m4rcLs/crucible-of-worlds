@@ -121,6 +121,12 @@ Details in [11-personas-objectives.md](11-personas-objectives.md), rules in [tab
 | D-91 | Deleted worlds | Count only in the total sums, which never shrink. All other numbers cover existing worlds only |
 | D-92 | Practice worlds | Never count |
 
+## Fonts
+
+| ID | Topic | Decision |
+|---|---|---|
+| D-93 | Typeface | Alegreya for headings, stories and map names, Alegreya Sans for everything else. Served by our own server |
+
 Filled in by me, tell me if something is wrong: with 6 to 8 players everyone draws one god, because there are ten per age.
 An ordinary deck of playing cards replaces printed cards. The objective row always holds at least one simple objective. At most one objective per turn.
 

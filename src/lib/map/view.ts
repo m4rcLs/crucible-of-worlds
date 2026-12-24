@@ -47,7 +47,8 @@ interface Options {
 	cover?: boolean;
 }
 
-const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, "URW Palladio L", P052, Georgia, serif';
+const SERIF =
+	'"Alegreya Variable", "Iowan Old Style", "Palatino Linotype", Palatino, "URW Palladio L", P052, Georgia, serif';
 
 /** The map on screen: camera, input, animation and everything on top of the landscape. */
 export class MapView {
@@ -125,6 +126,8 @@ export class MapView {
 		on(top, 'pointerup', (e) => this.up(e, true));
 		on(top, 'pointercancel', (e) => this.up(e, false));
 		on(top, 'pointerleave', () => this.opt.onHover?.(-1, 0, 0));
+		// Names are written again once their letters have arrived.
+		on(document.fonts, 'loadingdone', () => (this.overlay = true));
 		on(top, 'wheel', (e: WheelEvent) => this.wheel(e), { passive: false });
 		const size = new ResizeObserver(() => this.resize());
 		size.observe(box);
@@ -818,6 +821,12 @@ export class MapView {
 	/** The whole map as an image. */
 	async picture(labels: boolean, scale = 1): Promise<Blob> {
 		if (!this.L) throw new Error('No map');
+		if (labels) {
+			// The picture must not be painted before the letters are there.
+			const names = JSON.stringify([this.map?.places, this.map?.rivers, this.game?.races, this.tokens]);
+			const styles = ['600', '700', 'italic 600'];
+			await Promise.all(styles.map((x) => document.fonts.load(`${x} 16px ${SERIF}`, names))).catch(() => {});
+		}
 		const [c, g] = sheet(this.L.width, this.L.height, scale);
 		const v: View = { x: 0, y: 0, w: this.L.width, h: this.L.height, scale };
 		this.ground.paint(g, 0, 0, v.w, v.h);

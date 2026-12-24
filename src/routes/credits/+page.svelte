@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Page from '#lib/components/Page.svelte';
-	import { software, works } from '#lib/content/pages.ts';
+	import { fonts, software, works } from '#lib/content/pages.ts';
 	import { t } from '#lib/i18n.ts';
 
 	let { data } = $props();
@@ -28,5 +28,12 @@
 	<h2>{t('credits_software')}</h2>
 	<ul>
 		{#each software as [name, license] (name)}<li>{name} <span class="hint">({license})</span></li>{/each}
+	</ul>
+	<h2>{t('credits_fonts')}</h2>
+	<p>{t('credits_fonts_text')}</p>
+	<ul>
+		{#each fonts as [name, file] (name)}<li>
+				{name} <span class="hint">(<a href="/licenses/{file}.txt">SIL Open Font License 1.1</a>)</span>
+			</li>{/each}
 	</ul>
 </Page>

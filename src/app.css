@@ -1,4 +1,11 @@
 @import 'tailwindcss';
+/* Served by us. Browsers only load the alphabets and styles a page really shows. */
+@import '@fontsource-variable/alegreya/wght.css';
+@import '@fontsource-variable/alegreya/wght-italic.css';
+@import '@fontsource/alegreya-sans/400.css';
+@import '@fontsource/alegreya-sans/400-italic.css';
+@import '@fontsource/alegreya-sans/500.css';
+@import '@fontsource/alegreya-sans/700.css';
 
 @theme inline {
 	--color-bg: var(--bg);
@@ -11,7 +18,9 @@
 	--color-bad: var(--bad);
 	--color-good: var(--good);
 	--color-table: var(--table);
-	--font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'URW Palladio L', P052, Georgia, serif;
+	--font-sans: 'Alegreya Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+	--font-serif:
+		'Alegreya Variable', 'Iowan Old Style', 'Palatino Linotype', Palatino, 'URW Palladio L', P052, Georgia, serif;
 }
 
 :root {
@@ -116,19 +125,24 @@
 	}
 }
 
+/* Digits of equal height as well as equal width. */
+@utility tabular-nums {
+	font-variant-numeric: lining-nums tabular-nums;
+}
+
 @layer base {
 	html {
 		background:
 			linear-gradient(0deg, color-mix(in srgb, transparent, var(--bg) var(--veil)) 0 100%),
 			url('./textures/paper.webp'), var(--bg);
 		color: var(--text);
-		font-family:
-			system-ui,
-			-apple-system,
-			'Segoe UI',
-			Roboto,
-			'Noto Sans',
-			sans-serif;
+		font-family: var(--font-sans);
+		/* Small letters of the same height in every font, also while Alegreya is still loading. */
+		font-size-adjust: 0.5;
+		font-variant-numeric: lining-nums;
+		/* Its word gaps are narrow, and rounding to whole pixels would swallow some of them. */
+		word-spacing: 0.08em;
+		text-rendering: geometricPrecision;
 		line-height: 1.5;
 		-webkit-text-size-adjust: 100%;
 	}
@@ -239,7 +253,7 @@
 			inset 0 1px 0 var(--edge),
 			0 1px 1px var(--under),
 			0 2px 5px var(--well);
-		font-weight: 550;
+		font-weight: 500;
 		text-decoration: none;
 		transition:
 			background-color 0.18s,

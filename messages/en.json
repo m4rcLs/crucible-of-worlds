@@ -2100,5 +2100,7 @@
 	"numbers_all": "Show all {n}",
 	"numbers_power_share": "Where the gods' power flowed",
 	"numbers_terrain": "What the lands are made of",
-	"numbers_climate": "The skies above"
+	"numbers_climate": "The skies above",
+	"credits_fonts": "Fonts",
+	"credits_fonts_text": "Designed by Juan Pablo del Peral for Huerta Tipográfica."
 }
