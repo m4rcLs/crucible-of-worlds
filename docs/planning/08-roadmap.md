@@ -36,8 +36,8 @@ They need you, other people or the real server:
   and 79 % with 4. A clear victory, where the winner decides, happens in 28 %, 36 %, 45 %, 55 % and 64 %.
 - **T-810 load:** 100 worlds with 400 connected players on two CPU threads: 3,000 commands in 30 seconds, none failed, 95 % answered
   within 4 ms, about 310 MB of memory (`node scripts/load.mjs`).
-- **T-007 restore:** tried on a real container, including a crash. `deploy/compose.yaml` itself is untested, because podman-compose
-  is not installed on the development machine.
+- **T-007 restore:** tried on a real container, including a crash. `deploy/compose.yaml` and `deploy/nginx.conf` are untested, because podman-compose
+  and nginx are not installed on the development machine.
 - **Added:** removing a player's name also erases it from the stored history.
 
 ## Before the start
