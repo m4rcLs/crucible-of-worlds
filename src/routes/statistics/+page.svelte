@@ -142,12 +142,12 @@
 		<h2 class="mt-10 mb-4">{t('numbers_land')}</h2>
 		<div class="grid gap-5 md:grid-cols-2">
 			<section class="card p-5 md:col-span-2">
-				<h3>{t('terrains')}</h3>
+				<h3>{t('numbers_terrain')}</h3>
 				<p class="hint mb-3">{t('numbers_share')}</p>
 				<ShareBars rows={terrain} of={total(g.terrain)} top={12} wide />
 			</section>
 			<section class="card p-5">
-				<h3>{t('climates')}</h3>
+				<h3>{t('numbers_climate')}</h3>
 				<p class="hint mb-3">{t('numbers_share')}</p>
 				<ShareBars rows={rows(g.climate, (k) => t(`climate_${k}`))} of={total(g.climate)} />
 			</section>

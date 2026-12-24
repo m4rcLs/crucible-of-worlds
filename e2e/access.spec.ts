@@ -148,7 +148,7 @@ for (const scheme of ['light', 'dark'] as const)
 			await create(page, 'Aldermoor', 'Ann');
 			await begin(page);
 			await page.goto('/statistics');
-			await expect(page.getByRole('heading', { name: 'Terrains' })).toBeVisible();
+			await expect(page.getByRole('heading', { name: 'What the lands are made of' })).toBeVisible();
 			expect(await faults(page, 'statistics')).toEqual([]);
 		});
 		test('set-up', async ({ browser, server }) => {

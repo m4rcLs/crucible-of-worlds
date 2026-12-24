@@ -85,7 +85,7 @@ export const privacy: Both = {
 					'Backups are kept for 14 days. Deleted data disappears from them after that time.',
 					'Reports are deleted after 12 months.'
 				],
-				'The public statistics add up all worlds, without practice worlds and without names or texts. Of a deleted world only its share of the sums remains, such as the number of its rounds and cities. These sums say nothing about any person.'
+				'The annals are public statistics. They add up all worlds, without practice worlds and without names or texts. Of a deleted world only its share of the sums remains, such as the number of its rounds and cities. These sums say nothing about any person.'
 			]
 		},
 		{
@@ -152,7 +152,7 @@ export const privacy: Both = {
 					'Sicherungen werden 14 Tage aufbewahrt. Danach sind gelöschte Daten auch dort verschwunden.',
 					'Meldungen werden nach 12 Monaten gelöscht.'
 				],
-				'Die öffentliche Statistik zählt alle Welten zusammen, ohne Übungswelten und ohne Namen oder Texte. Von einer gelöschten Welt bleibt nur ihr Anteil an den Summen, zum Beispiel die Zahl ihrer Runden und Städte. Diese Summen sagen nichts über eine Person aus.'
+				'Die Annalen sind eine öffentliche Statistik. Sie zählen alle Welten zusammen, ohne Übungswelten und ohne Namen oder Texte. Von einer gelöschten Welt bleibt nur ihr Anteil an den Summen, zum Beispiel die Zahl ihrer Runden und Städte. Diese Summen sagen nichts über eine Person aus.'
 			]
 		},
 		{

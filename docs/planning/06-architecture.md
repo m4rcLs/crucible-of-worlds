@@ -169,7 +169,7 @@ To be checked before launch; this is not legal advice.
 
 ## Public statistics
 
-The page `/statistics` adds up all worlds. It contains counts only: no names, texts, links or anything still secret.
+The page `/statistics`, called the annals in the app, adds up all worlds. It contains counts only: no names, texts, links or anything still secret.
 
 - **Counting:** the engine turns a world and its history into a tally (`tally.ts`). Undone events do not count. The result is stored per world and only counted again after something has happened there.
 - **Refreshing:** at most every ten minutes, when someone opens the page. Other requests are let through between two worlds.
