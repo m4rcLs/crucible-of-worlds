@@ -4,10 +4,11 @@
 	import { getTool } from '#lib/client/tool.svelte.ts';
 	import { ui } from '#lib/client/ui.svelte.ts';
 	import { isTerm } from '#lib/content/glossary.ts';
-	import { activeSeat, explain, ideas, type Option } from '#lib/engine/index.ts';
+	import { activeSeat, choosing, explain, ideas, type Option } from '#lib/engine/index.ts';
 	import { t } from '#lib/i18n.ts';
 	import Count from './Count.svelte';
 	import ActionForm from './ActionForm.svelte';
+	import Goals from './Goals.svelte';
 	import Icon from './Icon.svelte';
 	import PendingList from './PendingList.svelte';
 	import Pledge from './Pledge.svelte';
@@ -37,7 +38,10 @@
 </script>
 
 {#if tool.key && lobby.mine}
-	{#key tool.key}<div class="from-right h-full"><ActionForm /></div>{/key}
+	{#key tool.key}<div class="from-right flex h-full flex-col">
+			<div class="min-h-0 flex-1"><ActionForm /></div>
+			<Goals ready />
+		</div>{/key}
 {:else}
 	<div class="h-full overflow-y-auto p-3 {used ? 'from-left' : ''}">
 		<div class="mb-3 flex items-baseline gap-2">
@@ -46,7 +50,7 @@
 			</span>
 			<Term id="power" />
 			{#if roll}<span class="hint ml-auto" title={t('dice')}>
-					{roll.dice.join(' + ')}{roll.bonus ? ` + ${roll.bonus}` : ''}
+					{roll.dice.join(' + ')}{roll.bonus ? ` + ${roll.bonus}` : ''}{roll.goal ? ` + ${roll.goal}` : ''}
 				</span>{/if}
 		</div>
 		{#if !lobby.mine && now}<p class="hint mb-3">{t('not_your_turn', { name: s.seats[now].name })}</p>{/if}
@@ -63,6 +67,12 @@
 				</div>
 			</section>
 		{/if}
+		{#if lobby.me && lobby.own?.gods.length === 2 && choosing(s, lobby.me)}
+			<button type="button" class="btn main mb-4 w-full" onclick={() => (ui.god = true)}>
+				<Icon name="god" />{t('god_choose_open')}
+			</button>
+		{/if}
+		<Goals />
 		<PendingList />
 		{#each groups as g (g)}
 			<section class="mb-4">

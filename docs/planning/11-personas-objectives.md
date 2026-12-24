@@ -1,9 +1,9 @@
 # God personas and bonus objectives
 
 Design for milestone M10. The rules themselves, with all gods and objectives, are in [table-rules.md](../table-rules.md).
-They work without the app, and the app will use the same ones. This document holds the reasons, the numbers and what the app needs.
+They work without the app, and the app uses the same ones. This document holds the reasons, the numbers and how the app does it.
 
-**Status:** draft for you to try out. Nothing of it is built.
+**Status:** built, as two options of a world that are off by default. The numbers have not been tried in a real game yet.
 
 ## What the design brief gave us
 
@@ -58,8 +58,30 @@ What to watch when trying it out: Volath, Zorya and the gods of the Second Age m
 
 ## In the app
 
-Both parts are separate options of a world, off by default. Values, scale and the texts of gods and objectives are data, so they can be adjusted
-without touching the logic. HTML and other markup is never allowed in them.
+Both parts are separate options of a world, off by default: "Secret gods" and "Bonus objectives". They can be switched when setting up a world.
+Marks and rewards are lists in `src/lib/engine/gods.ts` and `goals.ts`, and a test compares them with [table-rules.md](../table-rules.md).
+
+### On the screen
+
+| What | Where |
+|---|---|
+| Choosing between two gods | A dialog at the start of an age. Closing it is allowed; without a choice, the first god counts when the round ends |
+| Own god, marks of all ten gods, scale | Tab "Gods" beside the map |
+| Which gods an action would feed | Above the button that carries out the action |
+| Objectives | Above the list of powers. Those the current turn fulfils are highlighted and can be claimed |
+| Prophecies | Tab "Gods" in the Third Age |
+| Reveal | In the dialog that opens a new age, and in one of its own at the end |
+| Epilogue | A page of its own in the world book, one god after the other. The lead can skip somebody |
+
+### Settled while building
+
+- Claiming an objective ends the free undo of the turn, because it uncovers a new card.
+- The ground a world starts with does not count for "Endless land". Otherwise its grassland would be the largest landscape from the beginning.
+- "Island chain": the two islands are at most four hexes apart. "Into the unknown": at least a tenth of width plus height of the map, but never less than four hexes.
+- "Boom" accepts a new building if growing cities are switched off.
+- Power from gods and objectives comes with the next dice and is not cut by the limit on saved power.
+- Prophecies are marked as "come true" by any player after a question. Whoever disagrees says so in the chat; there is no vote.
+- Continuing a finished world discards what is left of the epilogue.
 
 ### What the app can recognise
 
@@ -89,16 +111,16 @@ The other players can object as with any action.
 
 ### Secrecy
 
-Today every player's browser receives the complete state of the world and every event. A god stored there could be read by anyone with a little skill.
-Secret gods therefore stay in a separate table on the server. Each player only receives their own, and the reveal is the first public event about it.
-The same applies to exports, the read-only link and backups given to others. HellMarch orders (M9) need the same mechanism, so it is built once.
+Every player's browser receives the complete state of the world and every event. A god stored there could be read by anyone with a little skill.
+The public state therefore only says which *places* of a shuffled pile a player drew. The order of the pile comes from a secret number per world, which
+stays in the table `secret` on the server, like the choice between the two gods. Each player only receives their own gods, and the reveal is the first
+public event about it. The read-only link and exports contain nothing secret. HellMarch orders (M9) can use the same mechanism.
 
 ### Further points
 
-- Marks are counted from the chronicle. After an undo or a rollback, they are simply counted again.
-- Objectives drawn after an undo must not change, otherwise players could look through the pile. The order of a pile is fixed at the start of an age, on the server.
+- Marks belong to the state of the world, so an undo or a rollback takes them back as well.
+- The order of a pile is fixed on the server, so an undo cannot be used to look through it.
 - Whoever joins late draws from the remaining gods, if there are any. Gods of removed players are not replaced.
-- The epilogue becomes a page of its own in the world book.
 - A world with only one player can use the objectives. A god persona works too, but without the guessing.
 
 ## Not taken over
@@ -107,8 +129,8 @@ A vote for the most inspiring creation (+3 power) and titles for three fulfilled
 Free naming as a reward: naming is already free in the app.
 A few of the earlier objective ideas are left out because they overlap with others, such as the fall of an empire or a betrayal within an order.
 
-## Before building
+## Still open
 
-1. Play one round at the table with [table-rules.md](../table-rules.md).
-2. Write down the marks of all ten gods and the objectives fulfilled per age.
-3. Adjust marks, scale and rewards, then start with T-1003 (T-1002 is this trial).
+1. Try the numbers in a real game, at the table or in the app: marks of all ten gods and objectives fulfilled per age (T-1002).
+2. Adjust marks, scale and rewards if needed, in the lists and in [table-rules.md](../table-rules.md) together.
+3. Printable cards. An ordinary deck of cards does the job until then.

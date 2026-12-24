@@ -1,6 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import * as webpush from 'web-push';
-import { activeSeat, type Game, type GameEvent, type Lang, type SeatId } from '#lib/engine/index.ts';
+import { activeSeat, teller, type Game, type GameEvent, type Lang, type SeatId } from '#lib/engine/index.ts';
 import { sentence } from '#lib/content/chronicle.ts';
 import { t as text } from '#lib/i18n.ts';
 import { unseal } from './crypto.ts';
@@ -53,6 +53,9 @@ export function notices(before: Game, after: Game, events: GameEvent[]): Notice[
 	const world = { world: after.name };
 	if (now && (now !== activeSeat(before) || before.round !== after.round))
 		out.push({ seat: now, kind: 'turn', key: 'push_turn', params: world });
+	const next = teller(after)?.seat;
+	if (next && next !== teller(before)?.seat)
+		out.push({ seat: next, kind: 'turn', key: 'push_epilogue', params: world });
 	for (const v of Object.values(after.votes)) {
 		if (before.votes[v.id] || ['kind', 'terrain', 'climate', 'preset', 'landPreset', 'default'].includes(v.subject.k))
 			continue;

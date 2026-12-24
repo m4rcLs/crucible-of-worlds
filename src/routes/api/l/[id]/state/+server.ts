@@ -6,7 +6,7 @@ export const GET: RequestHandler = (e) => {
 	const id = e.params.id!;
 	const { seat, row } = reader(e, id);
 	return Response.json(
-		{ ...lobbies.view(id), me: seat, code: seat ? row.code : null, warned: row.warnedAt },
+		{ ...lobbies.view(id, seat), me: seat, code: seat ? row.code : null, warned: row.warnedAt },
 		{ headers: { 'cache-control': 'no-store' } }
 	);
 };

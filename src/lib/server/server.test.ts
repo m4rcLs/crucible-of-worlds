@@ -47,7 +47,7 @@ const run = (id: string, seat: string | null, command: any, receipt?: string) =>
 	if (!r.ok) throw new Error(`${JSON.stringify(command)} → ${r.code}`);
 	return r;
 };
-function world(power = 200) {
+function world(power = 200, more: [string, unknown][] = []) {
 	const id = app.lobbies.create('Test', 'en');
 	const seats = ['Ann', 'Ben'].map((name) => {
 		const { seat, token } = app.lobbies.addSeat(id, 'en');
@@ -57,12 +57,7 @@ function world(power = 200) {
 	const [a, b] = seats;
 	run(id, a.seat, {
 		do: 'setting',
-		values: [
-			['map.w', 16],
-			['map.h', 12],
-			['power.start', power],
-			['ages.min.0', 1]
-		]
+		values: [['map.w', 16], ['map.h', 12], ['power.start', power], ['ages.min.0', 1], ...more]
 	});
 	run(id, a.seat, { do: 'gen', seed: 5, template: 'one' });
 	while (state(id).phase !== 'playing') run(id, a.seat, { do: 'advance' });
@@ -134,7 +129,7 @@ describe('lobbies', () => {
 		run(id, a.seat, { do: 'forget' });
 		const rows = app.db.select().from(app.schema.event).where(eq(app.schema.event.lobby, id)).all();
 		const saved = app.db.select().from(app.schema.snapshot).where(eq(app.schema.snapshot.lobby, id)).all();
-		expect(JSON.stringify([rows, saved, app.lobbies.view(id)])).not.toMatch(/"Ann"|\\"Ann\\"|Annabel/);
+		expect(JSON.stringify([rows, saved, app.lobbies.view(id, null)])).not.toMatch(/"Ann"|\\"Ann\\"|Annabel/);
 		expect(JSON.stringify(rows)).toContain('Ben');
 		const now = JSON.stringify(state(id));
 		app = await boot();
@@ -254,6 +249,89 @@ describe('messages', () => {
 		const sent = JSON.parse(options.body);
 		expect(sent.allowed_mentions).toEqual({ parse: [] });
 		expect(sent.embeds[0].url).toBe(`https://example.org/l/${id}`);
+	});
+});
+
+describe('secret gods', () => {
+	const on: [string, unknown][] = [
+		['rules.gods', true],
+		['rules.goals', true]
+	];
+	test('reach only the player who drew them, until the age ends', async () => {
+		const { id, a, b } = world(200, on);
+		const got: Record<string, any[]> = { a: [], b: [], guest: [] };
+		const stops = [
+			app.lobbies.listen(id, a.seat, 0, (m) => got.a.push(m)),
+			app.lobbies.listen(id, b.seat, 0, (m) => got.b.push(m)),
+			app.lobbies.listen(id, null, 0, (m) => got.guest.push(m))
+		];
+		const first = app.lobbies.view(id, a.seat).own!;
+		const other = app.lobbies.view(id, b.seat).own!;
+		expect(first.gods).toHaveLength(2);
+		expect(first.kept).toBeNull();
+		expect(first.gods.some((g) => other.gods.includes(g))).toBe(false);
+		expect(app.lobbies.view(id, null).own).toBeNull();
+
+		run(id, a.seat, { do: 'keepGod', n: 1 });
+		expect(app.lobbies.run(id, a.seat, { do: 'keepGod', n: 0 })).toMatchObject({ ok: false, code: 'godKept' });
+		expect(app.lobbies.view(id, a.seat).own).toEqual({ gods: first.gods, kept: 1 });
+		// The choice itself is in nobody else's messages and in nothing that is stored for the history.
+		expect(got.guest.some((m) => m.t === 'own')).toBe(false);
+		expect(got.b.filter((m) => m.t === 'own').every((m) => String(m.own.gods) === String(other.gods))).toBe(true);
+		const choice = app.lobbies.history(id).events.findLast((e) => e.type === 'godKept')!;
+		expect(choice.data).toEqual({ quiet: true });
+		expect(choice.p).toEqual([[`chosen.1:${a.seat}`, true]]);
+		const saved = app.db.select().from(app.schema.snapshot).where(eq(app.schema.snapshot.lobby, id)).all();
+		const seed = app.db.select().from(app.schema.secret).where(eq(app.schema.secret.seat, '')).all();
+		const open = JSON.stringify([app.lobbies.history(id), app.lobbies.view(id, null), saved, got.guest]);
+		for (const x of seed) expect(open).not.toContain(x.value);
+
+		// A restart or taking something back deals nothing anew.
+		const seat = turn(id);
+		run(id, seat, { do: 'act', action: { do: 'shapeLand', terrain: 'forest', hexes: [land(id)], size: 3 } });
+		run(id, seat, { do: 'undo' });
+		stops.forEach((f) => f());
+		app = await boot();
+		expect(app.lobbies.view(id, a.seat).own).toEqual({ gods: first.gods, kept: 1 });
+		expect(app.lobbies.view(id, b.seat).own).toEqual(other);
+
+		for (const p of [a, b]) run(id, p.seat, { do: 'ageWish', on: true });
+		while (state(id).age === 0) run(id, turn(id), { do: 'endTurn' });
+		const shown = app.lobbies.history(id).events.find((e) => e.type === 'gods')!.data.list;
+		expect(shown.find((x: any) => x.seat === a.seat).god).toBe(first.gods[1]);
+		expect(shown.find((x: any) => x.seat === b.seat).god).toBe(other.gods[0]);
+		expect(app.lobbies.view(id, a.seat).own!.kept).toBeNull();
+	});
+	test('worlds saved before the gods existed go on', async () => {
+		const { id, a } = world();
+		const row = app.db.select().from(app.schema.snapshot).where(eq(app.schema.snapshot.lobby, id)).get()!;
+		const old = JSON.parse(row.state);
+		for (const k of ['gods', 'deals', 'chosen', 'goals', 'acts', 'struck', 'swing', 'prophecies', 'epilogue'])
+			delete old[k];
+		delete old.settings.rules.gods;
+		delete old.settings.rules.goals;
+		app.db
+			.update(app.schema.snapshot)
+			.set({ state: JSON.stringify(old) })
+			.where(eq(app.schema.snapshot.lobby, id))
+			.run();
+		app = await boot();
+		const seat = turn(id);
+		run(id, seat, {
+			do: 'act',
+			action: { do: 'catastrophe', name: 'Fall', terrain: 'ash', hexes: [land(id)] }
+		});
+		expect(state(id).struck).toHaveLength(1);
+		for (const path of ['rules.gods', 'rules.goals']) {
+			run(id, a.seat, { do: 'propose', subject: { k: 'setting', path, value: true } });
+			const vote = Object.keys(state(id).votes)[0];
+			for (const p of Object.keys(state(id).seats))
+				if (state(id).votes[vote]) app.lobbies.run(id, p, { do: 'vote', vote, yes: true });
+		}
+		const { round } = state(id);
+		while (state(id).round === round) run(id, turn(id), { do: 'endTurn' });
+		expect(state(id).goals!.row).toHaveLength(3);
+		expect(app.lobbies.view(id, a.seat).own!.gods).toHaveLength(2);
 	});
 });
 

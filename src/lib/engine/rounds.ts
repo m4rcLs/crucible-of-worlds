@@ -2,9 +2,12 @@ import { has } from './catalog.ts';
 import { neighbours } from './hex.ts';
 import { alive, members, players } from './query.ts';
 import { Reject, Tx } from './tx.ts';
-import type { Pending, Seat, SeatId } from './types.ts';
+import type { Pending, Seat } from './types.ts';
 import { perform } from './actions.ts';
 import { arrive } from './battle.ts';
+import { dealGods, reveal } from './gods.ts';
+import { layGoals } from './goals.ts';
+import { price } from './watch.ts';
 
 /** Average power of the players already in the game, for late joiners (D-32). */
 function joinWaiting(tx: Tx) {
@@ -26,14 +29,19 @@ export function startRound(tx: Tx) {
 	tx.set('stage', 'turns');
 	joinWaiting(tx);
 	const all = players(tx.s);
-	const rolls: Record<SeatId, { dice: number[]; bonus: number; start: number[][] }> = {};
+	const due = s.goals?.due ?? {};
+	dealGods(tx);
+	layGoals(tx);
+	const rolls: typeof s.rolls = {};
 	for (const p of all) {
 		const dice = tx.roll(2);
 		let power = p.power + dice[0] + dice[1] + p.low;
 		if (s.settings.power.save) power = Math.min(power, Math.max(p.power, s.settings.power.save));
-		tx.set(`seats.${p.id}.power`, power);
-		rolls[p.id] = { dice, bonus: p.low, start: [] };
+		const goal = due[p.id] ?? 0;
+		tx.set(`seats.${p.id}.power`, power + goal);
+		rolls[p.id] = { dice, bonus: p.low, ...(goal ? { goal } : {}), start: [] };
 	}
+	if (tx.s.goals && Object.keys(due).length) tx.set('goals.due', {});
 	// Separate roll for the order; ties are rolled again among those who tied.
 	const sort = (group: Seat[], depth = 0): Seat[] => {
 		if (group.length < 2 || depth > 20) return group;
@@ -59,6 +67,12 @@ function freshTurn(tx: Tx) {
 	tx.set('deeds', {});
 	tx.set('undo', []);
 	tx.set('turnAt', tx.ctx.now);
+	if (tx.s.gods) {
+		tx.set('gods.turn', Array(10).fill(0));
+		tx.set('gods.hexes', []);
+		tx.set('gods.made', []);
+	}
+	if (tx.s.goals) tx.set('goals.done', false);
 }
 
 export function endTurn(tx: Tx, how: 'done' | 'skipped' | 'left' = 'done') {
@@ -70,6 +84,11 @@ export function endTurn(tx: Tx, how: 'done' | 'skipped' | 'left' = 'done') {
 		tx.set(`seats.${id}.low`, bonus);
 		tx.log('endTurn', { how, power: p.power, bonus }, { seat: id });
 	}
+	if (tx.s.acts.length)
+		tx.set(
+			'acts',
+			tx.s.acts.filter((a) => a.seat !== id)
+		);
 	let next = tx.s.active + 1;
 	while (next < tx.s.order.length && tx.s.seats[tx.s.order[next]]?.removed) next++;
 	tx.set('active', next);
@@ -116,7 +135,9 @@ function attempt(tx: Tx, p: Pending) {
 	}
 	const seat = tx.ctx.seat;
 	tx.ctx.seat = p.seat;
+	const from = tx.s.acts.length;
 	perform(tx, p.seat, action);
+	price(tx, from, p.paid ?? 0);
 	tx.ctx.seat = seat;
 }
 
@@ -173,6 +194,7 @@ export function finishRound(tx: Tx) {
 	const enough = s.ageRound >= free[s.age] ? wish >= 1 : s.ageRound >= min[s.age] && wish > all.length / 2;
 	if (enough) {
 		tx.set('ageWish', []);
+		reveal(tx);
 		if (s.age >= 2) {
 			tx.set('phase', 'finished');
 			tx.log('end', {}, { seat: null });

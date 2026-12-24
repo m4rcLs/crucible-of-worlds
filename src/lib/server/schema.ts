@@ -61,6 +61,21 @@ export const snapshot = sqliteTable(
 	(t) => [primaryKey({ columns: [t.lobby, t.seq] })]
 );
 
+/** What only one player may know, or nobody yet. Never part of events, snapshots, exports or the read-only view. */
+export const secret = sqliteTable(
+	'secret',
+	{
+		lobby: text('lobby')
+			.notNull()
+			.references(() => lobby.id, { onDelete: 'cascade' }),
+		/** Empty for what belongs to the world, such as the order of the piles. */
+		seat: text('seat').notNull().default(''),
+		key: text('key').notNull(),
+		value: text('value').notNull()
+	},
+	(t) => [primaryKey({ columns: [t.lobby, t.seat, t.key] })]
+);
+
 /** Commands already carried out, so that a repeated request has no effect. */
 export const receipt = sqliteTable(
 	'receipt',

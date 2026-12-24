@@ -171,6 +171,9 @@ export const orderKinds = ['guild', 'knights', 'sect', 'pirates', 'scholars', 's
 export const artifactKinds = ['weapon', 'armour', 'jewel', 'book', 'relic', 'other'] as const;
 export const landmarks = ['waterfall', 'ruin', 'cave', 'monolith', 'gate', 'tree', 'geyser', 'other'] as const;
 
+/** What a free command or an event is about, where a god takes an interest in it. */
+export const subjects = ['art', 'custom', 'festival', 'realm'];
+
 export const colors = ['#b3402e', '#2f6fa8', '#3d7d45', '#a3701a', '#7a4b9c', '#1f7f7a', '#a83c74', '#5c5f66'] as const;
 export const symbols = [
 	'sun',

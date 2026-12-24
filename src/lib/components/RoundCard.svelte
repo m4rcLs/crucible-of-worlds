@@ -57,7 +57,9 @@
 					<td class="py-1.5">
 						{#if r}<span class="flex items-center gap-1.5">
 								<Dice values={r.dice} delay={i * 140} /><span class="after-dice" style:--i={i}>
-									{#if r.bonus}+{r.bonus}{/if} <strong>= {r.dice[0] + r.dice[1] + r.bonus}</strong>
+									{#if r.bonus}+{r.bonus}{/if}
+									{#if r.goal}<span title={t('dice_goal')}>+{r.goal}<Icon name="goal" size={14} /></span>{/if}
+									<strong>= {r.dice[0] + r.dice[1] + r.bonus + (r.goal ?? 0)}</strong>
 								</span>
 							</span>{/if}
 					</td>

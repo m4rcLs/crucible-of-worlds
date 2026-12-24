@@ -38,6 +38,8 @@
 	import { tip } from '#lib/client/tip.svelte.ts';
 	import Badge from './Badge.svelte';
 	import ConditionField from './ConditionField.svelte';
+	import GodDetails from './GodDetails.svelte';
+	import { godName } from '#lib/content/house.ts';
 	import Icon from './Icon.svelte';
 	import Modal from './Modal.svelte';
 	import NameField from './NameField.svelte';
@@ -669,11 +671,17 @@
 					placeholder={t('story_eg')}></textarea>
 			</details>
 		{/if}
+		{#if s.gods}<GodDetails />{/if}
 		{#if avatar && key === 'commandAvatar' && avatar.by !== me}<p class="hint">
 				{t('foreign_note', { name: s.seats[avatar.by]?.name ?? '' })}
 			</p>{/if}
 	</div>
 	<footer class="border-line space-y-2 border-t p-3">
+		{#if tool.feeds.length && s.gods}<p class="hint flex gap-1.5">
+				<Icon name="god" size={16} />{t('god_feeds', {
+					names: tool.feeds.map((i) => godName(s.gods!.age, i)).join(', ')
+				})}
+			</p>{/if}
 		<table class="w-full text-sm">
 			<tbody>
 				{#if costs.length > 1}{#each costs as [name, v], i (i)}<tr>

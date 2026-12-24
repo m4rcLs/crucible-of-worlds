@@ -87,6 +87,7 @@ erDiagram
   LOBBY ||--o{ SNAPSHOT : has
   LOBBY ||--o{ CHAT_MESSAGE : has
   LOBBY ||--o| WEBHOOK : has
+  LOBBY ||--o{ SECRET : has
   SEAT ||--o{ PUSH_SUBSCRIPTION : has
   EVENT ||--o{ COMMENT : receives
 ```
@@ -101,6 +102,7 @@ erDiagram
 | `comment` | id, lobby, event, seat, text, time |
 | `push_subscription` | seat, address, keys, selected events |
 | `webhook` | lobby, address (encrypted), selected events |
+| `secret` | lobby, seat (empty for the world), key, value. Never part of the public state, see [secret gods](11-personas-objectives.md#secrecy) |
 
 A snapshot is saved at the end of every round, so loading never has to replay the whole history.
 
@@ -120,6 +122,7 @@ A snapshot is saved at the end of every round, so loading never has to replay th
 | Artifact | place, bonus, provenance |
 | Pending action | command, owner, due round, supporters |
 | Vote | subject, eligible seats, ballots, result |
+| Gods, objectives | places drawn from a hidden pile, marks of the ten gods, open objectives, power due with the next dice |
 
 ## A command from start to finish
 

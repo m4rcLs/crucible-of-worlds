@@ -1,4 +1,15 @@
-import { decide, evolve, newGame, replay, seeded, voided, type Command, type Game, type GameEvent } from '../index.ts';
+import {
+	decide,
+	evolve,
+	newGame,
+	replay,
+	seeded,
+	voided,
+	type Command,
+	type Game,
+	type GameEvent,
+	type Hidden
+} from '../index.ts';
 
 /** A lobby in memory: does what the server does, with repeatable dice. */
 export class Table {
@@ -7,11 +18,28 @@ export class Table {
 	events: GameEvent[] = [];
 	now = 1000;
 	random: () => number;
+	/** Gods the players kept, as the server would store them. */
+	kept: Record<string, number> = {};
+	hidden: Hidden;
 	/** Dice to use next, before random ones. */
 	dice: number[] = [];
 
 	constructor(seed = 1, names = ['a', 'b', 'c']) {
 		this.random = seeded(seed);
+		this.hidden = {
+			order: (pack, n) => {
+				let h = seed;
+				for (const c of pack) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+				const rnd = seeded(h);
+				const list = Array.from({ length: n }, (_, i) => i);
+				for (let i = n - 1; i > 0; i--) {
+					const j = Math.floor(rnd() * (i + 1));
+					[list[i], list[j]] = [list[j], list[i]];
+				}
+				return list;
+			},
+			kept: (deal, seat) => this.kept[`${deal}:${seat}`] ?? null
+		};
 		this.start = this.state = newGame('Test', 'en');
 		for (const n of names) this.must(n, { do: 'join', name: n.toUpperCase() });
 	}
@@ -24,9 +52,11 @@ export class Table {
 			seq,
 			d6: () => this.dice.shift() ?? 1 + Math.floor(this.random() * 6),
 			random: this.random,
+			hidden: this.hidden,
 			isStart: (n) => this.events.some((e) => e.cmd === n && e.seq === n) && !gone.has(n)
 		});
 		if (!result.ok) return result;
+		if (command.do === 'keepGod') this.kept[`${this.state.gods!.deal}:${seat}`] = command.n;
 		// What goes through the database is JSON.
 		const events = JSON.parse(JSON.stringify(result.events)) as GameEvent[];
 		this.events.push(...events);

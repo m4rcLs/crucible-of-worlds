@@ -1,8 +1,8 @@
 import { and, asc, desc, eq, gt, gte, inArray, lt } from 'drizzle-orm';
-import { decide, ENGINE_VERSION, newGame, replay, voided } from '#lib/engine/index.ts';
-import type { Command, Game, GameEvent, Lang, SeatId } from '#lib/engine/index.ts';
-import type { ChatLine, LogEntry, StreamMessage } from '#lib/shared.ts';
-import { d6, hash, newCode, newId, newToken, random } from './crypto.ts';
+import { choosing, decide, drawn, ENGINE_VERSION, newGame, replay, voided } from '#lib/engine/index.ts';
+import type { Command, Game, GameEvent, Hidden, Lang, SeatId } from '#lib/engine/index.ts';
+import type { ChatLine, LogEntry, Own, StreamMessage } from '#lib/shared.ts';
+import { d6, hash, newCode, newId, newToken, random, shuffled } from './crypto.ts';
 import { db } from './db.ts';
 import { announce } from './notify.ts';
 import * as t from './schema.ts';
@@ -48,9 +48,11 @@ function base(id: string, before = Infinity): { state: Game; seq: number } {
 		.orderBy(desc(t.snapshot.seq))
 		.limit(1)
 		.get();
-	if (row) return { state: JSON.parse(row.state), seq: row.seq };
 	const l = db.select().from(t.lobby).where(eq(t.lobby.id, id)).get()!;
-	return { state: newGame(l.name, l.language as Lang), seq: 0 };
+	const start = newGame(l.name, l.language as Lang);
+	// Worlds saved by an older version lack what has been added since.
+	if (row) return { state: { ...start, ...JSON.parse(row.state) }, seq: row.seq };
+	return { state: start, seq: 0 };
 }
 
 export function get(id: string): Lobby | null {
@@ -103,6 +105,42 @@ export function create(name: string, language: Lang): string {
 	}
 }
 
+const secret = (id: string, seat: SeatId | '', key: string): string | undefined =>
+	db
+		.select({ value: t.secret.value })
+		.from(t.secret)
+		.where(and(eq(t.secret.lobby, id), eq(t.secret.seat, seat), eq(t.secret.key, key)))
+		.get()?.value;
+const hide = (id: string, seat: SeatId | '', key: string, value: string) =>
+	db
+		.insert(t.secret)
+		.values({ lobby: id, seat, key, value })
+		.onConflictDoUpdate({ target: [t.secret.lobby, t.secret.seat, t.secret.key], set: { value } })
+		.run();
+
+/** Hidden cards of a world. They follow from one secret number, so taking something back never deals them anew. */
+function hidden(id: string): Hidden {
+	return {
+		order(pack, n) {
+			let seed = secret(id, '', 'seed');
+			if (!seed) hide(id, '', 'seed', (seed = newToken()));
+			return shuffled(seed, pack, n);
+		},
+		kept: (deal, seat) => {
+			const v = secret(id, seat, `god:${deal}`);
+			return v === undefined ? null : Number(v);
+		}
+	};
+}
+/** What this player alone may know. */
+function own(lobby: Lobby, seat: SeatId | null): Own | null {
+	const s = lobby.state;
+	if (!seat || !s.gods?.cards[seat]) return null;
+	const h = hidden(lobby.id);
+	const gods = drawn(s, seat, h);
+	return { gods, kept: gods.length > 1 ? (h.kept(s.gods.deal, seat) ?? (choosing(s, seat) ? null : 0)) : 0 };
+}
+
 /** Runs one command. Everything here is synchronous, so commands of a lobby can never overlap. */
 export function run(id: string, seat: SeatId | null, command: Command, receipt?: string) {
 	const lobby = get(id);
@@ -122,7 +160,15 @@ export function run(id: string, seat: SeatId | null, command: Command, receipt?:
 		return e?.seq === n && e.cmd === n && !lobby.gone.has(n);
 	};
 	const before = lobby.state;
-	const result = decide(before, command, { seat, now, seq: lobby.seq + 1, d6, random, isStart: starts });
+	const result = decide(before, command, {
+		seat,
+		now,
+		seq: lobby.seq + 1,
+		d6,
+		random,
+		hidden: hidden(id),
+		isStart: starts
+	});
 	if (!result.ok) return result;
 
 	const events = result.events;
@@ -134,6 +180,7 @@ export function run(id: string, seat: SeatId | null, command: Command, receipt?:
 				.values({ lobby: id, seq: e.seq, type: e.type, version: e.v, seat: e.seat, body: JSON.stringify(e), at: e.at })
 				.run();
 		if (receipt) tx.insert(t.receipt).values({ lobby: id, id: receipt, at: now }).run();
+		if (command.do === 'keepGod') hide(id, seat!, `god:${before.gods!.deal}`, String(command.n));
 		if (back.length) {
 			const from = Math.min(...back);
 			tx.delete(t.snapshot)
@@ -188,6 +235,8 @@ export function run(id: string, seat: SeatId | null, command: Command, receipt?:
 	}
 	if (back.length) lobby.gone = voided(lobby.log as GameEvent[]);
 	send(lobby, back.length ? { t: 'reload' } : { t: 'events', events: JSON.parse(JSON.stringify(events)) });
+	if (events.some((e) => ['deal', 'godKept', 'round', 'gods'].includes(e.type)))
+		for (const [l, who] of lobby.listeners) if (who) l({ t: 'own', own: own(lobby, who) });
 	announce(id, before, state, events);
 	return { ok: true as const, seq: lobby.seq };
 }
@@ -260,6 +309,7 @@ export function listen(id: string, seat: SeatId | null, since: number, fn: Liste
 		const missed = readEvents(id, since);
 		fn(missed.some((e) => e.type === 'undo') ? { t: 'reload' } : { t: 'events', events: missed });
 	}
+	if (seat) fn({ t: 'own', own: own(lobby, seat) });
 	send(lobby, { t: 'presence', seats: present(id) });
 	return () => {
 		lobby.listeners.delete(fn);
@@ -268,8 +318,8 @@ export function listen(id: string, seat: SeatId | null, since: number, fn: Liste
 	};
 }
 
-/** Everything a browser needs to show the lobby. */
-export function view(id: string) {
+/** Everything a browser needs to show the lobby. Without a seat there is nothing secret in it. */
+export function view(id: string, seat: SeatId | null) {
 	const lobby = get(id)!;
 	const lines = db
 		.select()
@@ -284,7 +334,8 @@ export function view(id: string) {
 		seq: lobby.seq,
 		log: lobby.log.filter((e) => !lobby.gone.has(e.seq) && e.type !== 'undo' && (!e.data.quiet || e.type === 'story')),
 		chat: lines.filter((x) => !x.hidden).map(line),
-		present: present(id)
+		present: present(id),
+		own: own(lobby, seat)
 	};
 }
 export const line = (x: typeof t.chat.$inferSelect): ChatLine => ({

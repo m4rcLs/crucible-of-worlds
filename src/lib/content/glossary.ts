@@ -61,7 +61,10 @@ export const terms: {
 	{ id: 'objection', group: 'together' },
 	{ id: 'rollback', group: 'together' },
 	{ id: 'pledge', group: 'together' },
-	{ id: 'optional', group: 'together' }
+	{ id: 'optional', group: 'together' },
+	{ id: 'gods', group: 'together' },
+	{ id: 'goals', group: 'together' },
+	{ id: 'prophecy', group: 'together' }
 ];
 export const groups = ['basics', 'powers', 'world', 'conflict', 'together'] as const;
 const byId = new Set(terms.map((x) => x.id));

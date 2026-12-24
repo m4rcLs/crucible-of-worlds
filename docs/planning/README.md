@@ -3,7 +3,7 @@
 A browser game for up to eight players who, as gods, shape a world together on a hexmap. It is based on the
 rules of *Dawn of Worlds* (N. Bob Pesall, 2005). No accounts, no installation, and no need to know the rules.
 
-**Status:** plan approved. Milestones M0 to M8 are built; what is left before going online is in the [roadmap](08-roadmap.md#status).
+**Status:** plan approved. Milestones M0 to M8 and the house rules (M10) are built; what is left before going online is in the [roadmap](08-roadmap.md#status).
 
 ## Goals
 
@@ -31,7 +31,7 @@ Accounts, matchmaking with strangers, native mobile apps, real-time combat, AI-g
 | [08-roadmap.md](08-roadmap.md) | Milestones and tasks |
 | [09-terrain.md](09-terrain.md) | Tiles, climate, corruption, alignment, and their optional rules |
 | [10-names.md](10-names.md) | Name suggestions and naming styles |
-| [11-personas-objectives.md](11-personas-objectives.md) | God personas and bonus objectives: reasons, numbers, what the app needs |
+| [11-personas-objectives.md](11-personas-objectives.md) | God personas and bonus objectives: reasons, numbers, how the app does it |
 | [table-rules.md](../table-rules.md) | Rules for personas and objectives, playable at the table without the app |
 
 ## Terms

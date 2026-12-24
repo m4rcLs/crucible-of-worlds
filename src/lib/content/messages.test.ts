@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import * as C from '#lib/engine/catalog.ts';
-import { costKeys, defaults, optionalRules } from '#lib/engine/settings.ts';
+import { costKeys, defaults, houseRules, optionalRules } from '#lib/engine/settings.ts';
 import { SIZES } from '#lib/engine/hex.ts';
+import { goalCards, GODS } from '#lib/engine/index.ts';
 import { DISCORD, NOTICES } from '#lib/shared.ts';
 import { groups, terms } from './glossary.ts';
 
@@ -68,8 +69,18 @@ describe('texts', () => {
 		add('color', C.colors.keys());
 		add('size_map', Object.keys(SIZES));
 		add('power', costKeys);
-		add('rule', [...optionalRules, 'citySize', 'avatars']);
-		add('rule', [...optionalRules, 'citySize', 'avatars'], '_s');
+		const rules = [...optionalRules, ...houseRules, 'citySize', 'avatars'];
+		add('rule', rules);
+		add('rule', rules, '_s');
+		GODS.forEach((list, age) => {
+			for (const end of ['', '_t', '_f', '_c']) add(`god_${age}`, list.keys(), end);
+		});
+		goalCards.forEach((list, age) => {
+			for (const end of ['', '_s']) add(`goal_${age}`, list, end);
+		});
+		add('god_cat', [0, 1, 2]);
+		add('subject', [...C.subjects, 'none']);
+		add('field', ['craft', 'lore', 'none']);
 		add('notice', NOTICES);
 		add('discord', DISCORD);
 		for (const [group, x] of Object.entries(defaults()))
@@ -143,7 +154,9 @@ describe('texts', () => {
 			'voteEnd',
 			'eventMark',
 			'fate',
-			'outcome'
+			'outcome',
+			'godKept',
+			'epilogueSkip'
 		];
 		expect([...types].filter((k) => !quiet.includes(k) && !(`ev_${k}` in en))).toEqual([]);
 	});

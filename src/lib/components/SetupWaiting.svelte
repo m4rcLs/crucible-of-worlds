@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
 	import { toast } from '#lib/client/toast.svelte.ts';
-	import { optionalRules } from '#lib/engine/settings.ts';
+	import { houseRules, optionalRules } from '#lib/engine/settings.ts';
 	import { SIZES } from '#lib/engine/hex.ts';
 	import { locale, t } from '#lib/i18n.ts';
 	import { download, readJson } from '#lib/client/files.ts';
@@ -21,7 +21,11 @@
 	const size = $derived(Object.entries(SIZES).find(([, x]) => x.w === set.map.w && x.h === set.map.h)?.[0] ?? 'own');
 	const extras = [...optionalRules, 'citySize', 'avatars'] as const;
 	const preset = $derived(
-		extras.every((k) => !set.rules[k]) ? 'rulebook' : extras.every((k) => set.rules[k]) ? 'extended' : 'own'
+		[...extras, ...houseRules].every((k) => !set.rules[k])
+			? 'rulebook'
+			: extras.every((k) => set.rules[k])
+				? 'extended'
+				: 'own'
 	);
 	const save = (...values: [string, unknown][]) => lobby.run({ do: 'setting', values });
 	let name = $state(lobby.seat?.name ?? '');
@@ -101,7 +105,13 @@
 					class="btn"
 					disabled={off}
 					aria-pressed={preset === p}
-					onclick={() => save(...extras.map((k): [string, unknown] => [`rules.${k}`, p === 'extended']))}
+					onclick={() =>
+						save(
+							...[...extras, ...(p === 'rulebook' ? houseRules : [])].map((k): [string, unknown] => [
+								`rules.${k}`,
+								p === 'extended'
+							])
+						)}
 				>
 					{t(`rules_${p}`)}
 				</button>
@@ -109,12 +119,12 @@
 		</div>
 		<p class="hint mt-1">{t(`rules_${preset}_note`)}</p>
 		<ul class="mt-3 space-y-2">
-			{#each ['citySize', 'avatars'] as const as k (k)}
+			{#each ['citySize', 'avatars', ...houseRules] as const as k (k)}
 				<li>
 					<label class="flex items-start gap-2.5">
 						<input
 							type="checkbox"
-							class="accent-accent mt-1 size-5"
+							class="accent-accent mt-1 size-5 shrink-0"
 							disabled={off}
 							checked={set.rules[k]}
 							onchange={(e) => save([`rules.${k}`, e.currentTarget.checked])}
@@ -132,7 +142,7 @@
 						<label class="flex items-start gap-2.5">
 							<input
 								type="checkbox"
-								class="accent-accent mt-1 size-5"
+								class="accent-accent mt-1 size-5 shrink-0"
 								disabled={off}
 								checked={set.rules[k]}
 								onchange={(e) => save([`rules.${k}`, e.currentTarget.checked])}

@@ -81,7 +81,15 @@
 			'worldName',
 			'end',
 			'reopen',
-			'age'
+			'age',
+			'deal',
+			'gods',
+			'goals',
+			'goalNew',
+			'goal',
+			'prophecy',
+			'prophecyTrue',
+			'epilogue'
 		]
 	};
 	let type = $state('');

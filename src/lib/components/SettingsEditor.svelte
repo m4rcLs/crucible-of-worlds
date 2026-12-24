@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
 	import { settingName, settingValue } from '#lib/content/chronicle.ts';
-	import { changedSettings, costKeys, defaults, optionalRules } from '#lib/engine/settings.ts';
+	import { changedSettings, costKeys, defaults, houseRules, optionalRules } from '#lib/engine/settings.ts';
 	import { t } from '#lib/i18n.ts';
 	import Points from './Points.svelte';
 
@@ -21,7 +21,7 @@
 		['need', Object.keys(base.need).map((k) => `need.${k}`)],
 		['battle', Object.keys(base.battle).map((k) => `battle.${k}`)],
 		['races', ['races.custom']],
-		['rules', ['citySize', 'avatars', ...optionalRules].map((k) => `rules.${k}`)],
+		['rules', [...houseRules, 'citySize', 'avatars', ...optionalRules].map((k) => `rules.${k}`)],
 		['durations', Object.keys(base.durations).map((k) => `durations.${k}`)]
 	];
 	const changed = $derived(
@@ -49,7 +49,7 @@
 	{:else if typeof v === 'boolean'}
 		<input
 			type="checkbox"
-			class="accent-accent size-5"
+			class="accent-accent size-5 shrink-0"
 			disabled={readonly}
 			checked={v}
 			aria-label={label}

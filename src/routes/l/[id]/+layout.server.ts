@@ -8,7 +8,7 @@ export const load = (e: any) => {
 	const s = a.state;
 	const view =
 		a.seat || a.viewer
-			? { ...lobbies.view(id), me: a.seat, code: a.seat ? a.row.code : null, warned: a.row.warnedAt }
+			? { ...lobbies.view(id, a.seat), me: a.seat, code: a.seat ? a.row.code : null, warned: a.row.warnedAt }
 			: null;
 	return {
 		id,

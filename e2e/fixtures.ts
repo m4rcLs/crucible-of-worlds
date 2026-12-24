@@ -49,7 +49,7 @@ export const test = base.extend<{ watch: (page: Page) => void }, { server: Serve
 	server: [
 		// eslint-disable-next-line no-empty-pattern
 		async ({}, use, info) => {
-			const s = new Server(4300 + info.workerIndex);
+			const s = new Server(Number(process.env.E2E_PORT ?? 4300) + info.workerIndex);
 			await s.start();
 			await use(s);
 			await s.stop();

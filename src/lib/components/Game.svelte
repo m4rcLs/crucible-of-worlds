@@ -6,11 +6,15 @@
 	import { prefs } from '#lib/client/prefs.svelte.ts';
 	import { setTool, Tool } from '#lib/client/tool.svelte.ts';
 	import { ui } from '#lib/client/ui.svelte.ts';
-	import { activeSeat } from '#lib/engine/index.ts';
+	import { activeSeat, choosing } from '#lib/engine/index.ts';
 	import { locale, t } from '#lib/i18n.ts';
 	import type { MapView } from '#lib/map/view.ts';
 	import ActionPanel from './ActionPanel.svelte';
 	import AgeDialog from './AgeDialog.svelte';
+	import GodChoice from './GodChoice.svelte';
+	import GodPanel from './GodPanel.svelte';
+	import Modal from './Modal.svelte';
+	import Reveal from './Reveal.svelte';
 	import Badge from './Badge.svelte';
 	import BattleDialog from './BattleDialog.svelte';
 	import Count from './Count.svelte';
@@ -34,7 +38,11 @@
 	setMapView(() => view);
 	const s = $derived(lobby.s);
 	let selected = $state(-1);
-	let side = $state<'place' | 'chronicle' | 'chat'>('chronicle');
+	let side = $state<'place' | 'chronicle' | 'gods' | 'chat'>('chronicle');
+	const sides = $derived((['place', 'chronicle', 'gods', 'chat'] as const).filter((x) => x !== 'gods' || s.gods));
+	$effect(() => {
+		if (!s.gods && side === 'gods') side = 'chronicle';
+	});
 	/** On small screens one part is visible at a time. */
 	let part = $state<'map' | 'actions' | 'side'>('map');
 	let menu = $state(false);
@@ -42,6 +50,13 @@
 	let age = $state(-1);
 	let battle = $state<string | null>(null);
 	let intro = $state(false);
+	let end = $state(false);
+	/** A fresh pair of gods asks for a choice by itself, once per draw. */
+	const draw = $derived(lobby.me && lobby.own?.gods.length === 2 && choosing(s, lobby.me) ? (s.gods?.deal ?? 0) : 0);
+	$effect(() => {
+		if (draw) ui.god = true;
+		else ui.god = false;
+	});
 	/** The panels take their places, unless the whole page is just being turned. */
 	const enter = !ui.turning;
 	const turn = $derived(activeSeat(s));
@@ -74,6 +89,7 @@
 			if (list.some((e) => e.type === 'round')) dice = true;
 			const next = list.find((e) => e.type === 'age');
 			if (next) age = next.data.age;
+			if (list.some((e) => e.type === 'gods' && e.age === 2 && e.data.list.length)) end = true;
 			// A battle opens by itself for the players who take part.
 			const b = Object.values(s.battles).find(
 				(x) => (x.att === lobby.me || x.def === lobby.me) && list.some((e) => e.data.battle === x.id)
@@ -226,7 +242,7 @@
 					<Votes />
 				</div>{/if}
 			<div class="glide line border-line flex border-b" role="tablist" {@attach glide}>
-				{#each ['place', 'chronicle', 'chat'] as const as x (x)}
+				{#each sides as x (x)}
 					<button
 						type="button"
 						role="tab"
@@ -256,6 +272,7 @@
 									(part = matchMedia('(max-width: 639px)').matches ? 'map' : part)
 								)}
 							/>
+						{:else if side === 'gods'}<GodPanel />
 						{:else}<Chat />{/if}
 					</div>{/key}
 			</div>
@@ -288,7 +305,15 @@
 {#if intro}<Intro onclose={() => ((intro = false), prefs.done('intro'))} />{:else if age >= 0}<AgeDialog
 		{age}
 		onclose={() => (age = -1)}
-	/>{/if}
+	/>{:else if end}
+	<Modal title={t('reveal_title')} onclose={() => (end = false)}>
+		<Reveal of={lobby.log.findLast((e) => e.type === 'gods')!} />
+		<p class="mt-4">{t('epilogue_text')}</p>
+		{#snippet footer()}<a class="btn main" href="/l/{lobby.id}/world#epilogue">
+				<Icon name="book" />{t('epilogue')}
+			</a>{/snippet}
+	</Modal>
+{:else if ui.god && draw}<GodChoice onclose={() => (ui.god = false)} />{/if}
 
 <style>
 	.alarm {

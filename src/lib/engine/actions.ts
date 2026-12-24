@@ -18,6 +18,7 @@ import { need, Reject, Tx } from './tx.ts';
 import type { Action, Advance, Army, Avatar, City, Condition, Game, Quality, Ref, SeatId } from './types.ts';
 import { openVote } from './votes.ts';
 import { startDuel } from './battle.ts';
+import { creators } from './gods.ts';
 
 export const text = (v: unknown, max: number): string =>
 	typeof v === 'string'
@@ -90,7 +91,9 @@ const qualities = (v: unknown, max: number): Quality[] =>
 const note = (a: Action) => ({
 	...(text(a.story, 2000) ? { story: text(a.story, 2000) } : {}),
 	...(text(a.reason, 200) ? { reason: text(a.reason, 200) } : {}),
-	...(a.via ? { via: a.via } : {})
+	...(a.via ? { via: a.via } : {}),
+	...(C.subjects.includes(a.subject) ? { subject: a.subject } : {}),
+	...(a.refers ? { refers: a.refers } : {})
 });
 const put = (tx: Tx, ref: Ref, field: string, value: unknown) => tx.set(`${TABLE[ref.t]}.${ref.id}.${field}`, value);
 
@@ -274,7 +277,7 @@ function reform(tx: Tx, a: Action, ok: (x: Army) => boolean) {
 	tx.log('reform', { name: army.name, hex: army.hex, ref: { t: 'army', id: army.id }, ...note(a) });
 }
 
-function makeArtifact(tx: Tx, seat: SeatId, a: Action, place: any, who: string) {
+function makeArtifact(tx: Tx, seat: SeatId, a: Action, place: any, who: string, event = false) {
 	const s = tx.s;
 	const id = tx.id('x');
 	const name = nameOf(a.name);
@@ -292,7 +295,7 @@ function makeArtifact(tx: Tx, seat: SeatId, a: Action, place: any, who: string) 
 		equipped: false,
 		history: [{ round: s.round, text: 'made', who }]
 	});
-	tx.log('artifact', { name, who, ref: { t: 'artifact', id }, ...note(a) });
+	tx.log('artifact', { name, who, ref: { t: 'artifact', id }, ...(event ? { event } : {}), ...note(a) });
 	levelUp(tx, a.via);
 }
 
@@ -397,7 +400,7 @@ function commandRace(tx: Tx, seat: SeatId, a: Action) {
 			const value = a.task === 'peace' ? undefined : a.task;
 			tx.set(`races.${race.id}.relations.${other.id}`, value);
 			tx.set(`races.${other.id}.relations.${race.id}`, value);
-			tx.log(a.task, { name: race.name, other: other.name, ref, ...note(a) });
+			tx.log(a.task, { name: race.name, other: other.name, to: other.id, before, ref, ...note(a) });
 			if (a.task === 'war' && before === 'alliance') suggest(tx, ref as Ref, -1, 'betrayal');
 			if (a.task === 'alliance') suggest(tx, ref as Ref, 1, 'alliance');
 			return;
@@ -618,7 +621,8 @@ const run: Record<string, (tx: Tx, seat: SeatId, a: Action) => void> = {
 			terrain: C.terrains.includes(a.terrain) ? a.terrain : null
 		};
 		put(tx, ref, 'advances', [...x.advances, advance]);
-		tx.log('advance', { name, who: x.name, ref, hex: x.hex ?? x.home, ...note(a) });
+		const field = a.field === 'craft' || a.field === 'lore' ? { field: a.field } : {};
+		tx.log('advance', { name, who: x.name, ...field, ref, hex: x.hex ?? x.home, ...note(a) });
 	},
 	event(tx, seat, a) {
 		const s = tx.s;
@@ -652,7 +656,7 @@ const run: Record<string, (tx: Tx, seat: SeatId, a: Action) => void> = {
 			case 'artifact': {
 				const place =
 					ref.t === 'race' ? { t: 'hex', id: x.home } : { t: ref.t as 'city' | 'order' | 'avatar', id: ref.id };
-				return makeArtifact(tx, seat, a, place, x.name);
+				return makeArtifact(tx, seat, a, place, x.name, true);
 			}
 		}
 		need(base.story, 'story');
@@ -889,7 +893,18 @@ export function duration(s: Game, a: Action): number {
 export function perform(tx: Tx, seat: SeatId, a: Action) {
 	need(Object.hasOwn(run, a?.do ?? ''), 'bad');
 	checkAgent(tx, a);
+	if (a.refers) a = { ...a, refers: reference(tx.s, seat, a.refers) };
+	tx.action = { seat, a };
 	run[a.do](tx, seat, a);
+	tx.action = null;
+}
+
+/** A story can point to something another player has created. */
+function reference(s: Game, seat: SeatId, r: any) {
+	const x = r?.t === 'place' && typeof r.id === 'string' ? s.map!.places[r.id] : find(s, r);
+	const by = x ? creators(s, r) : [];
+	need(x && by.some((y) => y && y !== seat) && !by.includes(seat), 'refers');
+	return { t: r.t, id: r.id, name: x.name };
 }
 
 /** Pays, using what others have pledged for a new race first. */

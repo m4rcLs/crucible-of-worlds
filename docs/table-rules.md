@@ -152,7 +152,7 @@ If nobody fulfils an objective during a whole round, put the leftmost card away 
 | ♥4 | **Great peninsula.** Shape the largest peninsula | 3 |
 | ♥5 | **Landmark.** Create a unique natural landmark and name it | 2 |
 | ♥6 | **Opposites.** Create two contrasting areas side by side in one turn | 4 |
-| ♥7 | **Endless land.** Extend one landscape until it is the largest unbroken one | 3 |
+| ♥7 | **Endless land.** Extend one landscape until it is the largest unbroken one. The ground the world started with does not count | 3 |
 | ♥8 | **Long river.** Create or extend a river until it is the longest | 3 |
 | ♥9 | **Spine of the world.** Create or extend a mountain range until it is the longest | 3 |
 | ♥10 | **Hidden realm.** Create a hidden or underground place | 2 |

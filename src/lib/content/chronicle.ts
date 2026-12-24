@@ -1,6 +1,7 @@
 import type { Game, SeatId } from '#lib/engine/index.ts';
 import { t, type Locale } from '#lib/i18n.ts';
 import type { LogEntry } from '#lib/shared.ts';
+import { godName, godTitle, goalName } from './house.ts';
 
 const list = (names: unknown[], lang?: Locale) => {
 	const all = names.filter(Boolean).map(String);
@@ -225,6 +226,37 @@ export function sentence(e: LogEntry, s: Game, lang?: Locale): string {
 			p.effects = parts.length ? `: ${parts.join(', ')}` : '';
 			break;
 		}
+		case 'gods':
+			p.list = d.list
+				.map((x: any) =>
+					t(
+						'ev_god',
+						{
+							who: s.seats[x.seat]?.name ?? '?',
+							god: godTitle(e.age, x.god, lang),
+							marks: t('marks_n', { n: x.marks }, lang)
+						},
+						lang
+					)
+				)
+				.join(', ');
+			break;
+		case 'goals':
+			p.list = d.row.map((x: string) => goalName(e.age, x, lang)).join(', ');
+			break;
+		case 'goal':
+			p.name = goalName(d.age, d.card, lang);
+			break;
+		case 'goalNew':
+			p.name = goalName(d.age, d.card, lang);
+			if (d.out) {
+				key = 'ev_goalSwap';
+				p.out = goalName(d.age, d.out, lang);
+			}
+			break;
+		case 'epilogue':
+			p.god = godName(2, d.god, lang);
+			break;
 		case 'named':
 			if (d.removed) key = 'ev_unnamed';
 			break;

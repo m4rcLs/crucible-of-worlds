@@ -6,9 +6,12 @@
 	import Modal from './Modal.svelte';
 	import Rich from './Rich.svelte';
 	import Points from './Points.svelte';
+	import Reveal from './Reveal.svelte';
 	/** What the new age is about, and which powers have become cheaper or dearer. */
 	let { age, onclose }: { age: number; onclose: () => void } = $props();
-	const costs = $derived(getLobby().s.settings.costs);
+	const lobby = getLobby();
+	const costs = $derived(lobby.s.settings.costs);
+	const gods = $derived(lobby.log.findLast((e) => e.type === 'gods' && e.age === age - 1));
 	const list = $derived(
 		age > 0
 			? costKeys.map((k) => ({ k, now: costs[k][age], old: costs[k][age - 1] })).filter((x) => x.now !== x.old)
@@ -18,6 +21,12 @@
 
 <Modal title={t(`age_${age}`)} {onclose}>
 	<p class="rise mb-4 text-lg"><Rich text={t(`age_${age}_text`)} skip="age" /></p>
+	{#if gods?.data.list.length}
+		<section class="mb-5">
+			<h3 class="mb-1.5">{t('reveal_title')}</h3>
+			<Reveal of={gods} />
+		</section>
+	{/if}
 	{#if list.length}
 		<div class="grid gap-4 sm:grid-cols-2">
 			{#each [['cheaper', list.filter((x) => x.now < x.old)], ['dearer', list.filter((x) => x.now > x.old)]] as const as [k, rows] (k)}

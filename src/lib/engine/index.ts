@@ -2,6 +2,9 @@ import * as C from './catalog.ts';
 import { duration, erase, moveArtifact, nameOf, pay, perform, text } from './actions.ts';
 import { changeMod, conclude, tryRoll } from './battle.ts';
 import { cost, total } from './cost.ts';
+import { choosing, nextTeller, teller } from './gods.ts';
+import { matches, replace } from './goals.ts';
+import { price } from './watch.ts';
 import { generate } from './generator.ts';
 import { activeSeat, find, members, players, TABLE } from './query.ts';
 import { endTurn, startRound } from './rounds.ts';
@@ -55,6 +58,15 @@ export function newGame(name: string, lang: Lang): Game {
 		pending: {},
 		battles: {},
 		votes: {},
+		gods: null,
+		deals: 0,
+		chosen: {},
+		goals: null,
+		acts: [],
+		struck: [],
+		swing: {},
+		prophecies: {},
+		epilogue: null,
 		used: [],
 		deeds: {},
 		undo: [],
@@ -151,6 +163,7 @@ function removeSeat(tx: Tx, id: SeatId, kicked: boolean) {
 		}
 	}
 	if (turn && members(tx.s).length) endTurn(tx, 'left');
+	if (teller(tx.s)?.seat === id) nextTeller(tx);
 	if (inSetup(tx.s) && members(tx.s).length) checkReady(tx);
 }
 
@@ -405,9 +418,12 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 				declared: tx.s.round,
 				due,
 				attack: !!a.attack,
-				hurried: 0
+				hurried: 0,
+				paid
 			});
 			const army = a.army ? tx.s.armies[a.army] : undefined;
+			const from = tx.s.acts.length;
+			if (a.attack) tx.action = { seat: id, a };
 			tx.log('declare', {
 				what: a.do,
 				task: a.task,
@@ -417,11 +433,15 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 				paid,
 				hex: a.to ?? a.hexes?.[0] ?? a.hex
 			});
+			tx.action = null;
+			price(tx, from, paid);
 		} else {
 			const { price: paid, givers } = pay(tx, id, a);
 			if (givers.length) a.givers = givers;
 			const n = tx.events.length;
+			const from = tx.s.acts.length;
 			perform(tx, id, a);
+			price(tx, from, paid);
 			const first = tx.events[n];
 			if (first) first.data.paid = paid;
 		}
@@ -545,7 +565,7 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 			const r = m.rivers[c.river];
 			need(r, 'missing');
 			tx.set(`map.rivers.${r.id}.name`, nameOf(c.name));
-			tx.log('named', { name: text(c.name, 60), kind: 'river', hex: r.hexes[0] });
+			tx.log('named', { name: text(c.name, 60), kind: 'river', hex: r.hexes[0], first: !r.name });
 			return;
 		}
 		if (c.id) {
@@ -577,9 +597,81 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 			by: id,
 			region: true
 		});
-		tx.log('named', { name: text(c.name, 60), kind: 'region', hex: hexes[0] });
+		tx.log('named', { name: text(c.name, 60), kind: 'region', hex: hexes[0], hexes, first: true });
+	},
+	/** Which of the two drawn gods it is stays with the server; the world only learns that the choice is made. */
+	keepGod(tx, c) {
+		const id = me(tx);
+		need(choosing(tx.s, id), 'godKept');
+		need(c.n === 0 || c.n === 1, 'bad');
+		tx.set(`chosen.${tx.s.gods!.deal}:${id}`, true);
+		tx.log('godKept', { quiet: true }, { keep: true });
+	},
+	/** Takes an open objective for something done in this turn. */
+	fulfil(tx, c) {
+		const id = me(tx);
+		need(activeSeat(tx.s) === id, 'notYourTurn');
+		const g = tx.s.goals;
+		need(g && g.row.includes(c.card), 'missing');
+		need(!g.done, 'goalOnce');
+		const m = matches(tx.s, id).find((x) => x.card === c.card);
+		need(m, 'goalNot');
+		const how = text(c.how, 500);
+		need(how || !m.word, 'goalHow');
+		tx.set('goals.done', true);
+		tx.set('goals.any', true);
+		tx.set(`goals.due.${id}`, (g.due[id] ?? 0) + m.power);
+		tx.log('goal', { card: m.card, age: g.age, power: m.power, of: m.acts, ...(how ? { story: how } : {}) });
+		tx.log('goalNew', { card: replace(tx, m.card), age: g.age }, { seat: null });
+		// The new card is known now, so this cannot be taken back without the others.
+		tx.set('undo', []);
+	},
+	/** One open prophecy per player in the last age, if the gods are in play. */
+	prophecy(tx, c) {
+		const id = me(tx);
+		need(tx.s.gods && tx.s.age === 2, 'notNow');
+		need(activeSeat(tx.s) === id, 'notYourTurn');
+		need(!Object.values(tx.s.prophecies).some((p) => p.by === id && !p.done), 'prophecyOpen');
+		const said = text(c.text, 300);
+		need(said, 'text');
+		const pid = tx.id('y');
+		tx.set(`prophecies.${pid}`, {
+			id: pid,
+			by: id,
+			text: said,
+			round: tx.s.round,
+			turn: turnNumber(tx.s),
+			done: false
+		});
+		tx.log('prophecy', { text: said });
+	},
+	prophecyTrue(tx, c) {
+		me(tx);
+		need(tx.s.phase === 'playing', 'notNow');
+		const p = Object.hasOwn(tx.s.prophecies, c.id) ? tx.s.prophecies[c.id] : undefined;
+		need(p && !p.done, 'missing');
+		need(p.turn !== turnNumber(tx.s), 'prophecySoon');
+		tx.set(`prophecies.${p.id}.done`, true);
+		tx.log('prophecyTrue', { text: p.text, name: tx.s.seats[p.by]?.name });
+	},
+	/** The gods tell how the world goes on: one to three sentences each. */
+	epilogue(tx, c) {
+		const id = me(tx);
+		const now = teller(tx.s);
+		need(now, 'notNow');
+		const skip = c.skip === true && (id === now.seat || isLead(tx.s, id));
+		need(id === now.seat || skip, 'notYourTurn');
+		if (!skip) {
+			const lines = (Array.isArray(c.lines) ? c.lines : []).map((x: unknown) => text(x, 400)).filter(Boolean);
+			need(lines.length > 0, 'text');
+			need(lines.length <= now.say, 'epilogueLong', { max: now.say });
+			tx.log('epilogue', { god: now.god, story: lines.join(' ') });
+		}
+		nextTeller(tx);
+		if (skip) tx.log('epilogueSkip', { quiet: true }, { seat: now.seat });
 	}
 };
+const turnNumber = (s: Game) => s.round * 100 + (s.stage === 'turns' ? s.active : 99);
 export const commandKeys = Object.keys(commands);
 
 /** Checks a map from a world file completely before it is used. */
@@ -651,6 +743,8 @@ export * from './types.ts';
 export * from './cost.ts';
 export * from './query.ts';
 export * from './explain.ts';
+export { choosing, drawn, godOf, GODS, reward, share, teller } from './gods.ts';
+export { goalCards, matches, needsWord, VALUE, type Match } from './goals.ts';
 export { evolve, replay, voided, patch, Reject } from './tx.ts';
 export { generate, seeded } from './generator.ts';
 export { duration, marchInfo, enemiesAt, carried } from './actions.ts';

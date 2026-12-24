@@ -111,6 +111,7 @@ Details in [11-personas-objectives.md](11-personas-objectives.md), rules in [tab
 | D-86 | Objectives | Three lie open for everyone. At the table with a deck of cards |
 | D-87 | Reward of an objective | 2 to 6 power, depending on the card |
 | D-88 | Table rules | In English for now |
+| D-89 | In the app | Two separate options of a world, off by default. Built without a trial round first |
 
 Filled in by me, tell me if something is wrong: with 6 to 8 players everyone draws one god, because there are ten per age.
 An ordinary deck of playing cards replaces printed cards. The objective row always holds at least one simple objective. At most one objective per turn.

@@ -195,6 +195,7 @@ export interface Pending {
 	due: number;
 	attack: boolean;
 	hurried: number;
+	paid?: number;
 }
 
 export interface Mod {
@@ -247,6 +248,68 @@ export type Subject =
 	| { k: 'align'; target: Ref; dir: 1 | -1; why: string }
 	| { k: 'bonus'; battle: string; mod: number; on: boolean };
 
+/** What a player did in the current turn, for the objectives. */
+export interface Act {
+	seat: SeatId;
+	/** First event of the command. */
+	cmd: number;
+	type: string;
+	do: string;
+	order?: string;
+	paid: number;
+	d: Record<string, any>;
+	/** Terrain, climate and shaper of every hex it touched, before. */
+	was?: Record<number, [Terrain, Climate, SeatId | null]>;
+	/** Direction in which the target last moved before. */
+	last?: number;
+}
+export type Suit = 'h' | 's';
+
+/** Public part of the god personas. Who plays which god is only known to the server. */
+export interface Gods {
+	/** Counts the draws of this world. */
+	deal: number;
+	age: number;
+	/** Round of the draw. Until it ends, players choose which god they keep. */
+	round: number;
+	/** Players at the draw. */
+	n: number;
+	/** Places in the hidden pack, never the gods themselves. */
+	cards: Record<SeatId, { at: number[] } | { rest: number }>;
+	marks: number[];
+	/** How often each god was fed in this turn. */
+	turn: number[];
+	/** Shaped in this turn. */
+	hexes: number[];
+	/** Rivers created in this turn. */
+	made: number[];
+}
+export interface Goals {
+	age: number;
+	row: string[];
+	/** Shuffles so far, and cards drawn since the last one. */
+	pile: Record<Suit, [number, number]>;
+	/** One objective per turn. */
+	done: boolean;
+	/** Has anyone fulfilled one in this round? */
+	any: boolean;
+	/** Power that comes with the next dice. */
+	due: Record<SeatId, number>;
+}
+export interface Prophecy {
+	id: string;
+	by: SeatId;
+	text: string;
+	round: number;
+	/** Turn in which it was spoken. */
+	turn: number;
+	done: boolean;
+}
+export interface Epilogue {
+	at: number;
+	list: { seat: SeatId; god: number; say: number }[];
+}
+
 export interface Vote {
 	id: string;
 	subject: Subject;
@@ -287,7 +350,7 @@ export interface Game {
 	order: SeatId[];
 	active: number;
 	turnAt: number;
-	rolls: Record<SeatId, { dice: number[]; bonus: number; start: number[][] }>;
+	rolls: Record<SeatId, { dice: number[]; bonus: number; goal?: number; start: number[][] }>;
 	ageWish: SeatId[];
 	races: Record<string, Race>;
 	cities: Record<string, City>;
@@ -298,6 +361,18 @@ export interface Game {
 	pending: Record<string, Pending>;
 	battles: Record<string, Battle>;
 	votes: Record<string, Vote>;
+	gods: Gods | null;
+	deals: number;
+	/** Players who have chosen one of their two gods, as "<draw>:<seat>". */
+	chosen: Record<string, true>;
+	goals: Goals | null;
+	acts: Act[];
+	/** Hexes that a catastrophe has ever struck. */
+	struck: number[];
+	/** Direction in which the alignment of something last moved. */
+	swing: Record<string, number>;
+	prophecies: Record<string, Prophecy>;
+	epilogue: Epilogue | null;
 	/** Limits that count per turn, such as "corrupt:r3". */
 	used: string[];
 	/** Free further mortal deeds, by avatar. */
@@ -342,6 +417,14 @@ export interface GameEvent {
 	keep?: true;
 }
 
+/** What only the server knows. It never becomes part of the state or of an event. */
+export interface Hidden {
+	/** Fixed, secret order of the cards 0 to n - 1 of a pack. */
+	order(pack: string, n: number): number[];
+	/** Which of the two gods of a draw a player kept. */
+	kept(deal: number, seat: SeatId): number | null;
+}
+
 export interface Context {
 	seat: SeatId | null;
 	now: number;
@@ -352,6 +435,7 @@ export interface Context {
 	random(): number;
 	/** Is this event the start of a command that has not been taken back? */
 	isStart?(seq: number): boolean;
+	hidden?: Hidden;
 	/** Seat that issued the command starting at this event. */
 	issuer?(seq: number): SeatId | null;
 }

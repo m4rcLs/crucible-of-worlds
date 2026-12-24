@@ -9,7 +9,13 @@ export interface ChatLine {
 	text: string;
 	at: number;
 }
+/** What only this player may see: the gods they drew, and which one they kept. */
+export interface Own {
+	gods: number[];
+	kept: number | null;
+}
 export type StreamMessage =
+	| { t: 'own'; own: Own | null }
 	| { t: 'events'; events: GameEvent[] }
 	| { t: 'reload' }
 	| { t: 'chat'; line: ChatLine }

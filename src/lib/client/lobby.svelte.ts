@@ -10,7 +10,7 @@ import {
 } from '#lib/engine/index.ts';
 import { reject } from '#lib/content/chronicle.ts';
 import { t } from '#lib/i18n.ts';
-import type { ChatLine, LogEntry, StreamMessage } from '#lib/shared.ts';
+import type { ChatLine, LogEntry, Own, StreamMessage } from '#lib/shared.ts';
 import { prefs } from './prefs.svelte.ts';
 import { refusal } from './points.ts';
 import { toast } from './toast.svelte.ts';
@@ -24,6 +24,7 @@ export interface Snapshot {
 	me: SeatId | null;
 	code: string | null;
 	warned: number | null;
+	own: Own | null;
 }
 type Result = { ok: true } | { ok: false; code: string };
 
@@ -48,6 +49,8 @@ export class Lobby {
 	me = $state<SeatId | null>(null);
 	code = $state<string | null>(null);
 	warned = $state<number | null>(null);
+	/** Only for this player: the god drawn in this age. */
+	own = $state.raw<Own | null>(null);
 	online = $state(true);
 	gone = $state(false);
 	busy = $state(false);
@@ -76,6 +79,7 @@ export class Lobby {
 		this.me = x.me;
 		this.code = x.code;
 		this.warned = x.warned;
+		this.own = x.own;
 		prefs.visit(this.id, x.state.name);
 	}
 	private url = (p: string) => `/api/l/${this.id}/${p}`;
@@ -125,6 +129,9 @@ export class Lobby {
 				if (s.name !== prefs.worlds[0]?.name) prefs.visit(this.id, s.name);
 				return;
 			}
+			case 'own':
+				this.own = m.own;
+				return;
 			case 'reload':
 				return void this.reload();
 			case 'chat':

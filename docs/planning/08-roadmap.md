@@ -214,11 +214,12 @@ Design: [11-personas-objectives.md](11-personas-objectives.md)
 
 - [x] T-1001 Design round with you on personas and objectives **S**
 - [ ] T-1002 Trial round at the table, adjust the numbers **S**
-- [ ] T-1003 Secret data per player on the server (also for M9) **M**
-- [ ] T-1004 Missing details in the actions: kind of advance, subject, reference, prophecy **M**
-- [ ] T-1005 God personas: drawing, counting, reveal, epilogue **L**
-- [ ] T-1006 Bonus objectives: piles, row, recognition, reward **L**
-- [ ] T-1007 Texts in German, printable cards **S**
+- [x] T-1003 Secret data per player on the server (also for M9) **M**
+- [x] T-1004 Missing details in the actions: kind of advance, subject, reference, prophecy **M**
+- [x] T-1005 God personas: drawing, counting, reveal, epilogue **L**
+- [x] T-1006 Bonus objectives: piles, row, recognition, reward **L**
+- [x] T-1007 Texts in English and German **S**
+- [ ] T-1008 Printable cards **S**
 
 ## M11: HellMarch, tactical map
 

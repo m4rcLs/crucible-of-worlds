@@ -88,6 +88,10 @@ export class Tool {
 		const a: Action = { do: this.key };
 		for (const [k, v] of Object.entries(rest)) if (v !== '' && v !== null && v !== undefined) a[k] = v;
 		if (by) a.via = by;
+		if (a.refers) {
+			const [kind, ref] = a.refers.split(':');
+			a.refers = { t: kind, id: ref };
+		}
 		const [t, id] = this.target.split(':');
 		const target: Ref | undefined = id ? { t: t as Ref['t'], id } : undefined;
 		const one = this.hexes[0];
@@ -160,6 +164,10 @@ export class Tool {
 			return { ok: false, code: 'bad', params: {} };
 		}
 	});
+	/** Gods of the age that this would feed. */
+	feeds = $derived.by((): number[] =>
+		this.check?.ok ? [...new Set(this.check.events.flatMap((e) => (e.data.fed ?? []) as number[]))] : []
+	);
 	brush = $derived.by((): number[] => {
 		if (this.hover < 0 || !this.s.map) return [];
 		if (this.mode === 'area' && !this.free) return area(this.s.map, this.hover, this.size);
@@ -265,6 +273,7 @@ export class Tool {
 			this.a.story = '';
 			this.a.name = '';
 			this.a.reason = '';
+			this.a.refers = '';
 		} else this.stop();
 		return true;
 	}
@@ -293,7 +302,7 @@ function first(key: string): Record<string, any> {
 		case 'commandAvatar':
 			return { task: 'move' };
 		case 'advance':
-			return { military: false, sea: false, terrain: '' };
+			return { military: false, sea: false, terrain: '', field: '' };
 		case 'event':
 			return { task: 'other', dir: 1, good: true, bonus: 1, artifactKind: 'other', when: { on: 'always' } };
 		case 'catastrophe':

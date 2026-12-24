@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
-	import { activeSeat, players } from '#lib/engine/index.ts';
+	import { activeSeat, players, teller } from '#lib/engine/index.ts';
 	import { locale, t } from '#lib/i18n.ts';
 	import Badge from './Badge.svelte';
 	import Icon from './Icon.svelte';
@@ -48,7 +48,12 @@
 >
 	{#if s.phase === 'finished'}
 		<p class="flex-1"><strong>{t('finished')}</strong> {t('finished_text')}</p>
-		<a class="btn main" href="/l/{lobby.id}/world"><Icon name="book" />{t('world_pages')}</a>
+		{#if teller(s)}<a class="btn {teller(s)?.seat === lobby.me ? 'main' : ''}" href="/l/{lobby.id}/world#epilogue">
+				<Icon name="pen" />{t(teller(s)?.seat === lobby.me ? 'epilogue_go' : 'epilogue')}
+			</a>{/if}
+		<a class="btn {teller(s)?.seat === lobby.me ? '' : 'main'}" href="/l/{lobby.id}/world">
+			<Icon name="book" />{t('world_pages')}
+		</a>
 		{#if lobby.me && !Object.values(s.votes).some((v) => v.subject.k === 'reopen')}<button
 				type="button"
 				class="btn"

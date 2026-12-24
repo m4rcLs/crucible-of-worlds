@@ -1,5 +1,6 @@
-import type { Context, Game, GameEvent, Patch } from './types.ts';
+import type { Action, Context, Game, GameEvent, Hidden, Patch, SeatId } from './types.ts';
 import { ENGINE_VERSION } from './types.ts';
+import { watch } from './watch.ts';
 
 /** A command that the rules do not allow, with a code the interface can translate. */
 export class Reject extends Error {
@@ -67,12 +68,20 @@ export class Tx {
 	s: Game;
 	events: GameEvent[] = [];
 	ctx: Context;
+	/** What is being carried out right now, and for whom. */
+	action: { seat: SeatId; a: Action } | null = null;
 	private open: Patch[] = [];
+	/** State at the last record, to compare with. */
+	private last: Game;
 	private rolled = false;
 
 	constructor(state: Game, ctx: Context) {
-		this.s = state;
+		this.s = this.last = state;
 		this.ctx = ctx;
+	}
+	get hidden(): Hidden {
+		if (!this.ctx.hidden) throw new Error('Only the server knows the hidden cards');
+		return this.ctx.hidden;
 	}
 
 	set(path: string, value: unknown) {
@@ -100,11 +109,14 @@ export class Tx {
 
 	/** Records what happened, together with all changes since the last record. */
 	log(type: string, data: Record<string, any> = {}, opt: { keep?: boolean; seat?: string | null } = {}): GameEvent {
+		const seat = opt.seat === undefined ? this.ctx.seat : opt.seat;
+		watch(this, type, data, this.last, seat);
+		this.last = this.s;
 		const e: GameEvent = {
 			seq: this.ctx.seq + this.events.length,
 			v: ENGINE_VERSION,
 			type,
-			seat: opt.seat === undefined ? this.ctx.seat : opt.seat,
+			seat,
 			cmd: this.ctx.seq,
 			at: this.ctx.now,
 			age: this.s.age,

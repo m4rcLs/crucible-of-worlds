@@ -210,6 +210,7 @@ function apply(tx: Tx, x: Subject) {
 			break;
 		case 'reopen':
 			tx.set('phase', 'playing');
+			if (s.epilogue) tx.set('epilogue', null);
 			tx.log('reopen');
 			startRound(tx);
 			break;

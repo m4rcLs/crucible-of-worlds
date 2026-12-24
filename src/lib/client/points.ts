@@ -21,6 +21,6 @@ export const refusal = (code: string, params: Record<string, any> = {}) =>
 	/^(lockP|p)ower$/.test(code) ? mark(params, ['need', 'have']) : params;
 /** A chronicle entry whose sentence shows the icon. */
 export const entry = (e: LogEntry): LogEntry =>
-	(e.type === 'pledge' && e.data.amount) || e.type === 'endTurn'
+	(e.type === 'pledge' && e.data.amount) || e.type === 'endTurn' || e.type === 'goal'
 		? { ...e, data: mark(e.data, ['amount', 'power']) as LogEntry['data'] }
 		: e;

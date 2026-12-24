@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, randomInt } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomInt } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dataDir } from './db.ts';
@@ -9,6 +9,16 @@ export const newToken = () => randomBytes(32).toString('base64url');
 export const newId = () => randomBytes(12).toString('base64url').replace(/[-_]/g, 'x');
 export const newCode = () => Array.from({ length: 6 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
 export const hash = (token: string) => createHash('sha256').update(token).digest('hex');
+/** A shuffled pack that is always the same for the same seed. Nobody can work out the seed from cards already seen. */
+export function shuffled(seed: string, pack: string, n: number): number[] {
+	const list = Array.from({ length: n }, (_, i) => i);
+	for (let i = n - 1; i > 0; i--) {
+		const bits = createHmac('sha256', seed).update(`${pack}/${i}`).digest().readUIntBE(0, 6);
+		const j = bits % (i + 1);
+		[list[i], list[j]] = [list[j], list[i]];
+	}
+	return list;
+}
 export const d6 = () => randomInt(1, 7);
 export const random = () => randomInt(0, 2 ** 32) / 2 ** 32;
 

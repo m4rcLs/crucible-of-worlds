@@ -37,6 +37,9 @@ export const optionalRules = [
 	'clash',
 	'spread'
 ] as const;
+/** Additions of our own, not from the rulebook (docs/table-rules.md). */
+export const houseRules = ['gods', 'goals'] as const;
+export type HouseRule = (typeof houseRules)[number];
 export type OptionalRule = (typeof optionalRules)[number];
 
 export interface Settings {
@@ -59,7 +62,7 @@ export interface Settings {
 	need: { race: boolean; city: boolean; subrace: number; march: number };
 	durations: Record<CostKey | 'attack', number>;
 	battle: { defenderTies: boolean; tired: number; maxBonus: number };
-	rules: Record<OptionalRule | 'citySize' | 'avatars', boolean>;
+	rules: Record<OptionalRule | HouseRule | 'citySize' | 'avatars', boolean>;
 	races: { custom: boolean };
 	names: { style: string; others: 'auto' | 'on' | 'off' };
 }
@@ -78,7 +81,9 @@ export function defaults(): Settings {
 			[...costKeys, 'attack'].map((k) => [k, k === 'attack' ? 1 : 0])
 		) as Settings['durations'],
 		battle: { defenderTies: true, tired: 1, maxBonus: 0 },
-		rules: Object.fromEntries([...optionalRules, 'citySize', 'avatars'].map((k) => [k, false])) as Settings['rules'],
+		rules: Object.fromEntries(
+			[...optionalRules, 'citySize', 'avatars', ...houseRules].map((k) => [k, false])
+		) as Settings['rules'],
 		races: { custom: false },
 		names: { style: 'mixed', others: 'auto' }
 	};

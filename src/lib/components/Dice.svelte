@@ -47,11 +47,11 @@
 			style:--turn="{i % 2 ? -1 : 1}turn"
 		>
 			<defs>
-				<linearGradient id="{id}{i}" x1="0" y1="0" x2="0.4" y2="1">
+				<linearGradient id="{id}-{i}" x1="0" y1="0" x2="0.4" y2="1">
 					<stop offset="0" stop-color="#fffaf0" /><stop offset="1" stop-color="#dfd0b2" />
 				</linearGradient>
 			</defs>
-			<rect x="1" y="1" width="22" height="22" rx="5.5" fill="url(#{id}{i})" stroke="#6d5a38" stroke-width="1" />
+			<rect x="1" y="1" width="22" height="22" rx="5.5" fill="url(#{id}-{i})" stroke="#6d5a38" stroke-width="1" />
 			<path d="M3.4 7 Q3.4 3.2 7.2 3.2 H16" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" />
 			{#each spots[lying <= i ? (faces[i] ?? v) : v] as p (p)}<circle
 					cx={6 + (p % 3) * 6}

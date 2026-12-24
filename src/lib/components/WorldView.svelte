@@ -12,6 +12,7 @@
 	import type { MapView } from '#lib/map/view.ts';
 	import Badge from './Badge.svelte';
 	import Chronicle from './Chronicle.svelte';
+	import Epilogue from './Epilogue.svelte';
 	import Icon from './Icon.svelte';
 	import MapBox from './MapBox.svelte';
 	import NameField from './NameField.svelte';
@@ -23,8 +24,11 @@
 	/** The world to read: chronicle, lore pages, statistics and the map through time. */
 	const lobby = getLobby();
 	const s = $derived(lobby.s);
-	const tabs = ['chronicle', 'lore', 'time', 'stats', 'export'] as const;
-	let tab = $state<(typeof tabs)[number]>('chronicle');
+	const all = ['chronicle', 'lore', 'epilogue', 'time', 'stats', 'export'] as const;
+	const tabs = $derived(
+		all.filter((x) => x !== 'epilogue' || s.epilogue || lobby.log.some((e) => e.type === 'epilogue'))
+	);
+	let tab = $state<(typeof all)[number]>('chronicle');
 	let ref = $state<Ref | null>(null);
 	let hex = $state(-1);
 	let view = $state<MapView | null>(null);
@@ -37,6 +41,7 @@
 	);
 
 	function follow() {
+		if (location.hash === '#epilogue' && tabs.includes('epilogue')) tab = 'epilogue';
 		const m = location.hash.match(/^#(race|city|avatar|order|army|artifact):(\w+)$/);
 		if (!m) return;
 		ref = { t: m[1] as Thingy, id: m[2] };
@@ -320,6 +325,7 @@
 								{#if !KINDS.some((k) => Object.keys(s[k.table]).length)}<p class="hint">{t('lore_empty')}</p>{/if}
 							{/if}
 						</div>
+					{:else if tab === 'epilogue'}<Epilogue />
 					{:else if tab === 'time'}
 						<div class="p-4">
 							{#if loading}<p class="hint">{t('loading')}</p>

@@ -97,7 +97,7 @@ All settings are fixed when the game starts. Later changes need the GM or, witho
 | Requirements | Presence for race and city, distance for subraces, surcharge for other gods' avatars, rounds per marching distance |
 | Durations | Rounds per action type, cost of speeding up, minimum |
 | Battles | Quick or HellMarch, ties, tiredness, bonus limit, HellMarch rounds (0 to 6) |
-| House rules | City size, avatar statistics, [terrain and alignment rules](09-terrain.md#optional-rules), later personas and objectives |
+| House rules | City size, avatar statistics, [terrain and alignment rules](09-terrain.md#optional-rules), secret gods, bonus objectives |
 | Flow | Turn timer, skipping rules, late joining |
 
 The simple set-up shows only map, players and GM. Every changed value is marked and can be reset to the rulebook value.
@@ -177,6 +177,6 @@ Artifacts are created through powers that already exist:
 - The winner of a duel or the conqueror of a city can take the artifacts found there.
 - An artifact in an unclaimed hex can be taken by an avatar standing there, as a mortal deed.
 
-## Later: god personas and bonus objectives
+## God personas and bonus objectives
 
-Designed, not built yet. Rules: [table-rules.md](../table-rules.md). Reasons, numbers and what the app needs: [11-personas-objectives.md](11-personas-objectives.md).
+Built as two options, off by default. Rules: [table-rules.md](../table-rules.md). Reasons, numbers and how the app does it: [11-personas-objectives.md](11-personas-objectives.md).
