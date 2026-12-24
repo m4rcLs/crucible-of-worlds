@@ -11,7 +11,9 @@ export default defineConfig({
 			project: './project.inlang',
 			outdir: './src/lib/paraglide',
 			strategy: ['cookie', 'preferredLanguage', 'baseLocale'],
-			emitTsDeclarations: true
+			emitTsDeclarations: true,
+			// The same layout for development and build, so a build does not break a running development server.
+			outputStructure: 'locale-modules'
 		}),
 		sveltekit({
 			adapter: adapter({ out: 'build', precompress: true }),

@@ -38,6 +38,7 @@ They need you, other people or the real server:
   within 4 ms, about 310 MB of memory (`node scripts/load.mjs`).
 - **T-007 restore:** tried on a real container, including a crash. `deploy/compose.yaml` and `deploy/nginx.conf` are untested, because podman-compose
   and nginx are not installed on the development machine.
+- **Language files:** development and build use the same layout, otherwise a build breaks a running development server.
 - **Added:** removing a player's name also erases it from the stored history.
 
 ## Before the start
