@@ -1,0 +1,24 @@
+{
+	"id": "english",
+	"group": "europe",
+	"name": {
+		"en": "English",
+		"de": "Englisch"
+	},
+	"about": {
+		"en": "Sturdy and familiar, like an old village.",
+		"de": "Bodenständig und vertraut, wie ein altes Dorf."
+	},
+	"person": {
+		"begin": "Ed Al Win God Her Leo Os Cuth Har Bram Row Wil Hal Ash Mar Tam El Ros Thorn Cole Gar Hew Ald Bren Wyn Sel Dun Wat Ber Ken Lin Mer Rad Sax Tol Wes Ail Eld Cor Fen",
+		"f": "rith wyn ith leda gifu burga ena anor ily etta isolde abeth ina ora aline eth hild issa ene ella",
+		"m": "ric win mund bert ward wulf stan ley ton fred red man gar well ock rick nald mer den ham"
+	},
+	"place": {
+		"begin": "Harrow Ash Black Stone Winter Fair Raven Oak Thorn Mill White Green High Long Amber Barrow Cold Deer East Fox Gold Hazel Iron King Lamb Marsh North Otter Pine Red Sheep Swan Thistle Under West Willow Wolf Elm Bram Holly",
+		"end": "mere ford ton wick dale ham bridge field well stead worth combe moor brook gate ley minster holt cliff burn hurst haven shaw cross mouth bury hollow watch crest reach fell garth thwaite pool croft port wood hythe barrow head"
+	},
+	"people": {
+		"end": "lings folk ers men ings ards kin wards ons ters"
+	}
+}

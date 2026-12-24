@@ -1,0 +1,24 @@
+{
+	"id": "indian",
+	"group": "asia",
+	"name": {
+		"en": "Indian",
+		"de": "Indisch"
+	},
+	"about": {
+		"en": "Flowing, with many syllables and warm vowels.",
+		"de": "Fließend, mit vielen Silben und warmen Vokalen."
+	},
+	"person": {
+		"begin": "Ash Megh Kam Dev Raj Ind Pri Chand Anan Bhav Dhar Esh Gau Har Ish Jay Kir Lal Man Nal Om Pad Rav Sar Tar Ud Van Yash Aar Bal Chitr Dip Gop Hem Kav Mad Nir Par Sud Vik",
+		"f": "ari ita ini ika amala anya avati isha una ira ani ela oshi uma ajuna inda apriya iya eena asha",
+		"m": "an esh endra it anth ik av ajit ulan end uman osh ivar at eep un inder al ish agat"
+	},
+	"place": {
+		"begin": "Kamal Indal Chand Megh Nal Raj Sur Tara Vija Anant Bhan Chitra Dhan Gand Harit Jaya Kalin Lalit Man Nanda Padma Ratna Sagar Tri Uday Vana Yamun Amba Bala Deva Gopal Hema Kanch Lakha Madhu Nila Pushpa Shanti Udai Vindh",
+		"end": "pura gar nagara patnam pur vati wara ghat kot giri mandal vana desh ganj bad palli tala uru vihar konda darga kunda setu tirth arga dhara gram hara jali khand loka mera nadi oor puram rana sthan thala wadi yana"
+	},
+	"people": {
+		"end": "adi iyas an awar ikas anis uris eyas ayan ulas"
+	}
+}

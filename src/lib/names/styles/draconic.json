@@ -1,0 +1,24 @@
+{
+	"id": "draconic",
+	"group": "fantasy",
+	"name": {
+		"en": "Draconic",
+		"de": "Drachisch"
+	},
+	"about": {
+		"en": "Hissing and mighty, with scales and embers.",
+		"de": "Zischend und mächtig, mit Schuppen und Glut."
+	},
+	"person": {
+		"begin": "Vazz Szar Ixh Krax Zyr Ash Bala Drax Esz Fyr Ghor Hyss Iss Kael Lyzz Mord Nyx Orix Pyr Qar Rhaz Sthe Tyrr Ush Vor Xar Yss Zeth Azar Chor Dhra Hex Kriv Myrz Naz Rax Ssil Thra Veth Zor",
+		"f": "ira ith yssa axis ethra isza ara iss ynn ora isha yx arith essa irax una exia ythe asz ilith",
+		"m": "irath axes orn uth ax yrion esh or azar ius oth izz arax emoth ur yx agon esz ovar ung"
+	},
+	"place": {
+		"begin": "Szar Vazz Ixh Krax Zyr Drak Esz Fyr Ghor Hyss Iss Kael Mord Nyx Orix Pyr Qar Rhaz Sthe Tyrr Ush Vor Xar Yss Zeth Azar Bel Chor Dhra Hex Kriv Lyzz Myrz Naz Rax Ssil Thra Uzz Veth Zor",
+		"end": "khen aroth ixis oriax essar umar yraz anth eth isk oth urak ythos aax enza irion osz uth ygar azul ethis ikar orrax ussa yss agor emir isz okar urth arax eszen ilax omoth uxar yrth aszar eon ith okh"
+	},
+	"people": {
+		"end": "ari ithi oszi axi urith eshi yrri enax ossar izin"
+	}
+}

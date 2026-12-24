@@ -1,0 +1,11 @@
+node_modules
+.svelte-kit
+.tools
+build
+data
+drizzle
+docs
+src/lib/paraglide
+pnpm-lock.yaml
+messages
+LICENSE

@@ -1,0 +1,25 @@
+{
+	"id": "slavic",
+	"group": "europe",
+	"name": {
+		"en": "Slavic",
+		"de": "Slawisch"
+	},
+	"about": {
+		"en": "Deep and rich in consonants, with rivers and dark woods.",
+		"de": "Tief und reich an Konsonanten, mit Flüssen und dunklen Wäldern."
+	},
+	"person": {
+		"begin": "Drago Mila Bogu Vlado Rado Stani Jaro Zlato Boro Dobro Liubo Miro Slavo Svato Velo Vito Voj Zdeno Budi Cze Dali Gosti Hosti Ivo Kazi Krasi Lesh Mste Ned Osta Pribi Ruse Sobie Tomi Vese Wene Yaro Zbig Brani Lado",
+		"f": "mira slava na dana lena rada ska vana zara neva mila bora linka sha tka wina yana lika tina vika",
+		"m": "mir slav rad bor dan gost ko mil nik polk ran sil tomir van vit voy zar dek grad lav"
+	},
+	"place": {
+		"begin": "Zele Novo Belo Cherno Krasno Staro Vysho Zlato Berezo Dubro Gorno Izbor Kamen Lipo Mokro Olsha Pskor Rako Sosno Tver Vodo Volko Yaro Zimo Bystro Dolno Glubo Jeze Klado Luko Medve Niko Orlo Plesko Rudo Smolo Tikho Ushko Veli Zagor",
+		"end": "grad gora vets pol slav sk vitsa brod dol gorod hrad ka lesk mir nitsa ov polye reka selo ta vka vno voda voy zhe bor chev dno holm kovo les most nik ostrov pnik rod stok tsy vin yar"
+	},
+	"people": {
+		"end": "rani ane ichi ovtsi iane eni ovi aki aly uny",
+		"begin": "Vost Zel Bel Chern Kras Bor Dubr Gor Kam Lip Mor Ol Pol Rad Sosn Tver Vod Volk Yar Zim Drag Mil Slav Dolm Jez Luk Orl Rud Smol Vel"
+	}
+}

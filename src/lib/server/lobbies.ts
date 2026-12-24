@@ -1,0 +1,307 @@
+import { and, asc, desc, eq, gt, gte, inArray, lt } from 'drizzle-orm';
+import { decide, ENGINE_VERSION, newGame, replay, voided } from '#lib/engine/index.ts';
+import type { Command, Game, GameEvent, Lang, SeatId } from '#lib/engine/index.ts';
+import type { ChatLine, LogEntry, StreamMessage } from '#lib/shared.ts';
+import { d6, hash, newCode, newId, newToken, random } from './crypto.ts';
+import { db } from './db.ts';
+import { announce } from './notify.ts';
+import * as t from './schema.ts';
+
+type Listener = (m: StreamMessage) => void;
+
+interface Lobby {
+	id: string;
+	state: Game;
+	seq: number;
+	/** History without the changes themselves; those stay in the database. */
+	log: LogEntry[];
+	gone: Set<number>;
+	listeners: Map<Listener, SeatId | null>;
+	used: number;
+}
+
+const open = new Map<string, Lobby>();
+const MAX_EVENTS = 40_000;
+
+const slim = (e: GameEvent): LogEntry => {
+	const { p: _p, ...rest } = e;
+	return rest;
+};
+const unpack = (r: { body: string }): GameEvent => JSON.parse(r.body);
+
+function readEvents(id: string, after = 0): GameEvent[] {
+	return db
+		.select({ body: t.event.body })
+		.from(t.event)
+		.where(and(eq(t.event.lobby, id), gt(t.event.seq, after)))
+		.orderBy(asc(t.event.seq))
+		.all()
+		.map(unpack);
+}
+
+/** Newest saved state before a given event, or the empty start. */
+function base(id: string, before = Infinity): { state: Game; seq: number } {
+	const row = db
+		.select()
+		.from(t.snapshot)
+		.where(and(eq(t.snapshot.lobby, id), before === Infinity ? undefined : lt(t.snapshot.seq, before)))
+		.orderBy(desc(t.snapshot.seq))
+		.limit(1)
+		.get();
+	if (row) return { state: JSON.parse(row.state), seq: row.seq };
+	const l = db.select().from(t.lobby).where(eq(t.lobby.id, id)).get()!;
+	return { state: newGame(l.name, l.language as Lang), seq: 0 };
+}
+
+export function get(id: string): Lobby | null {
+	const known = open.get(id);
+	if (known) {
+		known.used = Date.now();
+		return known;
+	}
+	const row = db.select().from(t.lobby).where(eq(t.lobby.id, id)).get();
+	if (!row) return null;
+	const from = base(id);
+	const events = readEvents(id);
+	const state = replay(
+		from.state,
+		events.filter((e) => e.seq > from.seq)
+	);
+	const lobby: Lobby = {
+		id,
+		state,
+		seq: events.at(-1)?.seq ?? 0,
+		log: events.map(slim),
+		gone: voided(events),
+		listeners: new Map(),
+		used: Date.now()
+	};
+	open.set(id, lobby);
+	return lobby;
+}
+
+export function create(name: string, language: Lang): string {
+	const id = newId();
+	const now = Date.now();
+	for (let i = 0; ; i++) {
+		try {
+			db.insert(t.lobby)
+				.values({
+					id,
+					code: newCode(),
+					name,
+					language,
+					engineVersion: ENGINE_VERSION,
+					createdAt: now,
+					lastActivity: now
+				})
+				.run();
+			return id;
+		} catch (e) {
+			if (i > 5) throw e;
+		}
+	}
+}
+
+/** Runs one command. Everything here is synchronous, so commands of a lobby can never overlap. */
+export function run(id: string, seat: SeatId | null, command: Command, receipt?: string) {
+	const lobby = get(id);
+	if (!lobby) return { ok: false as const, code: 'missing', params: {} };
+	if (receipt) {
+		const done = db
+			.select()
+			.from(t.receipt)
+			.where(and(eq(t.receipt.lobby, id), eq(t.receipt.id, receipt)))
+			.get();
+		if (done) return { ok: true as const, seq: lobby.seq };
+	}
+	if (lobby.seq > MAX_EVENTS) return { ok: false as const, code: 'full', params: {} };
+	const now = Date.now();
+	const starts = (n: number) => {
+		const e = lobby.log[n - 1];
+		return e?.seq === n && e.cmd === n && !lobby.gone.has(n);
+	};
+	const before = lobby.state;
+	const result = decide(before, command, { seat, now, seq: lobby.seq + 1, d6, random, isStart: starts });
+	if (!result.ok) return result;
+
+	const events = result.events;
+	const back = events.filter((e) => e.type === 'undo').map((e) => e.data.from as number);
+	let state = result.state;
+	db.transaction((tx) => {
+		for (const e of events)
+			tx.insert(t.event)
+				.values({ lobby: id, seq: e.seq, type: e.type, version: e.v, seat: e.seat, body: JSON.stringify(e), at: e.at })
+				.run();
+		if (receipt) tx.insert(t.receipt).values({ lobby: id, id: receipt, at: now }).run();
+		if (back.length) {
+			const from = Math.min(...back);
+			tx.delete(t.snapshot)
+				.where(and(eq(t.snapshot.lobby, id), gte(t.snapshot.seq, from)))
+				.run();
+			const start = base(id, from);
+			state = replay(start.state, readEvents(id, start.seq));
+		} else if (events.some((e) => e.type === 'round')) {
+			tx.insert(t.snapshot)
+				.values({ lobby: id, seq: events.at(-1)!.seq, state: JSON.stringify(state) })
+				.run();
+			const old = tx
+				.select({ seq: t.snapshot.seq })
+				.from(t.snapshot)
+				.where(eq(t.snapshot.lobby, id))
+				.orderBy(desc(t.snapshot.seq))
+				.offset(5)
+				.limit(50)
+				.all();
+			if (old.length)
+				tx.delete(t.snapshot)
+					.where(
+						and(
+							eq(t.snapshot.lobby, id),
+							inArray(
+								t.snapshot.seq,
+								old.map((x) => x.seq)
+							)
+						)
+					)
+					.run();
+		}
+		const timer = state.phase === 'playing' && state.stage === 'turns' ? state.settings.turns.timer : 0;
+		tx.update(t.lobby)
+			.set({
+				name: state.name,
+				status: state.phase,
+				lastActivity: now,
+				warnedAt: null,
+				deadline: timer ? state.turnAt + timer * 3_600_000 : null
+			})
+			.where(eq(t.lobby.id, id))
+			.run();
+	});
+	lobby.state = state;
+	lobby.seq = events.at(-1)?.seq ?? lobby.seq;
+	lobby.log.push(...events.map(slim));
+	if (back.length) lobby.gone = voided(lobby.log as GameEvent[]);
+	send(lobby, back.length ? { t: 'reload' } : { t: 'events', events: JSON.parse(JSON.stringify(events)) });
+	announce(id, before, state, events);
+	return { ok: true as const, seq: lobby.seq };
+}
+
+function send(lobby: Lobby, m: StreamMessage) {
+	for (const l of lobby.listeners.keys()) l(m);
+}
+export function broadcast(id: string, m: StreamMessage) {
+	const l = open.get(id);
+	if (l) send(l, m);
+}
+export const present = (id: string): SeatId[] => [
+	...new Set([...(open.get(id)?.listeners.values() ?? [])].filter((x): x is string => !!x))
+];
+
+/** A visit by a player also keeps a world alive (D-30). Written at most once a day. */
+export function visited(id: string, now = Date.now()) {
+	db.update(t.lobby)
+		.set({ lastActivity: now, warnedAt: null })
+		.where(and(eq(t.lobby.id, id), lt(t.lobby.lastActivity, now - 86_400_000)))
+		.run();
+}
+export function listen(id: string, seat: SeatId | null, since: number, fn: Listener): () => void {
+	const lobby = get(id)!;
+	lobby.listeners.set(fn, seat);
+	if (since < lobby.seq) {
+		const missed = readEvents(id, since);
+		fn(missed.some((e) => e.type === 'undo') ? { t: 'reload' } : { t: 'events', events: missed });
+	}
+	send(lobby, { t: 'presence', seats: present(id) });
+	return () => {
+		lobby.listeners.delete(fn);
+		lobby.used = Date.now();
+		send(lobby, { t: 'presence', seats: present(id) });
+	};
+}
+
+/** Everything a browser needs to show the lobby. */
+export function view(id: string) {
+	const lobby = get(id)!;
+	const lines = db
+		.select()
+		.from(t.chat)
+		.where(eq(t.chat.lobby, id))
+		.orderBy(desc(t.chat.id))
+		.limit(1500)
+		.all()
+		.reverse();
+	return {
+		state: lobby.state,
+		seq: lobby.seq,
+		log: lobby.log.filter((e) => !lobby.gone.has(e.seq) && e.type !== 'undo' && (!e.data.quiet || e.type === 'story')),
+		chat: lines.filter((x) => !x.hidden).map(line),
+		present: present(id)
+	};
+}
+export const line = (x: typeof t.chat.$inferSelect): ChatLine => ({
+	id: x.id,
+	seat: x.seat,
+	event: x.event,
+	text: x.text,
+	at: x.at
+});
+
+/** Complete history, for the time slider and the world file. */
+export function history(id: string) {
+	const l = db.select().from(t.lobby).where(eq(t.lobby.id, id)).get()!;
+	return { start: newGame(l.name, l.language as Lang), events: readEvents(id) };
+}
+
+export function addSeat(id: string, language: Lang): { seat: SeatId; token: string } {
+	const seat = 's' + newId();
+	const token = newToken();
+	db.insert(t.seat)
+		.values({ id: seat, lobby: id, tokenHash: hash(token), language, createdAt: Date.now() })
+		.run();
+	return { seat, token };
+}
+export function dropSeat(seat: SeatId) {
+	db.delete(t.seat).where(eq(t.seat.id, seat)).run();
+}
+/** A new link for a seat. The old one stops working immediately. */
+export function renew(id: string, seat: SeatId): string | null {
+	const token = newToken();
+	const r = db
+		.update(t.seat)
+		.set({ tokenHash: hash(token) })
+		.where(and(eq(t.seat.id, seat), eq(t.seat.lobby, id)))
+		.run();
+	return r.changes ? token : null;
+}
+export function seatOf(id: string, token: string | undefined): SeatId | null {
+	if (!token) return null;
+	return (
+		db
+			.select({ id: t.seat.id })
+			.from(t.seat)
+			.where(and(eq(t.seat.lobby, id), eq(t.seat.tokenHash, hash(token))))
+			.get()?.id ?? null
+	);
+}
+export const row = (id: string) => db.select().from(t.lobby).where(eq(t.lobby.id, id)).get();
+export const byCode = (code: string) => db.select().from(t.lobby).where(eq(t.lobby.code, code.toUpperCase())).get();
+export const byReadToken = (token: string) => db.select().from(t.lobby).where(eq(t.lobby.readToken, token)).get();
+
+export function remove(id: string) {
+	broadcast(id, { t: 'gone' });
+	db.delete(t.lobby).where(eq(t.lobby.id, id)).run();
+	open.delete(id);
+}
+
+/** Frees memory of lobbies nobody is looking at. */
+export function sweep() {
+	const old = Date.now() - 10 * 60_000;
+	for (const [id, l] of open) if (!l.listeners.size && l.used < old) open.delete(id);
+	db.delete(t.receipt)
+		.where(lt(t.receipt.at, Date.now() - 86_400_000))
+		.run();
+}
+export const closeAll = () => {
+	for (const l of open.values()) send(l, { t: 'bye' });
+};

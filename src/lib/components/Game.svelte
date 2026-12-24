@@ -1,0 +1,275 @@
+<script lang="ts">
+	import { onMount, untrack } from 'svelte';
+	import { getLobby } from '#lib/client/lobby.svelte.ts';
+	import { setMapView } from '#lib/client/map.ts';
+	import { prefs } from '#lib/client/prefs.svelte.ts';
+	import { setTool, Tool } from '#lib/client/tool.svelte.ts';
+	import { ui } from '#lib/client/ui.svelte.ts';
+	import { activeSeat } from '#lib/engine/index.ts';
+	import { locale, t } from '#lib/i18n.ts';
+	import type { MapView } from '#lib/map/view.ts';
+	import ActionPanel from './ActionPanel.svelte';
+	import AgeDialog from './AgeDialog.svelte';
+	import Badge from './Badge.svelte';
+	import BattleDialog from './BattleDialog.svelte';
+	import Chat from './Chat.svelte';
+	import Chronicle from './Chronicle.svelte';
+	import HexPanel from './HexPanel.svelte';
+	import Icon from './Icon.svelte';
+	import Intro from './Intro.svelte';
+	import MapBox from './MapBox.svelte';
+	import RoundCard from './RoundCard.svelte';
+	import TurnBar from './TurnBar.svelte';
+	import Votes from './Votes.svelte';
+	import WorldMenu from './WorldMenu.svelte';
+
+	const lobby = getLobby();
+	const tool = new Tool(lobby);
+	setTool(tool);
+	let view = $state<MapView | null>(null);
+	setMapView(() => view);
+	const s = $derived(lobby.s);
+	let selected = $state(-1);
+	let side = $state<'place' | 'chronicle' | 'chat'>('chronicle');
+	/** On small screens one part is visible at a time. */
+	let part = $state<'map' | 'actions' | 'side'>('map');
+	let menu = $state(false);
+	let dice = $state(false);
+	let age = $state(-1);
+	let battle = $state<string | null>(null);
+	let intro = $state(false);
+	const turn = $derived(activeSeat(s));
+	const votes = $derived(
+		Object.values(s.votes).filter(
+			(v) => lobby.me && v.eligible.includes(lobby.me) && v.ballots[lobby.me] === undefined && v.subject.k !== 'bonus'
+		).length
+	);
+	const battles = $derived(Object.values(s.battles));
+	const lines = $derived(lobby.chat.filter((x) => x.event === null).length);
+	let read = $state(untrack(() => lines));
+	$effect(() => {
+		if (side === 'chat') read = lines;
+	});
+	onMount(() => {
+		if (!prefs.seen.includes('intro')) intro = true;
+		const target = location.hash.match(/^#hex=(\d+)$/);
+		if (target) {
+			selected = Number(target[1]);
+			setTimeout(() => view?.centre(selected, true), 100);
+			side = 'place';
+		}
+	});
+	$effect(() => {
+		const list = lobby.fresh;
+		untrack(() => {
+			if (list.some((e) => e.type === 'round')) dice = true;
+			const next = list.find((e) => e.type === 'age');
+			if (next) age = next.data.age;
+			// A battle opens by itself for the players who take part.
+			const b = Object.values(s.battles).find(
+				(x) => (x.att === lobby.me || x.def === lobby.me) && list.some((e) => e.data.battle === x.id)
+			);
+			if (b) battle = b.id;
+		});
+	});
+	// The tool belongs to the own turn.
+	$effect(() => {
+		if (!lobby.mine) untrack(() => tool.stop());
+	});
+	$effect(() => {
+		if (tool.key) part = tool.mode ? untrack(() => part) : 'actions';
+	});
+	function pick(hex: number) {
+		if (tool.key && tool.pick(hex)) return;
+		selected = hex;
+		side = 'place';
+		if (matchMedia('(max-width: 1023px)').matches) part = 'side';
+	}
+	const marks = $derived({
+		selected: tool.key ? -1 : selected,
+		area: tool.key ? (tool.hexes.length ? tool.hexes : tool.brush) : [],
+		ok:
+			!tool.key ||
+			!tool.hexes.length ||
+			!tool.check ||
+			tool.check.ok ||
+			['name', 'story', 'text', 'kind', 'missing', 'needReason', 'weakness'].includes(tool.check.code),
+		targets: tool.key ? tool.targets : null,
+		snap: !tool.key || !tool.mode || tool.mode === 'thing' || tool.mode === 'to'
+	});
+	function key(e: KeyboardEvent) {
+		if (e.key === 'Escape' && tool.key && !document.querySelector('dialog[open]')) tool.stop();
+	}
+</script>
+
+<svelte:window onkeydown={key} />
+
+<div class="flex h-dvh flex-col">
+	<header class="bg-panel border-line flex items-center gap-3 border-b px-3 py-1.5">
+		<div class="min-w-0">
+			<h1 class="truncate text-lg leading-tight sm:text-xl">{s.name}</h1>
+			<p class="hint truncate leading-tight">
+				{t(`age_${s.age}`)} · {t('round_n', { n: s.round })} · {t('year_n', { n: s.year.toLocaleString(locale()) })}
+			</p>
+		</div>
+		<ul class="flex flex-1 items-center gap-1.5 overflow-x-auto py-1" aria-label={t('players')}>
+			{#each s.order.length ? s.order : lobby.people.map((p) => p.id) as id (id)}
+				{@const p = s.seats[id]}
+				{#if p && !p.removed}
+					<li
+						class="flex shrink-0 items-center gap-1.5 rounded-full border-2 py-0.5 pr-2.5 pl-0.5 {id === turn
+							? 'border-accent bg-raised'
+							: 'border-transparent'}"
+						title="{p.name}: {t('points_n', { n: p.power })}, {t(lobby.present.includes(id) ? 'online' : 'away')}"
+						aria-current={id === turn ? 'true' : undefined}
+					>
+						<span class="relative">
+							<Badge seat={p} size={26} /><span
+								class="border-panel absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 {lobby.present.includes(
+									id
+								)
+									? 'bg-good'
+									: 'bg-muted'}"
+							></span>
+						</span>
+						<span class="max-w-24 truncate text-sm max-xl:hidden">{p.name}</span>
+						<span class="text-sm font-semibold tabular-nums">{p.power}</span>
+					</li>
+				{/if}
+			{/each}
+		</ul>
+		{#if !lobby.online}<span class="chip text-bad" role="status">{t('reconnecting')}</span>{/if}
+		<button
+			type="button"
+			class="btn small icon"
+			aria-label={t('dice')}
+			title={t('dice')}
+			onclick={() => (dice = !dice)}
+		>
+			<Icon name="dice" />
+		</button>
+		<a class="btn small max-sm:!w-8 max-sm:!p-0" href="/l/{lobby.id}/world" title={t('world_pages')}>
+			<Icon name="book" /><span class="max-lg:sr-only">{t('world_pages')}</span>
+		</a>
+		<button
+			type="button"
+			class="btn small icon max-sm:hidden"
+			aria-label={t('glossary')}
+			title={t('glossary')}
+			onclick={() => (ui.glossary = '')}
+		>
+			<Icon name="help" />
+		</button>
+		<button type="button" class="btn small icon" aria-label={t('menu')} title={t('menu')} onclick={() => (menu = true)}>
+			<Icon name="menu" />
+		</button>
+	</header>
+	{#if lobby.warned}<p class="bg-raised text-bad px-3 py-1.5 text-center text-sm">{t('expiry_warning')}</p>{/if}
+
+	<div class="flex min-h-0 flex-1">
+		{#if s.phase === 'playing'}
+			<aside
+				class="bg-panel border-line min-h-0 border-r lg:w-72 lg:shrink-0 xl:w-80 {part === 'actions'
+					? 'max-lg:w-full max-sm:w-full sm:max-lg:!w-80'
+					: 'max-lg:hidden'}"
+				aria-label={t('actions')}
+			>
+				<ActionPanel />
+			</aside>
+		{/if}
+		<main class="relative min-w-0 flex-1 {part === 'map' ? '' : 'max-sm:hidden'}">
+			<MapBox game={s} {marks} bind:view onpick={pick} onhover={(h) => (tool.hover = h)}>
+				{#if dice}<RoundCard onclose={() => (dice = false)} />{/if}
+				{#if battles.length}
+					<div class="absolute top-3 left-3 z-10 grid gap-1.5">
+						{#each battles as b (b.id)}
+							<button type="button" class="btn border-bad text-bad" onclick={() => (battle = b.id)}>
+								<Icon name="swords" />{t(
+									b.kind === 'duel' ? 'duel' : 'battle'
+								)}{#if b.att === lobby.me || b.def === lobby.me}<strong>· {t('battle_you')}</strong>{/if}
+							</button>
+						{/each}
+					</div>
+				{/if}
+				{#if tool.key && tool.hexes.length}
+					<div class="absolute bottom-3 left-3 z-10 flex gap-2 lg:hidden">
+						<button type="button" class="btn main" disabled={!tool.check?.ok} onclick={() => tool.confirm()}>
+							<Icon name="check" />{t('confirm')} · {tool.price}
+						</button>
+						<button type="button" class="btn sm:hidden" onclick={() => (part = 'actions')}>{t('details')}</button>
+					</div>
+				{/if}
+			</MapBox>
+		</main>
+		<aside
+			class="bg-panel border-line flex min-h-0 flex-col border-l lg:w-76 lg:shrink-0 xl:w-88 {part === 'side'
+				? 'max-lg:w-full sm:max-lg:!w-88'
+				: 'max-lg:hidden'}"
+			aria-label={t('details')}
+		>
+			{#if Object.values(s.votes).some((v) => v.subject.k !== 'bonus')}<div
+					class="border-line max-h-[40%] overflow-y-auto border-b p-3"
+				>
+					<Votes />
+				</div>{/if}
+			<div class="border-line flex border-b" role="tablist">
+				{#each ['place', 'chronicle', 'chat'] as const as x (x)}
+					<button
+						type="button"
+						role="tab"
+						aria-selected={side === x}
+						class="relative min-h-10 flex-1 px-2 text-sm font-semibold {side === x
+							? 'text-accent border-accent border-b-2'
+							: 'text-muted'}"
+						onclick={() => (side = x)}
+					>
+						{t(`side_${x}`)}{#if x === 'chat' && lines > read && side !== 'chat'}<span
+								class="bg-bad ml-1 rounded-full px-1.5 text-xs text-white"
+							>
+								{lines - read}
+							</span>{/if}
+					</button>
+				{/each}
+			</div>
+			<div class="min-h-0 flex-1 overflow-y-auto">
+				{#if side === 'place'}<HexPanel hex={selected} />
+				{:else if side === 'chronicle'}<Chronicle
+						short
+						onplace={(h) => (
+							(selected = h),
+							view?.centre(h),
+							(part = matchMedia('(max-width: 639px)').matches ? 'map' : part)
+						)}
+					/>
+				{:else}<Chat />{/if}
+			</div>
+		</aside>
+	</div>
+	<TurnBar />
+	<nav class="bg-panel border-line flex border-t lg:hidden" aria-label={t('views')}>
+		{#each [['map', 'world'], ['actions', 'power'], ['side', 'book']] as const as [x, icon] (x)}
+			{#if x !== 'actions' || s.phase === 'playing'}
+				<button
+					type="button"
+					class="relative flex min-h-12 flex-1 items-center justify-center gap-1.5 text-sm {part === x
+						? 'text-accent font-semibold'
+						: ''}"
+					aria-pressed={part === x}
+					onclick={() => (part = x)}
+				>
+					<Icon name={icon} />{t(`view_${x}`)}{#if x === 'side' && votes}<span
+							class="bg-bad rounded-full px-1.5 text-xs text-white"
+						>
+							{votes}
+						</span>{/if}
+				</button>
+			{/if}
+		{/each}
+	</nav>
+</div>
+{#if menu}<WorldMenu bind:open={menu} />{/if}
+{#if battle && s.battles[battle]}<BattleDialog id={battle} onclose={() => (battle = null)} />{/if}
+{#if intro}<Intro onclose={() => ((intro = false), prefs.done('intro'))} />{:else if age >= 0}<AgeDialog
+		{age}
+		onclose={() => (age = -1)}
+	/>{/if}

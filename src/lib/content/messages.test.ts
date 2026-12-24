@@ -1,0 +1,150 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, test } from 'vitest';
+import * as C from '#lib/engine/catalog.ts';
+import { costKeys, defaults, optionalRules } from '#lib/engine/settings.ts';
+import { SIZES } from '#lib/engine/hex.ts';
+import { DISCORD, NOTICES } from '#lib/shared.ts';
+import { groups, terms } from './glossary.ts';
+
+const read = (l: string) => JSON.parse(readFileSync(`messages/${l}.json`, 'utf8')) as Record<string, string>;
+const en = read('en');
+const de = read('de');
+const files = (dir: string): string[] =>
+	readdirSync(dir, { withFileTypes: true }).flatMap((f) =>
+		f.name === 'paraglide'
+			? []
+			: f.isDirectory()
+				? files(`${dir}/${f.name}`)
+				: /\.(ts|svelte)$/.test(f.name) && !f.name.includes('.test.')
+					? [`${dir}/${f.name}`]
+					: []
+	);
+const code = files('src').map((f) => [f, readFileSync(f, 'utf8')] as const);
+const all = (re: RegExp, only = '') =>
+	new Set(code.filter(([f]) => f.includes(only)).flatMap(([, s]) => [...s.matchAll(re)].map((m) => m[1])));
+const params = (s: string) => [...new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
+
+describe('texts', () => {
+	test('both languages have the same keys and values to fill in', () => {
+		expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
+		expect(Object.keys(en).filter((k) => String(params(en[k])) !== String(params(de[k])))).toEqual([]);
+		expect(Object.keys(en).filter((k) => !en[k].trim() || !de[k].trim())).toEqual([]);
+	});
+	test('every text used in the code exists', () => {
+		const need = new Set([
+			...all(/\bt\(\s*'(\w+)'/g),
+			...all(/\btext\(\s*'((?:push|discord)_\w+)'/g, 'server/'),
+			...all(/\btr\(\s*'(\w+)'/g),
+			...all(/key: '(push_\w+)'/g)
+		]);
+		const two = code.flatMap(([, s]) =>
+			[...s.matchAll(/\bt\([^'`]*?\? '(\w+)' : (?:[^'`]*\? '(\w+)' : )?'(\w+)'/g)].flatMap((m) =>
+				[m[1], m[2], m[3]].filter(Boolean)
+			)
+		);
+		for (const k of two) need.add(k);
+		expect([...need].filter((k) => !(k in en) && !['icon'].includes(k)).sort()).toEqual([]);
+	});
+	test('every text put together from lists exists', () => {
+		const need: string[] = [];
+		const add = (prefix: string, list: Iterable<string | number>, end = '') => {
+			for (const x of list) need.push(`${prefix}_${x}${end}`);
+		};
+		add('terrain', C.terrains);
+		add('trait', new Set(Object.values(C.TERRAINS).flat()));
+		add('climate', C.climates);
+		add('kind', C.kinds);
+		add('preset', C.presets);
+		add('preset', C.presets, '_s');
+		add('form', C.forms);
+		add('calling', C.callings);
+		add('tier', C.tiers);
+		add('tier', C.tiers, '_s');
+		add('building', C.buildings);
+		add('order', C.orderKinds);
+		add('artifact', C.artifactKinds);
+		add('landmark', C.landmarks);
+		add('symbol', C.symbols);
+		add('color', C.colors.keys());
+		add('size_map', Object.keys(SIZES));
+		add('power', costKeys);
+		add('rule', [...optionalRules, 'citySize', 'avatars']);
+		add('rule', [...optionalRules, 'citySize', 'avatars'], '_s');
+		add('notice', NOTICES);
+		add('discord', DISCORD);
+		for (const [group, x] of Object.entries(defaults()))
+			if (!['costs', 'durations', 'rules'].includes(group)) add(`set_${group}`, Object.keys(x as object));
+		add('glossary', groups);
+		for (const x of terms) add(`g_${x.id}`, ['t', 's', 'l', 'w']);
+		const options = all(/\{ key: '(\w+)', group/g, 'explain');
+		add('power', options);
+		add('tip', options);
+		add('group', all(/, group: '(\w+)'/g, 'explain'));
+		add('idea', all(/add\(\s*'(\w+)'/g, 'explain'));
+		add('lock', all(/'lock([A-Z]\w+)'/g, 'explain'));
+		add(
+			'mod',
+			[...all(/side[^{}]*, key: '(\w+)'/g, 'battle')].filter((x) => x !== 'custom')
+		);
+		add(
+			'cost',
+			[...all(/key: '(\w+)', value/g, 'engine/cost')].filter((x) => x !== 'erase')
+		);
+		add('hit', all(/how: '(\w+)'/g, 'engine/actions'));
+		add(
+			'style_group',
+			new Set(
+				readdirSync('src/lib/names/styles').map(
+					(f) => JSON.parse(readFileSync(`src/lib/names/styles/${f}`, 'utf8')).group
+				)
+			)
+		);
+		for (const p of ['waiting', 'palette', 'races', 'lands', 'map']) need.push(`phase_${p}`, `phase_${p}_text`);
+		expect([...new Set(need)].filter((k) => !(k in en))).toEqual([]);
+	});
+	test('every reason for a refusal has a text', () => {
+		const codes = new Set<string>();
+		for (const [f, s] of code) {
+			if (!f.includes('engine/')) continue;
+			for (const m of s.matchAll(/(?:need|Reject)\(/g)) {
+				let depth = 1;
+				let j = m.index + m[0].length;
+				const from = j;
+				while (depth && j < s.length) depth += { '(': 1, ')': -1 }[s[j++]] ?? 0;
+				const c = s.slice(from, j - 1).match(/(?:^|,\s*)'(\w+)'(?:,\s*\{[^}]*\})?\s*,?\s*$/);
+				if (c) codes.add(c[1]);
+			}
+		}
+		codes.delete('needReason');
+		expect(codes.size).toBeGreaterThan(50);
+		expect([...codes].filter((c) => !(`x_${c}` in en))).toEqual([]);
+	});
+	test('every event of the chronicle has a sentence', () => {
+		const types = new Set([...all(/\.log\(\s*'(\w+)'/g, 'engine/')]);
+		const quiet = [
+			'phase',
+			'profile',
+			'forget',
+			'mute',
+			'lock',
+			'setup',
+			'ready',
+			'palettePass',
+			'agree',
+			'equip',
+			'described',
+			'story',
+			'change',
+			'ballot',
+			'bonuses',
+			'alignLand',
+			'align',
+			'endTurn',
+			'voteEnd',
+			'eventMark',
+			'fate',
+			'outcome'
+		];
+		expect([...types].filter((k) => !quiet.includes(k) && !(`ev_${k}` in en))).toEqual([]);
+	});
+});

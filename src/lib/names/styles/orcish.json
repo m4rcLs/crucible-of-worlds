@@ -1,0 +1,24 @@
+{
+	"id": "orcish",
+	"group": "fantasy",
+	"name": {
+		"en": "Orcish",
+		"de": "Orkisch"
+	},
+	"about": {
+		"en": "Rough and barked, good for shouting in battle.",
+		"de": "Rau und gebellt, gut zum Brüllen in der Schlacht."
+	},
+	"person": {
+		"begin": "Grash Ug Mor Brak Drog Gha Kur Lug Naz Org Rak Skul Thok Urz Vrag Zug Azh Bolg Dur Garr Hruk Krag Mug Nakh Oth Rugh Shag Snag Tar Ulg Yag Zog Bruz Dakh Gor Krul Murg Rok Shur Vork",
+		"f": "ka a sha ra gha na zha ga ula ta ba eka ila ma ukha asha oga iga urra ona",
+		"m": "ok ug ak nak dush bag gor mog rat zar uk ash bul dak gash ghul kar lok rot thak"
+	},
+	"place": {
+		"begin": "Ug Morg Grash Krag Durb Gor Lugz Nazk Rak Skarg Thrak Urg Vorg Zag Azg Brag Drog Ghash Hrog Karg Mugz Nakh Org Rugz Shag Snarg Targ Ulgr Yazg Zurg Bolg Dakh Gruz Krul Murk Okh Rokh Shurg Trog Vurk",
+		"end": "rok gat ash dush gar nak goth mak zug bad dur ghul hak krul lag mor nar oth rim shak tar ur vak zar bakh dag gash hold kar luk maz nog rag skul thok uz wrath yar zog brug"
+	},
+	"people": {
+		"end": "gat ai ush ukai ogh azi urim akar ogar ishak"
+	}
+}

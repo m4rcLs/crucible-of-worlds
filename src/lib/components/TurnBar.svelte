@@ -1,0 +1,121 @@
+<script lang="ts">
+	import { getLobby } from '#lib/client/lobby.svelte.ts';
+	import { activeSeat, players } from '#lib/engine/index.ts';
+	import { locale, t } from '#lib/i18n.ts';
+	import Badge from './Badge.svelte';
+	import Icon from './Icon.svelte';
+	import Term from './Term.svelte';
+	/** Whose turn it is, what ending it would mean, and the wish for the next age. */
+	const lobby = getLobby();
+	const s = $derived(lobby.s);
+	const turn = $derived(activeSeat(s));
+	const power = $derived(lobby.seat?.power ?? 0);
+	const bonus = $derived(
+		power <= s.settings.power.low ? Math.min(s.settings.power.lowMax, (lobby.seat?.low ?? 0) + 1) : 0
+	);
+	const wish = $derived(!!lobby.me && s.ageWish.includes(lobby.me));
+	const min = $derived(s.settings.ages.min[s.age]);
+	const free = $derived(s.settings.ages.free[s.age]);
+	const early = $derived(s.ageRound < min);
+	const need = $derived(s.ageRound >= free ? 1 : Math.floor(players(s).length / 2) + 1);
+	let now = $state(Date.now());
+	$effect(() => {
+		const i = setInterval(() => (now = Date.now()), 30_000);
+		return () => clearInterval(i);
+	});
+	const since = $derived.by(() => {
+		const m = Math.max(0, Math.round((now - s.turnAt) / 60_000));
+		const f = new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' });
+		return m < 60
+			? f.format(-m, 'minute')
+			: m < 2880
+				? f.format(-Math.round(m / 60), 'hour')
+				: f.format(-Math.round(m / 1440), 'day');
+	});
+	const left = $derived(
+		s.settings.turns.timer
+			? Math.max(0, Math.ceil((s.turnAt + s.settings.turns.timer * 3_600_000 - now) / 3_600_000))
+			: null
+	);
+</script>
+
+<footer class="bg-panel border-line flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-3 py-2">
+	{#if s.phase === 'finished'}
+		<p class="flex-1"><strong>{t('finished')}</strong> {t('finished_text')}</p>
+		<a class="btn main" href="/l/{lobby.id}/world"><Icon name="book" />{t('world_pages')}</a>
+		{#if lobby.me && !Object.values(s.votes).some((v) => v.subject.k === 'reopen')}<button
+				type="button"
+				class="btn"
+				onclick={() => lobby.run({ do: 'propose', subject: { k: 'reopen' } })}
+			>
+				{t('reopen')}
+			</button>{/if}
+	{:else}
+		{#if lobby.mine}
+			<p class="flex-1 max-sm:basis-full sm:min-w-48">
+				<strong>{t('your_turn')}</strong>
+				<span class="hint">
+					{t('keep_power', { n: power })}
+					{#if bonus}<Term id="lowbonus" text={t('keep_bonus', { n: bonus })} />{:else}<Term
+							id="lowbonus"
+							text={t('keep_none')}
+						/>{/if}
+				</span>
+			</p>
+		{:else if turn}
+			<p class="flex min-w-48 flex-1 items-center gap-2">
+				<Badge seat={s.seats[turn]} size={22} />
+				<span>
+					{t('their_turn', { name: s.seats[turn].name })}
+					<span class="hint">{since}{left !== null ? ` · ${t('timer_left', { n: left })}` : ''}</span>
+				</span>
+			</p>
+			{#if lobby.isLead}<button
+					type="button"
+					class="btn small"
+					onclick={() => confirm(t('skip_confirm', { name: s.seats[turn].name })) && lobby.run({ do: 'skip' })}
+				>
+					{t('skip')}
+				</button>
+			{:else if lobby.me && !lobby.present.includes(turn)}<button
+					type="button"
+					class="btn small"
+					onclick={() => lobby.run({ do: 'propose', subject: { k: 'skip', seat: turn } })}
+				>
+					{t('propose_skip')}
+				</button>{/if}
+		{:else}
+			<p class="flex-1"><strong>{t('stage_battles')}</strong> <span class="hint">{t('stage_battles_text')}</span></p>
+		{/if}
+		{#if lobby.seat?.inGame}
+			<label
+				class="flex items-center gap-2 text-sm max-sm:flex-1"
+				title={t(s.age === 2 ? 'wish_end_note' : 'wish_note', { min, free })}
+			>
+				<input
+					type="checkbox"
+					class="accent-accent size-4"
+					checked={wish}
+					onchange={(e) => lobby.run({ do: 'ageWish', on: e.currentTarget.checked })}
+				/>
+				<span>
+					{t(s.age === 2 ? 'wish_end' : 'wish_age')}
+					<span class="hint">{s.ageWish.length}/{need}{early ? ` · ${t('wish_early', { n: min })}` : ''}</span>
+				</span>
+			</label>
+		{/if}
+		{#if lobby.mine}
+			<button
+				type="button"
+				class="btn"
+				disabled={!s.undo.length || lobby.busy}
+				onclick={() => lobby.run({ do: 'undo' })}
+			>
+				<Icon name="undo" /><span class="max-sm:sr-only">{t('undo')}</span>
+			</button>
+			<button type="button" class="btn main" disabled={lobby.busy} onclick={() => lobby.run({ do: 'endTurn' })}>
+				{t('end_turn')}<Icon name="right" />
+			</button>
+		{/if}
+	{/if}
+</footer>

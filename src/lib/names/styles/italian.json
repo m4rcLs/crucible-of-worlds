@@ -1,0 +1,24 @@
+{
+	"id": "italian",
+	"group": "europe",
+	"name": {
+		"en": "Italian",
+		"de": "Italienisch"
+	},
+	"about": {
+		"en": "Bright and singing, and always ending in a vowel.",
+		"de": "Hell und singend, immer mit einem Vokal am Ende."
+	},
+	"person": {
+		"begin": "Bell Cas Dor Fior Gal Lor Mar Nic Or Pel Ros Sal Tor Urb Val Aur Ber Cor Dam El Fab Gin Is Lav Mir Nor Ott Pao Ren San Ter Ub Vit Alb Bran Cel Dom Ern Fil Gren",
+		"f": "ina ella etta anda isa ora ia enza ana ira osa inda essa ea ilda iana ona ura alba",
+		"m": "andro ino ello etto ano aldo ico enzo orio ardo eo ivo iero uccio ante one ildo asio olfo"
+	},
+	"place": {
+		"begin": "Castel Monte Val Ponte Torre Villa Rocca Bella Campo Porto Fonte Serra Isola Borgo Alba Bosco Chiara Colle Fiume Grotta Lago Mar Nova Oliva Pietra Rio Riva Selva Sol Stella Terra Ulma Verde Vigna Acqua Bianca Corte Dolce Ferra Gemma",
+		"end": "vara bella nera vento lunga rosa doro fiore vetro sole mira grande luce mare forte chiara secca santa tella verde lena riva stella mora nuova corvo palma reale dena lupo noce rena sana tona vona zura gelo rusca dria pensa"
+	},
+	"people": {
+		"end": "esi ani ini isti enti oni aschi ati ari igiani"
+	}
+}

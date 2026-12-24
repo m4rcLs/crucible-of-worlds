@@ -1,0 +1,25 @@
+{
+	"id": "mesoamerican",
+	"group": "americas",
+	"name": {
+		"en": "Mesoamerican",
+		"de": "Mesoamerikanisch"
+	},
+	"about": {
+		"en": "Sharp tl, x and tz sounds, from step pyramids in the forest.",
+		"de": "Scharfe Laute wie tl, x und tz, von Stufenpyramiden im Wald."
+	},
+	"person": {
+		"begin": "Itz Xoch Tlal Coz Chim Necal Tez Yaotl Acat Cuau Ehec Huit Ixt Mix Noch Ocel Pan Quetz Tep Uix Xiuh Yol Zac Atl Cen Chal Citl Cuic Ilan Malin Metz Oll Papal Quiau Tecu Tlac Tonal Tzin Xil Zol",
+		"f": "cali itl oxochi elli atzin ina eya acihuatl icue oya anel izel ayotl inca opilli ama itla ola uetzi ani",
+		"m": "atl coatl otl ehuac itzin apan icatl oc ector uani ahuac otzin acatl ipil ixtli echtli oman ohua ictic amal"
+	},
+	"place": {
+		"begin": "Tepe Chima Xala Tollan Cuau Aca Cemp Chol Coyo Ehe Huex Itza Mala Mict Naua Oax Papa Quia Tehua Tena Texca Tlax Tula Uxma Xochi Yaxa Zaca Atzo Cala Chapu Copa Izta Kaba Maya Mona Pale Tika Toto Tuxt Zempo",
+		"end": "nahuac calco tlan pan tepec huacan co titlan milco cingo yacan apa chilan huaca ixtla lula metztli nango olo pilco quila tzala tzinco uacan xaca yucan zingo mul lan chen ban kal lak nal pech tun xil yok zin teo"
+	},
+	"people": {
+		"end": "eca teca mecs altin axin ohtin itza ohua oque anec",
+		"begin": "Chimal Itzal Mix Tol Xal Cuauh Hue Nah Oton Pur Quia Tarax Tep Tlax Tzel Xoch Yaq Zap Ac Cemp Chol Coyo Mazat Olm Pop Tot Ux Chich Max Zoq"
+	}
+}

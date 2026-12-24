@@ -1,0 +1,33 @@
+import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
+import { paraglideMiddleware } from '#lib/paraglide/server.js';
+import { building } from '$app/env';
+import { startJobs } from '#lib/server/jobs.ts';
+
+if (!building) startJobs();
+
+const themes = ['auto', 'light', 'dark'];
+
+export const handle: Handle = ({ event, resolve }) =>
+	paraglideMiddleware(event.request, async ({ locale }) => {
+		const chosen = event.cookies.get('theme') ?? '';
+		const theme = themes.includes(chosen) ? chosen : 'auto';
+		const response = await resolve(event, {
+			transformPageChunk: ({ html }) => html.replace('%lang%', locale).replace('%theme%', theme)
+		});
+		response.headers.set('X-Content-Type-Options', 'nosniff');
+		response.headers.set('Referrer-Policy', 'same-origin');
+		response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+		return response;
+	});
+
+export const handleError: HandleServerError = ({ error, event }) => {
+	const status = (error as { status?: number })?.status ?? 500;
+	if (status >= 500)
+		console.error(
+			JSON.stringify({
+				at: new Date().toISOString(),
+				route: event.route.id,
+				error: String((error as Error)?.stack ?? error)
+			})
+		);
+};

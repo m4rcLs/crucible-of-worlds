@@ -1,0 +1,29 @@
+import { access } from '#lib/server/access.ts';
+import * as lobbies from '#lib/server/lobbies.ts';
+import { members } from '#lib/engine/index.ts';
+
+export const load = (e: any) => {
+	const id = e.params.id as string;
+	const a = access(e, id);
+	const s = a.state;
+	const view =
+		a.seat || a.viewer
+			? { ...lobbies.view(id), me: a.seat, code: a.seat ? a.row.code : null, warned: a.row.warnedAt }
+			: null;
+	return {
+		id,
+		view,
+		invite: {
+			name: s.name,
+			lang: s.lang,
+			phase: s.phase,
+			former: a.former ? s.seats[a.former].name : null,
+			open:
+				!s.locked &&
+				members(s).length < 8 &&
+				s.phase !== 'finished' &&
+				(s.phase !== 'playing' || s.settings.turns.late),
+			players: members(s).map(({ name, color, symbol }) => ({ name, color, symbol }))
+		}
+	};
+};

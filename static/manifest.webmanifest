@@ -1,0 +1,9 @@
+{
+	"name": "Crucible of Worlds",
+	"short_name": "Crucible",
+	"start_url": "/",
+	"display": "standalone",
+	"background_color": "#f1ede4",
+	"theme_color": "#7d4e12",
+	"icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

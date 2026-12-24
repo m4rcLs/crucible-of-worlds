@@ -1,0 +1,24 @@
+{
+	"id": "ancient",
+	"group": "fantasy",
+	"name": {
+		"en": "Ancient",
+		"de": "Uralt"
+	},
+	"about": {
+		"en": "Short and primeval, for gods and lost cultures.",
+		"de": "Kurz und urtümlich, für Götter und verlorene Kulturen."
+	},
+	"person": {
+		"begin": "Uru Tol Om An Ek Ish Kur La Mu Na Or Pa Ra Shu Ta Um Ya Za Ab Bel Du En Ga Ha Il Ka Lu Ma Ne Oss Ru Sa Te Ur Va Wo Xu Zi Ae Gol",
+		"f": "mat ara una esh ima ani ela ura issa oma atu ila enna aya usha ama iri otha eya unna",
+		"m": "kaan ur gash dun mar ek ruk oth ank zu bal dor gal hem kol lam nur rem tuk zar"
+	},
+	"place": {
+		"begin": "Uru Tol Om Ank Ek Ish Kur Lag Mu Nip Or Pa Ra Shu Tash Umm Ya Zab Ab Bel Dur Eri Gir Hat Il Kad Lar Mar Nin Os Ruk Sip Tel Ur Vah Wash Xu Zig Aeg Gol",
+		"end": "-Amat kaan arru uma esh ar ash dun ek gal hem ir kur lam mar nur ok pur ra shar tum un ur za ab bad dash en gim had ish karr lil mesh nok os rim sag tep"
+	},
+	"people": {
+		"end": "rru ani esh umi arra ite okkar una ash ein"
+	}
+}

@@ -1,0 +1,24 @@
+{
+	"id": "japanese",
+	"group": "asia",
+	"name": {
+		"en": "Japanese",
+		"de": "Japanisch"
+	},
+	"about": {
+		"en": "Clear, even syllables, like drops of water.",
+		"de": "Klare, gleichmäßige Silben, wie Wassertropfen."
+	},
+	"person": {
+		"begin": "Haru Kaze Aki Yuki Mitsu Taka Nobu Shiro Kuro Hana Mizu Tsuki Hoshi Ame Asa Chika Fuji Hide Iku Kage Kiyo Masa Mori Nao Oto Rin Saku Sora Tomo Umi Yama Yoshi Ayu Eri Fumi Kana Miki Natsu Seri Tama",
+		"f": "ko mi na e ka no ho ri yo ha sa ne chi ki ra to wa ya me",
+		"m": "kage maru nori hiro to ki suke ta ro o shi masa tsugu ya haru hiko aki nobu ji michi"
+	},
+	"place": {
+		"begin": "Shiro Kuro Aka Ao Taka Naka Kita Minami Higashi Nishi Yama Kawa Matsu Sugi Ishi Iwa Umi Shima Hoshi Tsuki Kaze Yuki Hana Take Ike Mori Numa Oka Saka Shio Sora Tani Tori Uma Washi Asa Fuka Haya Kiri Miya",
+		"end": "sawa yama kawa mura saki hara no da shima machi jima mori ike oka zaki tani ura bashi numa iwa tsu wa kubo date gata ishi kura mine mizu no-o sato se tachi uchi waki yashiki taki dori hama"
+	},
+	"people": {
+		"end": "mori kai no-tami gami shu zoku nashi domo bito kari"
+	}
+}

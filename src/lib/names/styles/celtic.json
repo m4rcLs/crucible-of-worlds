@@ -1,0 +1,24 @@
+{
+	"id": "celtic",
+	"group": "europe",
+	"name": {
+		"en": "Celtic",
+		"de": "Keltisch"
+	},
+	"about": {
+		"en": "Soft and melodic, with mist and green hills.",
+		"de": "Weich und melodisch, mit Nebel und grünen Hügeln."
+	},
+	"person": {
+		"begin": "Cael Bran Aed Fin Mor Eil Ruad Niam Tal Con Gwen Bry Dai Ean Fer Gael Iol Kier Lor Mael Nev Ois Par Rhos Sior Tead Una Wyn Ard Bre Cad Der Eog Fio Gor Hue Lia Mei Ron Sean",
+		"f": "wen eth na ra lyn ann id ella ina uin iona aine is ach wyn ena ara eira ola anwy",
+		"m": "an och dor gal ach ric us oc wyn egan or eth aigh in ulf ard drun con ell"
+	},
+	"place": {
+		"begin": "Dun Bal Kil Inver Glen Aber Caer Loch Car Tir Pen Tre Ard Ben Bryn Cloch Dal Dru Ennis Fearn Gort Inch Kin Lis Mag Nant Ros Sli Tul Uis Cor Mon Strath Lan Avon Bel Cul Derry Rath Mull",
+		"end": "morra dara avon loch lea gael more beg duff ross nevin tarra fin brae carn dell ennan garth hollin keld lough mara nair oran quin rowan shee tane vannon wen ach allen bannoch dowan elly fennan glas houra illin"
+	},
+	"people": {
+		"end": "ach igh ans ain oi aich yr ennin annach ori"
+	}
+}

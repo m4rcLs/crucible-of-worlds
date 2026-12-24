@@ -1,0 +1,188 @@
+import { createContext } from 'svelte';
+import {
+	activeSeat,
+	evolve,
+	members,
+	type Command,
+	type Game,
+	type GameEvent,
+	type SeatId
+} from '#lib/engine/index.ts';
+import { reject } from '#lib/content/chronicle.ts';
+import { t } from '#lib/i18n.ts';
+import type { ChatLine, LogEntry, StreamMessage } from '#lib/shared.ts';
+import { prefs } from './prefs.svelte.ts';
+import { toast } from './toast.svelte.ts';
+
+export interface Snapshot {
+	state: Game;
+	seq: number;
+	log: LogEntry[];
+	chat: ChatLine[];
+	present: SeatId[];
+	me: SeatId | null;
+	code: string | null;
+	warned: number | null;
+}
+type Result = { ok: true } | { ok: false; code: string };
+
+export async function api(path: string, method: 'GET' | 'POST' | 'DELETE' = 'GET', data?: unknown): Promise<any> {
+	const r = await fetch(path, {
+		method,
+		headers: { 'content-type': 'application/json', accept: 'application/json' },
+		body: method === 'GET' ? undefined : JSON.stringify(data ?? {})
+	});
+	const out = await r.json().catch(() => ({}));
+	if (!r.ok) throw Object.assign(new Error(out.message ?? r.statusText), { status: r.status });
+	return out;
+}
+
+/** The world as this browser knows it, kept up to date by the server. */
+export class Lobby {
+	readonly id: string;
+	s = $state.raw<Game>(null!);
+	log = $state.raw<LogEntry[]>([]);
+	chat = $state.raw<ChatLine[]>([]);
+	present = $state.raw<SeatId[]>([]);
+	me = $state<SeatId | null>(null);
+	code = $state<string | null>(null);
+	warned = $state<number | null>(null);
+	online = $state(true);
+	gone = $state(false);
+	busy = $state(false);
+	/** Events that just arrived, for dice and announcements. */
+	fresh = $state.raw<GameEvent[]>([]);
+	seq = 0;
+	private source: EventSource | null = null;
+	private closed = false;
+
+	mine = $derived(!!this.me && activeSeat(this.s) === this.me);
+	seat = $derived(this.me ? this.s.seats[this.me] : undefined);
+	isHost = $derived(!!this.me && this.s.host === this.me);
+	isLead = $derived(!!this.me && (this.s.host === this.me || this.s.gm === this.me));
+	people = $derived(members(this.s));
+
+	constructor(id: string, first: Snapshot) {
+		this.id = id;
+		this.take(first);
+	}
+	private take(x: Snapshot) {
+		this.s = x.state;
+		this.seq = x.seq;
+		this.log = x.log;
+		this.chat = x.chat;
+		this.present = x.present;
+		this.me = x.me;
+		this.code = x.code;
+		this.warned = x.warned;
+		prefs.visit(this.id, x.state.name);
+	}
+	private url = (p: string) => `/api/l/${this.id}/${p}`;
+
+	connect() {
+		this.closed = false;
+		this.source?.close();
+		const es = new EventSource(this.url('stream') + `?since=${this.seq}`);
+		this.source = es;
+		es.onopen = () => (this.online = true);
+		es.onmessage = (e) => this.receive(JSON.parse(e.data));
+		es.onerror = () => {
+			this.online = false;
+			// After an error answer the browser gives up by itself, so a new connection is needed.
+			if (es.readyState === EventSource.CLOSED && !this.closed)
+				setTimeout(() => !this.closed && this.reload().finally(() => this.connect()), 3000);
+		};
+	}
+	close() {
+		this.closed = true;
+		this.source?.close();
+	}
+	async reload() {
+		try {
+			this.take(await api(this.url('state')));
+			this.online = true;
+		} catch (e: any) {
+			if (e.status === 404) this.gone = true;
+			else this.online = false;
+		}
+	}
+	private receive(m: StreamMessage) {
+		switch (m.t) {
+			case 'events': {
+				const next = m.events.filter((e) => e.seq > this.seq);
+				if (!next.length) return;
+				if (next[0].seq !== this.seq + 1) return void this.reload();
+				let s = this.s;
+				for (const e of next) s = evolve(s, e);
+				this.s = s;
+				this.seq = next.at(-1)!.seq;
+				this.log = [
+					...this.log,
+					...next.filter((e) => !e.data.quiet || e.type === 'story').map(({ p: _p, ...rest }) => rest)
+				];
+				this.fresh = next;
+				if (s.name !== prefs.worlds[0]?.name) prefs.visit(this.id, s.name);
+				return;
+			}
+			case 'reload':
+				return void this.reload();
+			case 'chat':
+				if (!this.chat.some((x) => x.id === m.line.id)) this.chat = [...this.chat, m.line];
+				return;
+			case 'hide':
+				this.chat = this.chat.filter((x) => x.id !== m.id);
+				return;
+			case 'presence':
+				this.present = m.seats;
+				return;
+			case 'gone':
+				this.gone = true;
+				this.close();
+				return;
+		}
+	}
+
+	/** Sends a command. The same id is used when it has to be sent again, so it can never count twice. */
+	async run(command: Command, quiet = false): Promise<Result> {
+		const id = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+		this.busy = true;
+		try {
+			for (let i = 0; ; i++) {
+				try {
+					const r = await api(this.url('cmd'), 'POST', { id, command });
+					if (!r.ok) {
+						if (!quiet) toast(reject(r.code, r.params), true);
+						return r;
+					}
+					// The change normally arrives by the live connection. If not, fetch it.
+					setTimeout(() => this.seq < r.seq && this.reload(), this.online ? 1200 : 0);
+					return { ok: true };
+				} catch (e: any) {
+					if (e.status === 403 || e.status === 404) {
+						await this.reload();
+						return { ok: false, code: 'missing' };
+					}
+					if (i >= 4) {
+						toast(t(e.status === 429 ? 'too_fast' : 'offline'), true);
+						return { ok: false, code: 'offline' };
+					}
+					await new Promise((f) => setTimeout(f, 400 * 2 ** i));
+				}
+			}
+		} finally {
+			this.busy = false;
+		}
+	}
+	async say(text: string, event: number | null = null) {
+		try {
+			await api(this.url('chat'), 'POST', { text, event });
+			return true;
+		} catch (e: any) {
+			toast(t(e.message === 'muted' ? 'chat_muted' : e.status === 429 ? 'too_fast' : 'offline'), true);
+			return false;
+		}
+	}
+	unsay = (id: number) => api(this.url(`chat?id=${id}`), 'DELETE').catch(() => {});
+}
+
+export const [getLobby, setLobby] = createContext<Lobby>();

@@ -1,0 +1,25 @@
+{
+	"id": "egyptian",
+	"group": "middle",
+	"name": {
+		"en": "Egyptian",
+		"de": "Ägyptisch"
+	},
+	"about": {
+		"en": "Solemn and ancient, carved into stone by a great river.",
+		"de": "Feierlich und uralt, in Stein gehauen an einem großen Strom."
+	},
+	"person": {
+		"begin": "Nefer Ankh Meri Seti Khep Hent Tau Imo Djed Kha Men Pen Reni Sat Tia User Weni Ameb Bake Hepu Ipi Kawi Maar Naki Ousi Pare Qen Rude Sene Tey Uah Nebi Hek Iry Muna Sone Tju Wah Ahmo Beke",
+		"f": "khet et tari sheri nefret titi ti merit nub renet sit wia taya ma mun ipet henut esi amut re",
+		"m": "hotep khu mose nakht emheb ka re su ankh ef amur khaf nen pepi qar rek sekh tef wer zer"
+	},
+	"place": {
+		"begin": "Per Khem Iun Abu Men Sais Taw Nekh Wase Hut Djeb Behe Dash Edfa Gebt Hera Ineb Kom Lish Maad Naqa Opet Philo Qus Rosta Saqu Teni Usha Wadj Xois Zawy Ahna Bubas Djan Eshna Farou Giru Henen Karn Lah",
+		"end": "-Senkhat -Nefru -Amat -Kheper -Resu -Tamun -Hekat -Medu -Wer -Senet ennu esut aten opis aris ibis usa akht emet ura -Khaset -Iret -Neheh -Djeru -Benu ekh una oris eref astet ihu utep arna eket abut imen oser ahet uwa ytis"
+	},
+	"people": {
+		"end": "reti iti emer utu eshu aru iwy enui etes amiu",
+		"begin": "Khem Nekh Tamer Wadj Seth Menn Hut Iun Kush Med Nub Per Rekh Senn Tjem Asw Behn Djes Edf Gebt Heb Ipw Kom Mer Naq Oper Quis Shed Tep Usir"
+	}
+}

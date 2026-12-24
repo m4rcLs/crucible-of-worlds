@@ -1,0 +1,69 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { getLobby } from '#lib/client/lobby.svelte.ts';
+	import { t } from '#lib/i18n.ts';
+	import Badge from './Badge.svelte';
+	import Dice from './Dice.svelte';
+	import Icon from './Icon.svelte';
+	/** The dice of the round: power for everyone, and the roll for the order of turns. */
+	let { onclose }: { onclose: () => void } = $props();
+	const lobby = getLobby();
+	const s = $derived(lobby.s);
+	let paused = $state(false);
+	onMount(() => {
+		const timer = setInterval(() => !paused && onclose(), 14_000);
+		return () => clearInterval(timer);
+	});
+</script>
+
+<section
+	class="card absolute top-3 left-1/2 z-20 max-h-[80%] w-[min(27rem,calc(100%-1.5rem))] -translate-x-1/2 overflow-y-auto p-4"
+	aria-label={t('dice')}
+	onpointerenter={() => (paused = true)}
+	onpointerleave={() => (paused = false)}
+>
+	<header class="mb-2 flex items-center">
+		<h2 class="flex-1">{t('round_n', { n: s.round })}</h2>
+		<button type="button" class="btn icon small ghost" aria-label={t('close')} onclick={onclose}>
+			<Icon name="close" size={16} />
+		</button>
+	</header>
+	<table class="w-full text-sm">
+		<thead>
+			<tr class="text-muted text-left">
+				<th class="font-normal">{t('order_of_turns')}</th><th class="font-normal">{t('power_gain')}</th><th
+					class="font-normal"
+				>
+					{t('initiative')}
+				</th>
+			</tr>
+		</thead>
+		<tbody>
+			{#each s.order as id, i (id)}
+				{@const r = s.rolls[id]}
+				<tr class="border-line border-t">
+					<td class="py-1.5 pr-2">
+						<span class="flex items-center gap-2">
+							<span class="w-4 tabular-nums">{i + 1}.</span><Badge seat={s.seats[id]} size={20} /><span
+								class="truncate"
+							>
+								{s.seats[id]?.name}
+							</span>
+						</span>
+					</td>
+					<td class="py-1.5">
+						{#if r}<span class="flex items-center gap-1.5">
+								<Dice values={r.dice} />{#if r.bonus}+{r.bonus}{/if}
+								<strong>= {r.dice[0] + r.dice[1] + r.bonus}</strong>
+							</span>{/if}
+					</td>
+					<td class="py-1.5">
+						{#if r}<span class="flex flex-wrap items-center gap-1.5">
+								{#each r.start as d, n (n)}<Dice values={d} quiet />{/each}
+							</span>{/if}
+					</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+</section>

@@ -1,0 +1,15 @@
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Containerfile
+    image: localhost/crucible-of-worlds:latest
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:3000:3000'
+    volumes:
+      - worlds:/data
+    env_file: .env
+    # Exactly one instance: the queue of every lobby lives in memory.
+volumes:
+  worlds:

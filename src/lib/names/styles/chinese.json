@@ -1,0 +1,26 @@
+{
+	"id": "chinese",
+	"group": "asia",
+	"name": {
+		"en": "Chinese",
+		"de": "Chinesisch"
+	},
+	"about": {
+		"en": "Short, clear syllables, with the family name first.",
+		"de": "Kurze, klare Silben, der Familienname steht vorn."
+	},
+	"person": {
+		"begin": "Yao Mei Jin Xiao Yun Feng Hai Long Bao Chen Da Fu Guang Hong Jia Kai Lan Ming Ning Peng Qing Rui Shan Tao Wen Xin Yi Zhen An Bei Chun Dong He Jing Lei Mu Nan Song Wei Zhi",
+		"f": "lan mei hua xia yan ling qin yue rong ying zhu ping xue er zhen li na hui yu shu",
+		"m": "shan long feng wei hai jun tian qiang yuan bo cheng gang hao jian kun lei ping shi tao wu"
+	},
+	"place": {
+		"begin": "Yun Qing Bai Hei Huang Jin Long Shan Shui Tian Xi Dong Nan Bei An Chang Da Feng Gao He Hong Jiang Lan Lin Liu Ming Ning Ping Quan Rong Shi Song Tai Wen Wu Xin Yang Yin Zhen Zhong",
+		"end": "zhou shan jiang hai cheng he ning yang an kou men qiao tai xi yuan guan hu ling po quan ze lin feng gang ji jing kang long mu pu qu shui tan wan xian ye zhai zhuang chuan dao"
+	},
+	"people": {
+		"end": "ren zu min shi jia bu yi hu tang guo",
+		"begin": "Hei Bai Yun Shan Lin Hai Jin Qing Feng Long Shui Xue Huo Tian Lei Mu Shi Xing Yue Hong Lan Zi Jiang Bei Dong Nan Xi Chang Gao Ping"
+	},
+	"family": "Lin Wei Shen Bai Cao Deng Fan Gu Han Kong Luo Meng Pan Qiao Ren Song Tang Xue Yan Zhou"
+}

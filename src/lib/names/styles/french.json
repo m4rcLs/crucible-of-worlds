@@ -1,0 +1,24 @@
+{
+	"id": "french",
+	"group": "europe",
+	"name": {
+		"en": "French",
+		"de": "Französisch"
+	},
+	"about": {
+		"en": "Elegant and courtly, with silent endings.",
+		"de": "Elegant und höfisch, mit stummen Endungen."
+	},
+	"person": {
+		"begin": "Aur Bel Cor Del El Flor Gau Hen Is Jol Lau Mar Nic Od Per Rol Syl Thi Val Yv Am Ber Cla Den Es Fre Gis Hu Jac Lor Mel Nor Ol Ren Séver Tris Ur Viv Gér Ar",
+		"f": "ine ette elle ise iane onde ore ille ance ienne aine ie ielle otte ande erre ère ène ive",
+		"m": "elin ier ien ain ault ert aud ic on ard and ois in at ume ent aire emont eau is"
+	},
+	"place": {
+		"begin": "Mont Bel Val Beau Clair Fleur Haute Roche Saint Chante Bois Cour Font Grand Lan Mar Neuve Orne Pont Ruis Som Tour Ver Vill Aigue Blanche Brune Char Dor Ét Froid Gris Lis Mire Noir Or Passe Rive Sauve Argent",
+		"end": "vaire mont ville court bourg fort ac lieu champ rive clair val roche eau fontaine marais sault nac puis ge gard mer aigne el lance maire ney oux pré ques reuil sart teuil vert y ange coeur garde lande pin"
+	},
+	"people": {
+		"end": "ois ards ins iens iers ais ots ons acs entins"
+	}
+}

@@ -1,0 +1,24 @@
+{
+	"id": "spanish",
+	"group": "europe",
+	"name": {
+		"en": "Spanish",
+		"de": "Spanisch"
+	},
+	"about": {
+		"en": "Proud and rolling, with sun on white walls.",
+		"de": "Stolz und rollend, mit Sonne auf weißen Mauern."
+	},
+	"person": {
+		"begin": "Esper Alv Beat Cat Dom El Fern Gon Hern Is Jim Leon Mart Nor Ort Per Ram Sal Teod Ur Val Xim Yol Alm Bern Cand Dor Est Fel Gar In Lor Mar Nev Ol Pal Ros Seb Trin Vic",
+		"f": "anda ela ina ita osa aria encia ada uela illa isa ora ira ena elia ota eza alia enta uca",
+		"m": "ando ez aro ero ino ano ito uel ado ico izo on ardo edo undo ante eo il oro aldo"
+	},
+	"place": {
+		"begin": "Val Monte Villa Puerto Torre Rio Sierra Casa Campo Alta Agua Cala Costa Fuente Isla Lago Mira Naran Oliva Pena Piedra Plata Playa Prado Punta Roca Rosa Sal San Santa Sol Terra Tierra Vega Verde Vista Aren Bella Cerro Luna",
+		"end": "dorrosa mora blanca dorada flores seca nueva hermosa clara verde larga fria brava rica plata linda rubia sola alta negra vieja quinta barca luz estrella nieve palma ceniza lobos rosas cruz marina oliva real serena toros vides zarza gema honda"
+	},
+	"people": {
+		"end": "antes eros eños anos ines istas ales ones ares azos"
+	}
+}

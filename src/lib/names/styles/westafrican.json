@@ -1,0 +1,25 @@
+{
+	"id": "westafrican",
+	"group": "middle",
+	"name": {
+		"en": "West African",
+		"de": "Westafrikanisch"
+	},
+	"about": {
+		"en": "Rhythmic and open, made for calling across a market.",
+		"de": "Rhythmisch und offen, gemacht zum Rufen über einen Markt."
+	},
+	"person": {
+		"begin": "Ade Olu Kwa Ama Kofi Aba Sekou Fatou Ayo Bola Chidi Dami Efua Femi Gbemi Ife Jide Kemi Lami Modu Nana Obi Penda Rama Sade Tunde Uche Wole Yaa Zuri Amina Bamba Diara Ekow Fola Issa Kojo Mansa Ngozi Temi",
+		"f": "wura ma ni ola ya sha nike ba ke yemi ra lola nwa da tou mina so ari zi bisi",
+		"m": "mbe ko wale tu ni ga ro kan so bayo du lo jo ka mba nde shola to ye bo"
+	},
+	"place": {
+		"begin": "Kumba Olu Bama Gao Segu Tamba Oye Ife Kano Djen Asan Benu Dago Elmi Fouta Gonja Ibo Jebba Kaba Lago Mali Niani Ogbo Pala Sika Tekru Udo Volta Wala Yaro Zaria Abo Banju Dala Kita Mopa Nupe Oshu Taka Wasu",
+		"end": "si ra ko so ma do ni bo ga ja ka la mbe na nde po ri sha ta tu wa ye za dugu kro mansa gari lane sso ba bougou ndi go lu mbu oko pe ssa te yo"
+	},
+	"people": {
+		"end": "rani ni nke mba we ko ri ssa nde te",
+		"begin": "Olu Kumba Ade Fula Moss Soni Tamba Aka Bama Dago Ewe Fante Goro Hausi Igala Jola Kissi Loma Mende Nupe Oku Sere Temba Uro Wolo Yoma Zerma Bora Dogu Kano"
+	}
+}

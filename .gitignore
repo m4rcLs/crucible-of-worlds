@@ -1,0 +1,14 @@
+docs/private/
+.tools/
+node_modules/
+.svelte-kit/
+build/
+data/
+src/lib/paraglide/
+test-results/
+playwright-report/
+.env
+.env.*
+!.env.example
+*.local
+project.inlang/cache/

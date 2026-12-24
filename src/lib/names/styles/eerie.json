@@ -1,0 +1,25 @@
+{
+	"id": "eerie",
+	"group": "fantasy",
+	"name": {
+		"en": "Eerie",
+		"de": "Unheimlich"
+	},
+	"about": {
+		"en": "Strange and threatening, not meant for human mouths.",
+		"de": "Fremd und bedrohlich, nicht für menschliche Münder gemacht."
+	},
+	"person": {
+		"begin": "Nhua Quog Vhes Xul Ygh Zhar Ab Czh Dhu Eld Fhtar Ghlu Hz Ihl Kth Llur Mhor Nyor Oghl Phur Qua Rhul Shov Thul Ubh Vhoo Wgah Xoth Yhul Zvi Azoo Bho Chau Drho Esh Glaa Hask Khor Mner Nagh",
+		"f": "leth ara yssa iel othe ula eith ira ath une issith eya yth ola elu ithra ush ael omi ene",
+		"m": "oth goth rung ul agh oth-ka mog ur zoth ub nath rog yth ulu orr eg och gul zar umm"
+	},
+	"place": {
+		"begin": "Quog Nhua Vhes Xul Ygh Zhar Abho Crul Dhu Eld Fhtar Ghlu Hzar Ihl Kthan Llur Mhor Nyor Oghl Phur Quach Rhul Shov Thul Ubh Vhoo Wgah Xoth Yhul Zvi Azoo Bhol Chau Drho Eshn Glaak Hask Khor Mner Naghl",
+		"end": "mar oth ur eth agh yar lith nor uun ghast hol ix kaar loth moor nyx orr phar quel rath shuul thar ulth vaar wyr xis yeth zoth aal dreth eel fane gul hyr ith khal lurk morn nath"
+	},
+	"people": {
+		"end": "kari athi oi ulim ethen yari orrin aghi uthi eshar",
+		"begin": "Vhes Nhu Quog Xul Yghr Zhar Dhul Eldr Ghlur Ihl Kthan Llur Mhor Nyor Phur Rhul Shov Thul Ubhr Xoth Yhul Azor Bhol Chaur Drho Glaak Khor Mner Nagh Oghl"
+	}
+}

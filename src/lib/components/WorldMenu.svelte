@@ -1,0 +1,284 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { onMount } from 'svelte';
+	import { api, getLobby } from '#lib/client/lobby.svelte.ts';
+	import { prefs } from '#lib/client/prefs.svelte.ts';
+	import { pushState, subscribe, unsubscribe } from '#lib/client/push.ts';
+	import { toast } from '#lib/client/toast.svelte.ts';
+	import { ui } from '#lib/client/ui.svelte.ts';
+	import { t } from '#lib/i18n.ts';
+	import { DISCORD, NOTICES } from '#lib/shared.ts';
+	import Badge from './Badge.svelte';
+	import Icon from './Icon.svelte';
+	import LookPicker from './LookPicker.svelte';
+	import Modal from './Modal.svelte';
+	import PaletteLists from './PaletteLists.svelte';
+	import SettingsEditor from './SettingsEditor.svelte';
+	import Share from './Share.svelte';
+
+	let { open = $bindable(true), tab = 'people' }: { open?: boolean; tab?: string } = $props();
+	const lobby = getLobby();
+	const s = $derived(lobby.s);
+	const started = $derived(['playing', 'finished'].includes(s.phase));
+	const tabs = $derived(['people', 'share', 'notify', 'palette', 'rules', 'world']);
+	// svelte-ignore state_referenced_locally
+	let now = $state(tab);
+
+	let name = $state(lobby.seat?.name ?? '');
+	let color = $state(lobby.seat?.color ?? '');
+	let symbol = $state(lobby.seat?.symbol ?? '');
+	let world = $state(lobby.s.name);
+	let link = $state<{ seat: string; url: string } | null>(null);
+	let report = $state('');
+
+	let push = $state<{ can: boolean; on: boolean; events: string[]; denied: boolean }>({
+		can: false,
+		on: false,
+		events: [...NOTICES],
+		denied: false
+	});
+	let hook = $state<{ active: boolean; events: string[] }>({
+		active: false,
+		events: ['turn', 'age', 'battle', 'catastrophe']
+	});
+	let address = $state('');
+	onMount(async () => {
+		push = await pushState(lobby.id);
+		const h = await api(`/api/l/${lobby.id}/webhook`).catch(() => null);
+		if (h) hook = { active: h.active, events: h.active ? h.events : hook.events };
+	});
+	async function renew(seat: string) {
+		const r = await api(`/api/l/${lobby.id}/link`, 'POST', { seat }).catch(() => null);
+		if (r) link = { seat, url: `${location.origin}/l/${lobby.id}#k=${r.token}` };
+	}
+	async function togglePush(on: boolean) {
+		const ok = on ? await subscribe(lobby.id, push.events) : await unsubscribe(lobby.id);
+		if (!ok) toast(t('push_failed'), true);
+		push = await pushState(lobby.id);
+	}
+	async function saveHook() {
+		try {
+			await api(`/api/l/${lobby.id}/webhook`, 'POST', { address, events: hook.events });
+			hook.active = true;
+			address = '';
+			toast(t('saved'));
+		} catch {
+			toast(t('discord_failed'), true);
+		}
+	}
+	async function dropHook() {
+		await api(`/api/l/${lobby.id}/webhook`, 'DELETE').catch(() => {});
+		hook.active = false;
+	}
+	const flip = (list: string[], x: string) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
+	async function leave() {
+		if (!confirm(t('leave_confirm'))) return;
+		await lobby.run({ do: 'leave' });
+		prefs.forget(lobby.id);
+		goto('/');
+	}
+	async function erase() {
+		if (prompt(t('delete_confirm', { name: s.name })) !== s.name) return;
+		await api(`/api/l/${lobby.id}`, 'DELETE').catch(() => toast(t('offline'), true));
+	}
+	async function send() {
+		await api(`/api/l/${lobby.id}/report`, 'POST', { reason: report }).catch(() => {});
+		report = '';
+		toast(t('report_sent'));
+	}
+</script>
+
+<Modal bind:open title={s.name} wide>
+	<div class="mb-5 flex flex-wrap gap-1.5" role="tablist">
+		{#each tabs as x (x)}<button
+				type="button"
+				role="tab"
+				class="btn small"
+				aria-selected={now === x}
+				onclick={() => (now = x)}
+			>
+				{t(`menu_${x}`)}
+			</button>{/each}
+	</div>
+
+	{#if now === 'people'}
+		<ul class="space-y-2">
+			{#each Object.values(s.seats) as p (p.id)}
+				<li class="border-line flex flex-wrap items-center gap-2 rounded-lg border p-2.5" class:opacity-60={p.removed}>
+					<Badge seat={p} />
+					<span class="min-w-32 flex-1">
+						<strong>{p.name}</strong>
+						<span class="hint block">
+							{[
+								p.id === s.host && t('host'),
+								p.id === s.gm && t('gm'),
+								p.removed ? t('left') : lobby.present.includes(p.id) ? t('online') : t('away'),
+								p.muted && t('muted')
+							]
+								.filter(Boolean)
+								.join(' · ')}
+						</span>
+					</span>
+					{#if lobby.isHost && p.id !== lobby.me}
+						<button type="button" class="btn small" onclick={() => renew(p.id)}>
+							<Icon name="link" size={16} />{t('link_new')}
+						</button>
+						{#if !p.removed}
+							<button
+								type="button"
+								class="btn small"
+								onclick={() => lobby.run({ do: 'mute', seat: p.id, on: !p.muted })}
+							>
+								<Icon name={p.muted ? 'sound' : 'mute'} size={16} />{t(p.muted ? 'unmute' : 'mute')}
+							</button>
+							<button type="button" class="btn small" onclick={() => lobby.run({ do: 'host', seat: p.id })}>
+								{t('make_host')}
+							</button>
+							<button
+								type="button"
+								class="btn small bad"
+								onclick={() => confirm(t('kick_confirm', { name: p.name })) && lobby.run({ do: 'kick', seat: p.id })}
+							>
+								{t('kick')}
+							</button>
+						{/if}
+					{:else if !lobby.isHost && !p.removed && p.id !== s.host}
+						<button
+							type="button"
+							class="btn small"
+							onclick={() => lobby.run({ do: 'propose', subject: { k: 'host', seat: p.id } })}
+						>
+							{t('propose_host')}
+						</button>
+					{/if}
+					{#if link?.seat === p.id}
+						<div class="w-full">
+							<p class="hint">{t(p.removed ? 'link_takeover' : 'link_for', { name: p.name })}</p>
+							<input
+								class="field font-mono text-sm"
+								readonly
+								value={link.url}
+								aria-label={t('private_link')}
+								onfocus={(e) => e.currentTarget.select()}
+							/>
+						</div>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+		{#if lobby.isLead}
+			<label class="mt-4 flex items-center gap-2.5">
+				<input
+					type="checkbox"
+					class="accent-accent size-5"
+					checked={s.locked}
+					onchange={(e) => lobby.run({ do: 'lock', on: e.currentTarget.checked })}
+				/>{t('lock_note')}
+			</label>
+		{/if}
+		<details class="border-line mt-5 border-t pt-3">
+			<summary class="font-serif text-lg font-semibold">{t('your_profile')}</summary>
+			<label class="label mt-3" for="mn">{t('your_name')}</label>
+			<input id="mn" class="field" bind:value={name} maxlength="30" />
+			<LookPicker bind:color bind:symbol taken={lobby.people.filter((p) => p.id !== lobby.me).map((p) => p.color)} />
+			<button type="button" class="btn main mt-3" onclick={() => lobby.run({ do: 'profile', name, color, symbol })}>
+				{t('save')}
+			</button>
+		</details>
+	{:else if now === 'share'}
+		<Share />
+	{:else if now === 'notify'}
+		<h3>{t('push')}</h3>
+		<p class="hint mb-3">{t(push.denied ? 'push_denied' : push.can ? 'push_note' : 'push_cannot')}</p>
+		{#if push.can}
+			{#each NOTICES as n (n)}
+				<label class="flex min-h-9 items-center gap-2.5">
+					<input
+						type="checkbox"
+						class="accent-accent size-5"
+						checked={push.events.includes(n)}
+						onchange={() => ((push.events = flip(push.events, n)), push.on && togglePush(true))}
+					/>{t(`notice_${n}`)}
+				</label>
+			{/each}
+			<button type="button" class="btn main mt-3" onclick={() => togglePush(!push.on)}>
+				<Icon name="bell" />{t(push.on ? 'push_off' : 'push_on')}
+			</button>
+		{/if}
+		<section class="border-line mt-6 border-t pt-4">
+			<h3>Discord</h3>
+			<p class="hint mb-3">{t(hook.active ? 'discord_active' : 'discord_note')}</p>
+			{#if lobby.isHost}
+				<div class="grid sm:grid-cols-2">
+					{#each DISCORD as n (n)}
+						<label class="flex min-h-9 items-center gap-2.5">
+							<input
+								type="checkbox"
+								class="accent-accent size-5"
+								checked={hook.events.includes(n)}
+								onchange={() => (hook.events = flip(hook.events, n))}
+							/>{t(`discord_${n}`)}
+						</label>
+					{/each}
+				</div>
+				<label class="label mt-3" for="dh">{t('discord_address')}</label>
+				<input
+					id="dh"
+					class="field"
+					bind:value={address}
+					type="url"
+					autocomplete="off"
+					placeholder={hook.active ? t('discord_keep') : 'https://discord.com/api/webhooks/…'}
+				/>
+				<div class="mt-3 flex gap-2">
+					<button type="button" class="btn main" disabled={!address && !hook.active} onclick={saveHook}>
+						{t('save')}
+					</button>
+					{#if hook.active}<button type="button" class="btn bad" onclick={dropHook}>{t('remove')}</button>{/if}
+				</div>
+			{:else if !hook.active}<p class="hint">{t('discord_host')}</p>{/if}
+		</section>
+	{:else if now === 'palette'}
+		<p class="hint mb-3">{t('palette_later')}</p>
+		<PaletteLists edit={started} />
+	{:else if now === 'rules'}
+		<SettingsEditor readonly={!started && !lobby.isLead} propose={started} />
+	{:else}
+		{#if lobby.isLead}
+			<label class="label" for="wn">{t('world_name')}</label>
+			<div class="mb-6 flex gap-2">
+				<input id="wn" class="field" bind:value={world} maxlength="60" />
+				<button
+					type="button"
+					class="btn"
+					disabled={!world.trim() || world === s.name}
+					onclick={() => lobby.run({ do: 'rename', name: world })}
+				>
+					{t('save')}
+				</button>
+			</div>
+		{/if}
+		<div class="flex flex-wrap gap-2">
+			<button type="button" class="btn" onclick={() => (ui.display = true)}>
+				<Icon name="settings" />{t('display')}
+			</button>
+			<a class="btn" href="/"><Icon name="home" />{t('home')}</a>
+			<button type="button" class="btn" onclick={() => confirm(t('forget_confirm')) && lobby.run({ do: 'forget' })}>
+				{t('forget_name')}
+			</button>
+			<button type="button" class="btn bad" onclick={leave}>{t('leave')}</button>
+			{#if lobby.isHost}<button type="button" class="btn bad" onclick={erase}>
+					<Icon name="trash" />{t('delete_world')}
+				</button>{/if}
+		</div>
+		<p class="hint mt-3">{t('retention_note')}</p>
+		<details class="border-line mt-6 border-t pt-3">
+			<summary>{t('report')}</summary>
+			<p class="hint my-2">{t('report_note')}</p>
+			<textarea class="field" bind:value={report} maxlength="2000" aria-label={t('report')}></textarea>
+			<button type="button" class="btn mt-2" disabled={!report.trim()} onclick={send}>
+				<Icon name="flag" size={16} />{t('send')}
+			</button>
+		</details>
+	{/if}
+</Modal>

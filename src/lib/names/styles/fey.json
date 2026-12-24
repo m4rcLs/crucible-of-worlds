@@ -1,0 +1,24 @@
+{
+	"id": "fey",
+	"group": "fantasy",
+	"name": {
+		"en": "Fey",
+		"de": "Feenhaft"
+	},
+	"about": {
+		"en": "Playful and made of real words, like a story at dusk.",
+		"de": "Verspielt und aus echten Wörtern, wie ein Märchen in der Dämmerung."
+	},
+	"person": {
+		"begin": "Thistle Moon Dew Bramble Clover Dusk Ember Fern Glim Honey Ivy Jun Lark Maple Nettle Olive Pip Quill Rowan Sorrel Tansy Violet Whisper Yarrow Berry Cricket Daisy Elder Feather Hazel Iris Lily Mallow Petal Poppy Reed Starling Tulip Willow Wren",
+		"f": "wyn bell bloom belle dance drop glow light lace leaf mist petal ring shine silk song spell tear wing whirl",
+		"m": "wick thorn foot kin snap jack tuft cap nip shade root burr hop latch moss pate skip twig whistle bough"
+	},
+	"place": {
+		"begin": "Glimmer Moon Thistle Dew Star Whisper Willow Amber Briar Clover Dream Dusk Echo Fern Fire-fly Foxglove Gossamer Hazel Honey Ivy Lantern Lily Mist Moss Mush Night Opal Pebble Petal Puddle Rain Rose Shimmer Silver Snow Song Sun Twilight Velvet Wander",
+		"end": "dell glade hollow brook meadow wood pond ring grove haven mere nook bower dale down fall fen garden gate glen green heath hill lake lea mead mound path pool rest rill shade spring stead step thicket vale well weald"
+	},
+	"people": {
+		"end": "lings kin folk wings lights dancers whisperers sprites walkers singers"
+	}
+}

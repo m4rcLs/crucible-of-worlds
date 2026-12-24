@@ -1,0 +1,168 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { api } from '#lib/client/lobby.svelte.ts';
+	import { prefs } from '#lib/client/prefs.svelte.ts';
+	import { toast } from '#lib/client/toast.svelte.ts';
+	import { ui } from '#lib/client/ui.svelte.ts';
+	import Footer from '#lib/components/Footer.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import MapPicture from '#lib/components/MapPicture.svelte';
+	import { locale, t } from '#lib/i18n.ts';
+	import { suggest } from '#lib/names/index.ts';
+
+	let name = $state('');
+	let player = $state(prefs.name);
+	let lang = $state<'en' | 'de'>(locale());
+	let code = $state('');
+	let busy = $state(false);
+	let ideas = $state<string[]>([]);
+	const roll = () => {
+		ideas = suggest({ kind: 'world', style: 'mixed', lang });
+	};
+	$effect(roll);
+
+	async function create(practice = false) {
+		busy = true;
+		try {
+			const world = practice ? t('practice_name') : name.trim();
+			const { id } = await api('/api/lobbies', 'POST', {
+				name: world,
+				player: player.trim() || t('practice_you'),
+				lang: practice ? locale() : lang,
+				playerLang: locale(),
+				practice
+			});
+			if (!practice) prefs.name = player.trim();
+			prefs.visit(id, world);
+			await goto(`/l/${id}`);
+		} catch (e: any) {
+			toast(t(e.status === 429 ? 'too_fast' : 'create_failed'), true);
+		} finally {
+			busy = false;
+		}
+	}
+	async function join(e: Event) {
+		e.preventDefault();
+		try {
+			const { id } = await api('/api/code', 'POST', { code });
+			await goto(`/l/${id}`);
+		} catch (x: any) {
+			toast(t(x.status === 429 ? 'too_fast' : 'code_wrong'), true);
+		}
+	}
+</script>
+
+<svelte:head>
+	<title>{t('app_name')}</title>
+	<meta name="description" content={t('home_lead')} />
+</svelte:head>
+
+<header class="relative overflow-hidden">
+	<div class="absolute inset-0" aria-hidden="true"><MapPicture /></div>
+	<div class="relative mx-auto flex max-w-5xl flex-col items-start px-4 pt-4 pb-40 sm:pb-52">
+		<button type="button" class="btn small self-end" onclick={() => (ui.display = true)}>
+			<Icon name="settings" size={16} />{t('display')}
+		</button>
+	</div>
+</header>
+<main class="mx-auto -mt-32 max-w-5xl px-4 sm:-mt-40">
+	<div class="card relative p-5 sm:p-8">
+		<h1 class="text-4xl sm:text-5xl">{t('app_name')}</h1>
+		<p class="mt-2 max-w-2xl text-lg">{t('home_lead')}</p>
+		<div class="mt-6 grid gap-8 md:grid-cols-[3fr_2fr]">
+			<form
+				onsubmit={(e) => {
+					e.preventDefault();
+					create();
+				}}
+			>
+				<h2 class="mb-3">{t('home_new')}</h2>
+				<label class="label" for="w">{t('world_name')}</label>
+				<input id="w" class="field" bind:value={name} required maxlength="60" autocomplete="off" />
+				<div class="mt-1.5 mb-3 flex flex-wrap items-center gap-1.5">
+					{#each ideas as x (x)}<button type="button" class="chip" aria-pressed={name === x} onclick={() => (name = x)}>
+							{x}
+						</button>{/each}
+					<button type="button" class="btn icon small ghost" aria-label={t('names_new')} onclick={roll}>
+						<Icon name="refresh" size={16} />
+					</button>
+				</div>
+				<div class="grid gap-3 sm:grid-cols-2">
+					<div>
+						<label class="label" for="p">{t('your_name')}</label>
+						<input id="p" class="field" bind:value={player} required maxlength="30" autocomplete="nickname" />
+					</div>
+					<div>
+						<label class="label" for="l">{t('world_language')}</label>
+						<select id="l" class="field" bind:value={lang}>
+							<option value="en">English</option>
+							<option value="de">Deutsch</option>
+						</select>
+					</div>
+				</div>
+				<p class="hint mt-1">{t('world_language_note')}</p>
+				<button class="btn main mt-4" disabled={busy}><Icon name="plus" />{t('home_create')}</button>
+			</form>
+			<div class="space-y-8">
+				<form onsubmit={join}>
+					<h2 class="mb-3">{t('home_join')}</h2>
+					<label class="label" for="c">{t('code')}</label>
+					<div class="flex gap-2">
+						<input
+							id="c"
+							class="field font-mono tracking-widest uppercase"
+							bind:value={code}
+							required
+							minlength="6"
+							maxlength="6"
+							autocomplete="off"
+						/>
+						<button class="btn">{t('join')}</button>
+					</div>
+					<p class="hint mt-1">{t('home_join_note')}</p>
+				</form>
+				<div>
+					<h2 class="mb-2">{t('practice')}</h2>
+					<p class="hint mb-3">{t('practice_note')}</p>
+					<button type="button" class="btn" disabled={busy} onclick={() => create(true)}>
+						<Icon name="world" />{t('practice_start')}
+					</button>
+				</div>
+			</div>
+		</div>
+	</div>
+	{#if prefs.worlds.length}
+		<section class="mt-10">
+			<h2 class="mb-3">{t('my_worlds')}</h2>
+			<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+				{#each prefs.worlds as w (w.id)}
+					<li class="card flex items-center gap-2 p-3">
+						<a href="/l/{w.id}" class="min-w-0 flex-1 no-underline">
+							<strong class="block truncate font-serif text-lg">{w.name}</strong>
+							<span class="hint">{t('last_visit', { date: new Date(w.at).toLocaleDateString(locale()) })}</span>
+						</a>
+						<button
+							type="button"
+							class="btn icon small ghost"
+							aria-label={t('worlds_forget', { name: w.name })}
+							title={t('worlds_forget', { name: w.name })}
+							onclick={() => prefs.forget(w.id)}
+						>
+							<Icon name="close" size={16} />
+						</button>
+					</li>
+				{/each}
+			</ul>
+			<p class="hint mt-2">{t('my_worlds_note')}</p>
+		</section>
+	{/if}
+	<section class="mt-10 grid gap-6 md:grid-cols-3">
+		{#each [1, 2, 3] as n (n)}
+			<div>
+				<h2>{t(`home_point${n}`)}</h2>
+				<p class="mt-1">{t(`home_point${n}_text`)}</p>
+			</div>
+		{/each}
+	</section>
+</main>
+<Footer />

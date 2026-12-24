@@ -1,0 +1,658 @@
+import * as C from './catalog.ts';
+import { duration, erase, moveArtifact, nameOf, pay, perform, text } from './actions.ts';
+import { changeMod, conclude, tryRoll } from './battle.ts';
+import { cost, total } from './cost.ts';
+import { generate } from './generator.ts';
+import { activeSeat, find, members, players, TABLE } from './query.ts';
+import { endTurn, startRound } from './rounds.ts';
+import { cleanSetting, defaults, readSettings } from './settings.ts';
+import { need, Reject, Tx } from './tx.ts';
+import type { Action, Command, Context, Decision, Game, Lang, Phase, SeatId, Subject, WorldMap } from './types.ts';
+import { ENGINE_VERSION } from './types.ts';
+import { cast, openVote, recount, takeBack } from './votes.ts';
+
+export const MAX_PLAYERS = 8;
+const PHASES: Phase[] = ['waiting', 'palette', 'races', 'lands', 'map', 'playing'];
+
+export function newGame(name: string, lang: Lang): Game {
+	return {
+		v: ENGINE_VERSION,
+		name,
+		lang,
+		phase: 'waiting',
+		host: '',
+		gm: null,
+		locked: false,
+		settings: defaults(),
+		seats: {},
+		palette: { entries: [], order: [], turn: 0, last: false, done: false },
+		raceList: { preset: 'classic', any: false, kinds: C.presetKinds('classic') },
+		lands: {
+			terrains: Object.fromEntries(C.terrains.map((t) => [t, true])) as Game['lands']['terrains'],
+			climates: Object.fromEntries(C.climates.map((t) => [t, true])) as Game['lands']['climates'],
+			terrain: 'grass',
+			climate: 'temperate'
+		},
+		gen: { seed: 1, template: 'random', land: 45, rough: 50, mountains: 6, rivers: 4 },
+		map: null,
+		imported: false,
+		age: 0,
+		round: 0,
+		ageRound: 0,
+		year: 0,
+		stage: 'turns',
+		order: [],
+		active: 0,
+		turnAt: 0,
+		rolls: {},
+		ageWish: [],
+		races: {},
+		cities: {},
+		orders: {},
+		armies: {},
+		avatars: {},
+		artifacts: {},
+		pending: {},
+		battles: {},
+		votes: {},
+		used: [],
+		deeds: {},
+		undo: [],
+		startSeq: 0,
+		nextId: 1
+	};
+}
+
+const isLead = (s: Game, seat: SeatId) => seat === s.host || seat === s.gm;
+const inSetup = (s: Game) => s.phase !== 'playing' && s.phase !== 'finished';
+
+function me(tx: Tx): SeatId {
+	const seat = tx.ctx.seat;
+	need(seat && tx.s.seats[seat] && !tx.s.seats[seat].removed, 'noSeat');
+	return seat;
+}
+function lead(tx: Tx): SeatId {
+	const seat = me(tx);
+	need(isLead(tx.s, seat), 'hostOnly');
+	return seat;
+}
+
+function nextPhase(tx: Tx) {
+	const s = tx.s;
+	const next = PHASES[PHASES.indexOf(s.phase) + 1];
+	for (const p of members(s)) if (p.ready) tx.set(`seats.${p.id}.ready`, false);
+	for (const v of Object.values(tx.s.votes)) tx.remove(`votes.${v.id}`);
+	if (next === 'palette')
+		tx.set('palette', { ...s.palette, order: members(s).map((x) => x.id), turn: 0, last: false, done: false });
+	if (next === 'playing') {
+		if (!s.imported) tx.set('map', generate(s, s.gen));
+		if (s.settings.names.others === 'auto') tx.set('settings.names.others', s.gm ? 'off' : 'on');
+		tx.set('phase', next);
+		tx.set('startSeq', tx.ctx.seq + tx.events.length + 1);
+		tx.log('start', { terrain: s.lands.terrain, climate: s.lands.climate }, { seat: null });
+		startRound(tx);
+		return;
+	}
+	tx.set('phase', next);
+	tx.log('phase', { phase: next, quiet: true }, { seat: null });
+}
+
+/** Everyone still in the game is ready, and nothing in this phase is unsettled. */
+function checkReady(tx: Tx) {
+	const s = tx.s;
+	if (!inSetup(s) || !members(s).every((x) => x.ready)) return;
+	if (s.phase === 'palette' && !s.palette.done) return;
+	nextPhase(tx);
+}
+
+/** Moves to the next player in the palette. After the first pass everyone else gets one last entry. */
+function paletteNext(tx: Tx, passed: boolean) {
+	const p = tx.s.palette;
+	const here = p.order.filter((x) => tx.s.seats[x] && !tx.s.seats[x].removed);
+	const at = p.order[p.turn % Math.max(1, p.order.length)];
+	const following = [...p.order.slice(p.order.indexOf(at) + 1), ...p.order.slice(0, p.order.indexOf(at))].filter((x) =>
+		here.includes(x)
+	);
+	if (p.last || passed) {
+		const left = p.last ? p.order.slice(p.order.indexOf(at) + 1).filter((x) => here.includes(x)) : following;
+		tx.set('palette.order', left);
+		tx.set('palette.turn', 0);
+		tx.set('palette.last', true);
+		if (!left.length) tx.set('palette.done', true);
+	} else {
+		const next = following[0] ?? at;
+		tx.set('palette.turn', p.order.indexOf(next));
+	}
+}
+
+function removeSeat(tx: Tx, id: SeatId, kicked: boolean) {
+	const s = tx.s;
+	const p = s.seats[id];
+	const turn = activeSeat(s) === id;
+	const paletteTurn = s.phase === 'palette' && !s.palette.done && s.palette.order[s.palette.turn] === id;
+	tx.set(`seats.${id}.removed`, true);
+	tx.set(`seats.${id}.pledge`, null);
+	if (s.gm === id) tx.set('gm', null);
+	if (s.host === id) {
+		const next = members(tx.s)[0];
+		if (next) tx.set('host', next.id);
+	}
+	tx.log(kicked ? 'kick' : 'leave', { name: p.name }, { keep: true });
+	recount(tx, id);
+	if (paletteTurn) paletteNext(tx, false);
+	for (const b of Object.values(tx.s.battles)) {
+		if (b.att !== id && b.def !== id) continue;
+		if (b.phase === 'choice') {
+			if ((b.winner === 'a' ? b.att : b.def) === id) conclude(tx, b.id, {});
+		} else {
+			if (b.att === id) tx.set(`battles.${b.id}.ok.a`, true);
+			if (b.def === id) tx.set(`battles.${b.id}.ok.d`, true);
+			tryRoll(tx, b.id);
+		}
+	}
+	if (turn && members(tx.s).length) endTurn(tx, 'left');
+	if (inSetup(tx.s) && members(tx.s).length) checkReady(tx);
+}
+
+function profile(tx: Tx, c: Command, id: SeatId) {
+	const others = members(tx.s).filter((x) => x.id !== id);
+	const name = nameOf(c.name).slice(0, 30);
+	need(!others.some((x) => x.name.toLowerCase() === name.toLowerCase()), 'nameTaken');
+	const free = C.colors.filter((x) => !others.some((o) => o.color === x));
+	const color = free.includes(c.color) ? c.color : free[0];
+	const symbol = C.symbols.includes(c.symbol) ? c.symbol : C.symbols[others.length % C.symbols.length];
+	return { name, color, symbol };
+}
+
+const commands: Record<string, (tx: Tx, c: Command) => void> = {
+	join(tx, c) {
+		const s = tx.s;
+		const id = tx.ctx.seat;
+		need(id && !s.seats[id], 'already');
+		need(!s.locked, 'locked');
+		need(s.phase !== 'finished', 'finished');
+		need(s.phase !== 'playing' || s.settings.turns.late, 'locked');
+		need(members(s).length < MAX_PLAYERS, 'lobbyFull');
+		const p = profile(tx, c, id);
+		tx.set(`seats.${id}`, {
+			id,
+			...p,
+			ready: false,
+			removed: false,
+			muted: false,
+			inGame: false,
+			power: 0,
+			low: 0,
+			pledge: null,
+			spent: {}
+		});
+		if (!s.host) tx.set('host', id);
+		if (s.phase === 'palette' && !s.palette.done && !s.palette.last) tx.set('palette.order', [...s.palette.order, id]);
+		tx.log('join', { name: p.name, late: s.phase === 'playing' }, { keep: true });
+	},
+	profile(tx, c) {
+		const id = me(tx);
+		const p = profile(tx, c, id);
+		for (const [k, v] of Object.entries(p)) tx.set(`seats.${id}.${k}`, v);
+		tx.log('profile', { quiet: true }, { keep: true });
+	},
+	leave(tx) {
+		removeSeat(tx, me(tx), false);
+	},
+	kick(tx, c) {
+		const by = me(tx);
+		need(by === tx.s.host, 'hostOnly');
+		need(tx.s.seats[c.seat] && !tx.s.seats[c.seat].removed && c.seat !== by, 'missing');
+		removeSeat(tx, c.seat, true);
+	},
+	/** An empty seat continues under a new player, who keeps power and creations. */
+	takeOver(tx, c) {
+		const s = tx.s;
+		need(s.seats[c.seat]?.removed, 'missing');
+		need(members(s).length < MAX_PLAYERS, 'lobbyFull');
+		const p = profile(tx, c, c.seat);
+		for (const [k, v] of Object.entries(p)) tx.set(`seats.${c.seat}.${k}`, v);
+		tx.set(`seats.${c.seat}.removed`, false);
+		tx.set(`seats.${c.seat}.muted`, false);
+		tx.log('takeOver', { name: p.name, before: s.seats[c.seat].name }, { keep: true, seat: c.seat });
+	},
+	forget(tx, c) {
+		const id = c.seat ?? me(tx);
+		need(id === tx.ctx.seat || tx.ctx.seat === tx.s.host, 'hostOnly');
+		need(tx.s.seats[id], 'missing');
+		const n = Object.keys(tx.s.seats).indexOf(id) + 1;
+		tx.set(`seats.${id}.name`, tx.s.lang === 'de' ? `Unbekannte Gottheit ${n}` : `Unknown god ${n}`);
+		tx.log('forget', { quiet: true }, { keep: true, seat: null });
+	},
+	mute(tx, c) {
+		need(me(tx) === tx.s.host && tx.s.seats[c.seat], 'hostOnly');
+		tx.set(`seats.${c.seat}.muted`, c.on === true);
+		tx.log('mute', { quiet: true }, { keep: true });
+	},
+	lock(tx, c) {
+		lead(tx);
+		tx.set('locked', c.on === true);
+		tx.log('lock', { on: c.on === true, quiet: true }, { keep: true });
+	},
+	host(tx, c) {
+		need(me(tx) === tx.s.host, 'hostOnly');
+		need(tx.s.seats[c.seat] && !tx.s.seats[c.seat].removed, 'missing');
+		tx.set('host', c.seat);
+		tx.log('host', { name: tx.s.seats[c.seat].name }, { keep: true });
+	},
+	gm(tx, c) {
+		need(me(tx) === tx.s.host, 'hostOnly');
+		need(inSetup(tx.s), 'started');
+		need(c.seat === null || (tx.s.seats[c.seat] && !tx.s.seats[c.seat].removed), 'missing');
+		tx.set('gm', c.seat);
+		for (const v of Object.values(tx.s.votes)) tx.remove(`votes.${v.id}`);
+		tx.log('gm', { name: c.seat ? tx.s.seats[c.seat].name : '' });
+	},
+	rename(tx, c) {
+		lead(tx);
+		tx.set('name', nameOf(c.name));
+		tx.log('worldName', { name: tx.s.name });
+	},
+	setting(tx, c) {
+		lead(tx);
+		need(inSetup(tx.s), 'started');
+		const list = Array.isArray(c.values) ? c.values.slice(0, 300) : [[c.path, c.value]];
+		for (const [path, value] of list) {
+			const v = cleanSetting(String(path), value);
+			need(v !== undefined, 'bad');
+			tx.set(`settings.${path}`, v);
+		}
+		tx.log('setup', { quiet: true });
+	},
+	settings(tx, c) {
+		lead(tx);
+		need(inSetup(tx.s), 'started');
+		tx.set('settings', readSettings(c.settings));
+		tx.log('setup', { quiet: true });
+	},
+	gen(tx, c) {
+		lead(tx);
+		need(inSetup(tx.s), 'started');
+		const n = (v: unknown, min: number, max: number, old: number) =>
+			typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : old;
+		const g = tx.s.gen;
+		tx.set('gen', {
+			seed: n(c.seed, 0, 4294967295, g.seed),
+			template: ['random', 'one', 'two', 'islands', 'inland', 'blank'].includes(c.template) ? c.template : g.template,
+			land: n(c.land, 5, 95, g.land),
+			rough: n(c.rough, 0, 100, g.rough),
+			mountains: n(c.mountains, 0, 40, g.mountains),
+			rivers: n(c.rivers, 0, 20, g.rivers)
+		});
+		if (tx.s.imported) {
+			tx.set('imported', false);
+			tx.set('map', null);
+		}
+		tx.log('setup', { quiet: true });
+	},
+	importMap(tx, c) {
+		lead(tx);
+		need(inSetup(tx.s), 'started');
+		const map = readMap(c.map);
+		tx.set('map', map);
+		tx.set('imported', true);
+		tx.set('settings.map.w', map.w);
+		tx.set('settings.map.h', map.h);
+		tx.log('setup', { quiet: true });
+	},
+	ready(tx, c) {
+		const id = me(tx);
+		need(inSetup(tx.s), 'started');
+		tx.set(`seats.${id}.ready`, c.on !== false);
+		tx.log('ready', { quiet: true });
+		checkReady(tx);
+	},
+	advance(tx) {
+		lead(tx);
+		need(inSetup(tx.s), 'started');
+		nextPhase(tx);
+	},
+	palette(tx, c) {
+		const id = me(tx);
+		const p = tx.s.palette;
+		need(tx.s.phase === 'palette' && !p.done, 'notNow');
+		const turn = p.order[p.turn];
+		need(turn === id || (c.skip && isLead(tx.s, id)), 'notYourTurn');
+		if (c.pass || c.skip) {
+			tx.log('palettePass', { quiet: true }, { seat: turn });
+			// Skipping an absent player is not a pass and does not end the phase.
+			paletteNext(tx, !c.skip);
+			return;
+		}
+		const entry = text(c.text, 200);
+		need(entry && (c.list === 'yes' || c.list === 'no'), 'text');
+		const eid = tx.id('e');
+		tx.set('palette.entries', [...p.entries, { id: eid, list: c.list, text: entry, by: id }]);
+		tx.log('paletteAdd', { text: entry, list: c.list });
+		paletteNext(tx, false);
+	},
+	propose(tx, c) {
+		const id = me(tx);
+		const x = { ...(c.subject ?? {}) } as Subject;
+		const allowed: Record<string, boolean> = {
+			preset: inSetup(tx.s),
+			kind: inSetup(tx.s),
+			terrain: inSetup(tx.s),
+			climate: inSetup(tx.s),
+			landPreset: inSetup(tx.s),
+			default: inSetup(tx.s),
+			setting: !inSetup(tx.s),
+			paletteAdd: tx.s.phase !== 'waiting' && (tx.s.phase !== 'palette' || tx.s.palette.done),
+			paletteRemove: tx.s.phase !== 'waiting',
+			paletteKeep: tx.s.phase !== 'waiting',
+			object: tx.s.phase === 'playing',
+			rollback: tx.s.phase === 'playing' || tx.s.phase === 'finished',
+			skip: tx.s.phase === 'playing',
+			host: true,
+			reopen: tx.s.phase === 'finished',
+			bonus: tx.s.phase === 'playing'
+		};
+		need(allowed[x.k], 'notNow');
+		if (x.k === 'paletteAdd') x.text = text(x.text, 200);
+		if (x.k === 'paletteRemove' || x.k === 'paletteKeep')
+			x.text = tx.s.palette.entries.find((e) => e.id === x.id)?.text ?? '';
+		if (x.k === 'object' || x.k === 'rollback') x.reason = text(x.reason, 300);
+		openVote(tx, x, id);
+	},
+	vote(tx, c) {
+		cast(tx, String(c.vote), me(tx), c.yes === true);
+	},
+	/** Host and GM can skip an absent player directly. */
+	skip(tx) {
+		lead(tx);
+		need(activeSeat(tx.s), 'notNow');
+		endTurn(tx, 'skipped');
+	},
+	timeout(tx) {
+		need(tx.ctx.seat === null, 'bad');
+		const hours = tx.s.settings.turns.timer;
+		need(hours && activeSeat(tx.s) && tx.ctx.now - tx.s.turnAt >= hours * 3_600_000, 'notNow');
+		endTurn(tx, 'skipped');
+	},
+	act(tx, c) {
+		const id = me(tx);
+		need(activeSeat(tx.s) === id, 'notYourTurn');
+		need(c.action && typeof c.action.do === 'string', 'bad');
+		const { givers: _givers, ...a } = c.action as Action;
+		const undo = tx.s.undo;
+		const rounds = duration(tx.s, a);
+		if (rounds > 0) {
+			// Declared now, takes effect later: the rules are checked both times.
+			perform(new Tx(tx.s, { ...tx.ctx }), id, a);
+			const { price: paid, givers } = pay(tx, id, a);
+			if (givers.length) a.givers = givers;
+			if (a.via) {
+				tx.set(`deeds.${a.via}`, 'immortal');
+				tx.set('used', [...tx.s.used, `deed:${a.via}`]);
+			}
+			if (a.do === 'commandAvatar') tx.set(`deeds.${a.avatar}`, 'mortal');
+			if (a.task === 'march')
+				need(
+					!Object.values(tx.s.pending).some((p) => p.action.task === 'march' && p.action.army === a.army),
+					'marching'
+				);
+			const pid = tx.id('q');
+			const due = tx.s.round + rounds;
+			tx.set(`pending.${pid}`, {
+				id: pid,
+				seat: id,
+				action: a,
+				declared: tx.s.round,
+				due,
+				attack: !!a.attack,
+				hurried: 0
+			});
+			const army = a.army ? tx.s.armies[a.army] : undefined;
+			tx.log('declare', {
+				what: a.do,
+				task: a.task,
+				attack: !!a.attack,
+				name: army?.name ?? a.name,
+				due,
+				paid,
+				hex: a.to ?? a.hexes?.[0] ?? a.hex
+			});
+		} else {
+			const { price: paid, givers } = pay(tx, id, a);
+			if (givers.length) a.givers = givers;
+			const n = tx.events.length;
+			perform(tx, id, a);
+			const first = tx.events[n];
+			if (first) first.data.paid = paid;
+		}
+		tx.set('undo', tx.hasDice ? [] : [...undo, tx.ctx.seq]);
+	},
+	hurry(tx, c) {
+		const id = me(tx);
+		need(activeSeat(tx.s) === id, 'notYourTurn');
+		const p = tx.s.pending[c.pending];
+		need(p, 'missing');
+		const least = p.declared + (p.attack ? tx.s.settings.limits.attackMin : 0);
+		need(p.due - 1 >= Math.max(least, tx.s.round), 'soonEnough');
+		const price = tx.s.settings.extra.hurry;
+		const own = tx.s.seats[id].power;
+		need(own >= price, 'power', { need: price, have: own });
+		tx.set(`seats.${id}.power`, own - price);
+		tx.set(`pending.${p.id}.due`, p.due - 1);
+		tx.set(`pending.${p.id}.hurried`, p.hurried + 1);
+		tx.set('undo', [...tx.s.undo, tx.ctx.seq]);
+		tx.log('hurry', { due: p.due - 1, paid: price });
+	},
+	pledge(tx, c) {
+		const id = me(tx);
+		need(tx.s.phase === 'playing', 'notNow');
+		const amount = Math.round(Number(c.amount) || 0);
+		if (amount <= 0) tx.set(`seats.${id}.pledge`, null);
+		else {
+			const to = tx.s.seats[c.to];
+			need(to && to.id !== id && to.inGame && !to.removed, 'missing');
+			const have = tx.s.seats[id].power;
+			need(have >= amount, 'power', { need: amount, have });
+			tx.set(`seats.${id}.pledge`, { to: c.to, amount });
+		}
+		tx.log('pledge', { amount: Math.max(0, amount), to: tx.s.seats[c.to]?.name });
+	},
+	endTurn(tx) {
+		need(activeSeat(tx.s) === me(tx), 'notYourTurn');
+		endTurn(tx);
+	},
+	undo(tx) {
+		const id = me(tx);
+		need(activeSeat(tx.s) === id, 'notYourTurn');
+		const from = tx.s.undo.at(-1);
+		need(from !== undefined, 'nothingUndo');
+		takeBack(tx, from, 'self');
+	},
+	ageWish(tx, c) {
+		const id = me(tx);
+		need(tx.s.phase === 'playing', 'notNow');
+		const rest = tx.s.ageWish.filter((x) => x !== id);
+		tx.set('ageWish', c.on ? [...rest, id] : rest);
+		tx.log('ageWish', { on: !!c.on, age: tx.s.age });
+	},
+	bonus(tx, c) {
+		changeMod(tx, me(tx), c);
+	},
+	agree(tx, c) {
+		const id = me(tx);
+		const b = tx.s.battles[c.battle];
+		need(b?.phase === 'bonuses', 'missing');
+		// Host and GM can go on for someone who is absent.
+		const force = c.force === true && isLead(tx.s, id);
+		need(force || id === b.att || id === b.def, 'notYours');
+		if (force || id === b.att) tx.set(`battles.${b.id}.ok.a`, true);
+		if (force || id === b.def) tx.set(`battles.${b.id}.ok.d`, true);
+		tx.log('agree', { quiet: true });
+		tryRoll(tx, b.id);
+	},
+	decide(tx, c) {
+		const id = me(tx);
+		const b = tx.s.battles[c.battle];
+		need(b?.phase === 'choice', 'missing');
+		const winner = b.winner === 'a' ? b.att : b.def;
+		const force = c.force === true && isLead(tx.s, id);
+		need(winner === id || force, 'notYours');
+		conclude(tx, b.id, winner === id ? c : {});
+		tx.set('undo', []);
+	},
+	/** Moving equipment between hands costs nothing. */
+	equip(tx, c) {
+		const id = me(tx);
+		const x = tx.s.artifacts[c.artifact];
+		need(x && !x.gone && x.place.t === 'avatar', 'missing');
+		const v = tx.s.avatars[x.place.id];
+		need(v.by === id && v.alive, 'notYours');
+		if (c.on) {
+			const worn = Object.values(tx.s.artifacts).filter(
+				(y) => !y.gone && y.equipped && y.place.t === 'avatar' && y.place.id === v.id
+			);
+			need(worn.length < 3, 'equipFull');
+		}
+		tx.set(`artifacts.${x.id}.equipped`, c.on === true);
+		tx.log('equip', { name: v.name, artifact: x.name, quiet: true });
+	},
+	/** Names, descriptions and stories are free, because they only add to the lore. */
+	describe(tx, c) {
+		const id = me(tx);
+		const x = find(tx.s, c.ref);
+		need(x, 'missing');
+		const owner = c.ref.t === 'race' ? x.creators.includes(id) : x.by === id;
+		need(owner || isLead(tx.s, id), 'notYours');
+		const base = `${TABLE[c.ref.t as 'race']}.${x.id}`;
+		if (c.name !== undefined && c.name !== x.name) {
+			tx.set(`${base}.name`, nameOf(c.name));
+			tx.log('renamed', { before: x.name, name: text(c.name, 60), ref: c.ref });
+		}
+		if (c.epithet !== undefined && c.ref.t === 'avatar') tx.set(`${base}.epithet`, text(c.epithet, 80));
+		if (c.desc !== undefined) tx.set(`${base}.desc`, text(c.desc, 4000));
+		if (!tx.events.length) tx.log('described', { name: x.name, ref: c.ref, quiet: true });
+	},
+	story(tx, c) {
+		me(tx);
+		need(Number.isInteger(c.seq) && c.seq >= tx.s.startSeq && c.seq < tx.ctx.seq, 'missing');
+		tx.log('story', { of: c.seq, text: text(c.text, 4000), quiet: true });
+	},
+	place(tx, c) {
+		const id = me(tx);
+		need(tx.s.phase === 'playing' && tx.s.map, 'notNow');
+		const m = tx.s.map;
+		if (c.river) {
+			const r = m.rivers[c.river];
+			need(r, 'missing');
+			tx.set(`map.rivers.${r.id}.name`, nameOf(c.name));
+			tx.log('named', { name: text(c.name, 60), kind: 'river', hex: r.hexes[0] });
+			return;
+		}
+		if (c.id) {
+			const p = m.places[c.id];
+			need(p, 'missing');
+			need(p.by === id || isLead(tx.s, id), 'notYours');
+			if (c.remove) {
+				need(p.region, 'bad');
+				tx.remove(`map.places.${p.id}`);
+			} else tx.set(`map.places.${p.id}.name`, nameOf(c.name));
+			tx.log('named', {
+				name: c.remove ? p.name : text(c.name, 60),
+				kind: 'region',
+				removed: !!c.remove,
+				hex: p.hexes[0]
+			});
+			return;
+		}
+		const hexes = (Array.isArray(c.hexes) ? c.hexes : []).filter(
+			(h: unknown) => Number.isInteger(h) && (h as number) >= 0 && (h as number) < m.terrain.length
+		);
+		need(hexes.length && hexes.length <= 2400 && Object.keys(m.places).length < 300, 'hexes');
+		const pid = tx.id('p');
+		tx.set(`map.places.${pid}`, {
+			id: pid,
+			name: nameOf(c.name),
+			kind: 'region',
+			hexes: [...new Set(hexes)],
+			by: id,
+			region: true
+		});
+		tx.log('named', { name: text(c.name, 60), kind: 'region', hex: hexes[0] });
+	}
+};
+export const commandKeys = Object.keys(commands);
+
+/** Checks a map from a world file completely before it is used. */
+export function readMap(x: any): WorldMap {
+	const n = x?.w * x?.h;
+	need(
+		Number.isInteger(x?.w) && Number.isInteger(x?.h) && x.w >= 5 && x.h >= 5 && x.w <= 60 && x.h <= 60 && n <= 2500,
+		'file'
+	);
+	const list = (v: unknown, ok: (y: any) => boolean) => {
+		need(Array.isArray(v) && v.length === n && v.every(ok), 'file');
+		return v as any[];
+	};
+	const hexes = (v: unknown) =>
+		(Array.isArray(v) ? v : []).filter((h) => Number.isInteger(h) && h >= 0 && h < n).slice(0, 2500) as number[];
+	const items = (v: unknown) => (v && typeof v === 'object' ? Object.values(v) : []).slice(0, 300) as any[];
+	const rivers: WorldMap['rivers'] = {};
+	items(x.rivers).forEach((r, i) => {
+		const path = hexes(r?.hexes);
+		if (path.length > 1) rivers[`i${i}`] = { id: `i${i}`, name: text(r.name, 60), hexes: path };
+	});
+	const places: WorldMap['places'] = {};
+	items(x.places).forEach((p, i) => {
+		const at = hexes(p?.hexes);
+		const name = text(p?.name, 60);
+		if (at.length && name)
+			places[`j${i}`] = {
+				id: `j${i}`,
+				name,
+				kind: (C.landmarks as readonly string[]).includes(p.kind) ? p.kind : p.region ? 'region' : 'other',
+				hexes: p.region ? at : at.slice(0, 1),
+				by: null,
+				region: !!p.region
+			};
+	});
+	return {
+		w: x.w,
+		h: x.h,
+		seed: Number.isInteger(x.seed) ? x.seed : 1,
+		terrain: list(x.terrain, (t) => C.terrains.includes(t)),
+		climate: list(x.climate, (t) => C.climates.includes(t)),
+		align: list(x.align, (v) => Number.isInteger(v) && Math.abs(v) <= 99),
+		owner: Array(n).fill(null),
+		shaped: Array(n).fill(null),
+		rivers,
+		places
+	};
+}
+
+/** Decides on a command. The given state is never changed. */
+export function decide(state: Game, command: Command, ctx: Context): Decision {
+	try {
+		need(command && Object.hasOwn(commands, command.do ?? ''), 'bad');
+		const tx = new Tx(state, { ...ctx });
+		commands[command.do](tx, command);
+		return { ok: true, events: tx.finish(), state: tx.s };
+	} catch (e) {
+		if (e instanceof Reject) return { ok: false, code: e.code, params: e.params };
+		throw e;
+	}
+}
+
+/** Tries an action without consequences, for previews in the browser. */
+export function tryAction(state: Game, seat: SeatId, action: Action): Decision {
+	return decide(state, { do: 'act', action }, { seat, now: 0, seq: 1e9, d6: () => 3, random: () => 0.5 });
+}
+
+export * from './types.ts';
+export * from './cost.ts';
+export * from './query.ts';
+export * from './explain.ts';
+export { evolve, replay, voided, patch, Reject } from './tx.ts';
+export { generate, seeded } from './generator.ts';
+export { duration, marchInfo, enemiesAt, carried } from './actions.ts';
+export { sum } from './battle.ts';
+export { cost, total, generate as generateMap, moveArtifact as _moveArtifact, erase as _erase, players };

@@ -1,0 +1,25 @@
+{
+	"id": "polynesian",
+	"group": "asia",
+	"name": {
+		"en": "Polynesian",
+		"de": "Polynesisch"
+	},
+	"about": {
+		"en": "Gentle and full of vowels, like surf on a reef.",
+		"de": "Sanft und voller Vokale, wie Brandung am Riff."
+	},
+	"person": {
+		"begin": "Mana Kai Lani Moa Tani Hina Ala Kele Nalu Oru Pua Ranga Sina Tala Una Vai Wai Ailo Fetu Hoku Ika Kala Leilo Mahi Noa Olo Pela Rua Sefa Tama Ula Vana Aro Fale Hiwa Koa Lupe Matai Nui Tiare",
+		"f": "luhi lani moana nei ana mele hina lea lua kea noa ria tia wena olina vai loa keli maia nani",
+		"m": "koa nui roa toa loa keo tani mano hau riki puna kala mau noho kino rau tau vaka hano ranga"
+	},
+	"place": {
+		"begin": "Hana Kai Mana Rapa Tolga Vai Wai Ala Fale Haka Ipu Kala Lau Mau Nuku Oha Papa Raro Sava Tara Upo Vana Aki Ata Fiti Hiwa Kona Lana Moa Nanu One Puka Rua Savo Taha Uka Aio Hila Motu",
+		"end": "moa loa nui iti lani pai kea lea roa tea hau lua mea noa olu puna rau tau uri vai wera hiva kura mana nau ora pali ranga tapu ula waka hoe kahu leva mutu pona riki toa vaka hei"
+	},
+	"people": {
+		"end": "moana kani wai loa toa hono riki tau noa ulu",
+		"begin": "Kai Mana Lani Vai Tala Hoku Moa Nalu Oru Ranga Tama Una Alo Fetu Hiwa Ika Kele Mahi Noa Pua Rua Sina Tani Ula Wai Aro Koa Lupe Nui Tiare"
+	}
+}

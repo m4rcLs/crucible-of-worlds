@@ -1,0 +1,25 @@
+{
+	"id": "dwarven",
+	"group": "fantasy",
+	"name": {
+		"en": "Dwarven",
+		"de": "Zwergisch"
+	},
+	"about": {
+		"en": "Heavy and rumbling, like hammers under a mountain.",
+		"de": "Schwer und grollend, wie Hämmer unter dem Berg."
+	},
+	"person": {
+		"begin": "Brok Dur Thrum Grim Bal Dag Gor Kaz Mor Nor Orm Rund Stur Tor Ulf Bor Dum Fal Gar Hag Karg Lod Mag Nur Rog Skal Thog Ung Vor Brum Dwal Gund Hrod Khad Mund Olm Rag Stein Trag Wulf",
+		"f": "ka a hild da ra unn dis lin i na gretha run eda issa ga borra la mi wen ina",
+		"m": "in ur ok ar grim din im rik un ak bar dan gar li nar ol rin thor uk var"
+	},
+	"place": {
+		"begin": "Durn Kaz Bal Thrum Grund Khar Mor Nor Brok Dag Eisen Fel Gor Ham Karun Lod Mirt Nid Orm Rag Skar Stein Thar Und Vor Zar Bar Dol Gam Hrun Kuld Mag Obr Rok Stur Tung Ulm Varn Brum Khel",
+		"end": "hold dumm grund gard baruk heim dar gor hall kar mund nar rak stok tun ur zad bar delve fast gate haven kaldur loft mark noth ost pit rim stad thal urk vault wall zar brand dal fest grim"
+	},
+	"people": {
+		"end": "dain im grimmar ungar hold-kin ak ori undir ukar",
+		"begin": "Thrum Durn Bal Kaz Brok Dag Grund Khar Mor Nor Orm Rag Skal Stur Thar Und Vor Gor Hag Karg Lod Mund Rog Tor Ulm Zar Brum Dol Gund Khel"
+	}
+}

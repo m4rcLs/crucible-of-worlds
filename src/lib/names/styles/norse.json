@@ -1,0 +1,25 @@
+{
+	"id": "norse",
+	"group": "europe",
+	"name": {
+		"en": "Norse",
+		"de": "Nordisch"
+	},
+	"about": {
+		"en": "Hard and short, with wind, ice and oar strokes.",
+		"de": "Hart und kurz, mit Wind, Eis und Ruderschlägen."
+	},
+	"person": {
+		"begin": "Hjal Ulf Sig As Gunn Brand Skar Ing Hal Ey Orm Rag Stein Arn Tor Kol Vig Bjar Dag Finn Grim Hak Isl Jor Ket Leif Mar Nor Odd Rod Sna Styr Svan Tyrr Una Val Yng Aud Thra",
+		"f": "dis hild run a vor frid borg gerd ny unn veig laug ka wen eida lin ra ja la na",
+		"m": "ar mund vald ulf bjorn rik geir stein mar vard leif kel und ir gard brand ald nar ling ur"
+	},
+	"place": {
+		"begin": "Skarn Hall Brenna Ulfs Hvit Grim Stor Kald Fjall Horn Ravn Sand Skog Snae Stein Svart Trond Vest Oster Aar Bjark Dal Eid Falk Gren Havn Is Jarn Klett Lang Myr Nord Orka Raud Selja Sol Tind Vind Ymir Lyng",
+		"end": "vik heim gard stad fjord nes borg holm dal foss lund mark by havn berg sund voll strand ey hamar mund skjold bakk bro elv fell haug kvist land mo os ro sker tun vang vatn vold ar kleiv tveit"
+	},
+	"people": {
+		"end": "ings ungs ar borgers vikings heimers dalers ingar lings varings",
+		"begin": "Ulfr Skarn Hall Brenn Grim Hvit Kald Horn Ravn Stein Svart Fjall Vest Jarn Myr Selj Sol Tind Vind Orm Sig Asl Bjark Falk Hjal Ket Rag Styr Dag Eid"
+	}
+}

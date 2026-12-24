@@ -1,0 +1,25 @@
+{
+	"id": "greek",
+	"group": "europe",
+	"name": {
+		"en": "Greek",
+		"de": "Griechisch"
+	},
+	"about": {
+		"en": "Classical and learned, like marble steps by the sea.",
+		"de": "Klassisch und gelehrt, wie Marmorstufen am Meer."
+	},
+	"person": {
+		"begin": "Theo Kall Ark Phil Lys Xan Ner Dem Eud Hel Ior Kle Leon Mel Nik Orth Pel Rho Sel Tim Zen Agath Bas Chrys Dor Ech Gal Hipp Ism Kor Lyk Myr Naus Oly Pan Phai Sop Telem Thal Ev",
+		"f": "kleia ippe andra ia ora issa ine ope ianthe ys eia ena ara othea ousa ike etis yra elia one",
+		"m": "kles andros ion ippos ikos eus as os ander phon enes imos ias on ides ymos aios elaos estor ykos"
+	},
+	"place": {
+		"begin": "Kalli Akro Argy Delo Eury Halo Hippo Ili Kera Kory Lako Lithi Mega Naxo Nea Oino Pala Pety Phila Poly Rhodo Sami Sida Taly Thera Tiry Xantho Zaky Agri Andro Arka Chalko Dory Elai Geryo Helio Kypa Mela Oro Thessa",
+		"end": "pyra polis dros sos ne rinthos thos mos lonia kene doros lassa mena nthe pylos ros stratos tyra bos chora daia gyra kastro lene myra nysos peia ripa saros teia thymna vathi xos zara stene phora leia kyra dion"
+	},
+	"people": {
+		"end": "eidai ioi oi antes ides iades onai aioi enoi otai",
+		"begin": "Ark Kall Mel Nax Ori Phil Sam Thess Ion Kor Lak Meg Nys Pel Rhod Sid Tir Xanth Zak Ell Aig Chalk Dor Eur Hal Il Kyth Lem Myk Olyn"
+	}
+}

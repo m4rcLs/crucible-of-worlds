@@ -1,0 +1,25 @@
+{
+	"id": "german",
+	"group": "europe",
+	"name": {
+		"en": "German",
+		"de": "Deutsch"
+	},
+	"about": {
+		"en": "Solid, with compound words of field, forest and rock.",
+		"de": "Solide, mit zusammengesetzten Wörtern aus Feld, Wald und Fels."
+	},
+	"person": {
+		"begin": "Ger Hart Wolf Adel Diet Fried Gun Hed Ing Kun Leo Mein Not Os Rein Sieg Trau Ul Wal Wil Al Bald Bern Burk Ecke Engel Erl Gott Her Hilde Irm Lud Mar Ort Rat Rosa Ru Schwan Til Win",
+		"f": "gard linde hild traud run burga gunde lind wiga trud mut berta heid lies rada swind ina ike sina ruth",
+		"m": "wald mar bert helm hard mund win rich fried brecht ram wig bald ger gis tram ulf fer olf old"
+	},
+	"place": {
+		"begin": "Falken Birken Eber Eichen Eisen Erlen Fuchs Gold Grau Grün Hasel Hirsch Hohen Kalten Königs Krähen Kupfer Lichten Linden Mond Nebel Raben Reh Rosen Salz Schatten Schwarz Silber Sonnen Stein Tannen Tiefen Ulmen Wald Weiden Weißen Winter Wolfs Zier Adler",
+		"end": "ried heim burg bach berg feld wald tal stein brück furt hausen stadt au see roda grund eck fels hain hof horst kirchen leiten moor quell rode tor weiler winkel mühl hafen brunn aue thal markt werder zell garten stieg"
+	},
+	"people": {
+		"end": "er inger linge auer ungen mannen steiner recken häuser gauer",
+		"begin": "Hard Falken Eber Wolf Eich Birk Stein Berg Wald Hoch Tann Linden Mark Rhein Ried Sax Thür Adal Brand Diet Frank Fried Got Hart Land Mar Nord Ost Süd West"
+	}
+}

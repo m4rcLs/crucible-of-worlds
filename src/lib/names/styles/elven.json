@@ -1,0 +1,25 @@
+{
+	"id": "elven",
+	"group": "fantasy",
+	"name": {
+		"en": "Elven",
+		"de": "Elfisch"
+	},
+	"about": {
+		"en": "Light and gliding, like wind through silver leaves.",
+		"de": "Leicht und gleitend, wie Wind in silbernen Blättern."
+	},
+	"person": {
+		"begin": "Sael Ilva Aer Cel Eril Fae Gala Ith Lia Myr Nae Oro Quel Rhi Syl Thal Vae Yll Ael Bri Cae Dae Elo Fin Hael Isil Laer Mae Nim Olo Per Ravi Shae Tael Uri Vel Wae Xil Yth Zeph",
+		"f": "ith wen riel anel issa lia ndra nya thiel ora wyn ienne ariel ethil ine lune mira neth sha vienne",
+		"m": "ion dir anor las ril thas ron ael andil orn ithas uin var cael edhir finn lor mir rond thir"
+	},
+	"place": {
+		"begin": "Ilva Sael Quel Lor Tira Aer Cala Elen Faer Gael Ithi Lin Myth Nael Olor Rhova Sil Tele Uial Vana Ylli Alda Cela Dor Eria Fina Hala Isen Lushi Mela Nimbre Oro Pele Riva Shala Thari Una Vale Wila Yva",
+		"end": "nora riel thil dor lond mar nost ril sereth thas uil vandir wen anth belis cirin dell este faras gorn hîr iath lantha maren neth ost quess ras sirel tirin una vael wyn yave zel arin duin elar"
+	},
+	"people": {
+		"end": "indi ari ilin uir athil enyr ithi orim eldar ioni",
+		"begin": "Aer Sil Ilv Quel Thal Lor Myth Nael Cal Fael Gal Isil Lir Mel Nim Ol Rhiv Sael Tir Val Yll El Cel Dael Er Fin Hal Lae Shal Vael"
+	}
+}

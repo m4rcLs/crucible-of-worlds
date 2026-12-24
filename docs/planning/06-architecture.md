@@ -1,0 +1,212 @@
+# Architecture
+
+## Overview
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI[Svelte UI] --> E1[Rules engine<br/>preview only]
+    UI --> MAP[Canvas map]
+  end
+  UI -- "commands (POST)" --> NG[nginx]
+  NG --> KIT
+  KIT -- "events (SSE)" --> NG --> UI
+  subgraph Server [SvelteKit, one process]
+    KIT[Endpoints] --> LOB[Lobby service<br/>one queue per lobby]
+    LOB --> E2[Rules engine]
+    LOB --> DB[(SQLite)]
+    LOB --> OUT[Push and Discord]
+  end
+```
+
+Three ideas carry the design:
+
+1. **One rules engine in plain TypeScript**, without Svelte, database or network. The server uses it to decide, the browser to preview costs and explain locks.
+2. **The history is the data.** Every change is stored as an event. The world is the sum of its events. This provides chronicle, time slider, undo, rollback and resuming from the same mechanism.
+3. **The server decides.** The browser sends intentions, never results. Dice are rolled only on the server.
+
+## Technology
+
+Versions checked on 24 December 2026.
+
+| Part | Choice | Why |
+|---|---|---|
+| Framework | SvelteKit 3.7, Svelte 5.63, TypeScript | Your requirement. SvelteKit 3 needs Node 22.17+, TypeScript 6 and Vite 8 |
+| Runtime | Node 26 LTS, `adapter-node` | Current long-term version |
+| Database | SQLite through `better-sqlite3` 13, schema and migrations with Drizzle | Decision D-26. Fast, one file, simple backup |
+| Live updates | Server-Sent Events plus normal POST requests | See below |
+| Validation | Valibot | Small, same schemas for browser and server |
+| Languages | Paraglide JS 3 | Missing or misspelled keys fail the build |
+| Interface | Tailwind CSS 4, Bits UI 2 | Accessible tooltips, dialogs and menus without a fixed look |
+| Map | Canvas 2D, own small hex library | See below |
+| Generator | `simplex-noise` 4 with seed | Same seed, same world |
+| Push | `web-push` 4 | Standard protocol without an external provider account |
+| Tests | Vitest 5, Playwright 1.66 | Engine, components, several browsers in one lobby |
+
+### Why SSE instead of WebSockets
+
+The game is turn-based: few, small messages, mostly from server to browser. SSE needs no custom server next to SvelteKit, runs through nginx
+as ordinary HTTP and reconnects by itself. The browser reports the last event it received, and the server sends the rest.
+
+SvelteKit's own `query.live` is not used: it is still experimental and, according to its documentation, may skip intermediate values.
+We need every event in order.
+
+### Why Canvas instead of SVG or WebGL
+
+2,400 hexes with terrain, icons, rivers and labels mean over 10,000 SVG elements, which gets slow on tablets.
+WebGL for everything would be more than this needs. Canvas is enough if the landscape is drawn once and only the [animated effects](09-terrain.md#animation) are redrawn. It also produces the PNG export.
+If the tablet test shows that the effects are too slow, only their layer moves to WebGL.
+The drawback is accessibility: screen readers do not see a canvas. That is why there is a keyboard cursor and a hex panel as real HTML.
+
+## Rules engine
+
+```
+decide(state, command, context) → events | rejection with reason
+evolve(state, event)            → new state
+explain(state, seat)            → possible actions, costs, locks
+```
+
+- `context` supplies time and dice, so tests can set both.
+- Events contain **results**, such as the numbers rolled, and are never recalculated.
+- Costs are computed in one place as a list of items (base, surcharge, modifier). The same list appears in the tooltip.
+- Battles implement one interface (`start`, `submit`, `resolve`, `result`). Quick battle, duel and HellMarch are three implementations.
+- Settings belong to the start event. Old lobbies therefore keep their values when defaults change later.
+- Events carry a version. Older ones are converted when loading.
+
+### Undo and rollback
+
+Undoing adds an event stating that a range of events no longer counts. Nothing is deleted, and the chronicle hides the undone part or shows it on request.
+Allowed without consent: your own events since the start of your turn, until a die is rolled or somebody else has acted on them.
+
+## Data model
+
+```mermaid
+erDiagram
+  LOBBY ||--o{ SEAT : has
+  LOBBY ||--o{ EVENT : has
+  LOBBY ||--o{ SNAPSHOT : has
+  LOBBY ||--o{ CHAT_MESSAGE : has
+  LOBBY ||--o| WEBHOOK : has
+  SEAT ||--o{ PUSH_SUBSCRIPTION : has
+  EVENT ||--o{ COMMENT : receives
+```
+
+| Table | Main fields |
+|---|---|
+| `lobby` | id, short code, name, status (waiting, palette, races, map, running, finished), language, host, locked, engine version, last activity, hash of the read-only link |
+| `seat` | id, lobby, name, colour, symbol, role (player, GM), token hash, language, joined in round, removed at |
+| `event` | lobby + sequence number (key), type, version, data as JSON, seat, age, round, time |
+| `snapshot` | lobby, sequence number, complete state as JSON |
+| `chat_message` | id, lobby, seat, text, time, hidden |
+| `comment` | id, lobby, event, seat, text, time |
+| `push_subscription` | seat, address, keys, selected events |
+| `webhook` | lobby, address (encrypted), selected events |
+
+A snapshot is saved at the end of every round, so loading never has to replay the whole history.
+
+### Game state (excerpt)
+
+| Object | Fields |
+|---|---|
+| Game | age, round, year, turn order, active seat, settings, palette, race list, allowed terrains and climates |
+| God | power, low-power count, statistics |
+| Hex | terrain, climate, alignment, features, last shaped by |
+| River | chain of neighbouring hexes, name |
+| Race | kind, name, naming style, parent race, creators, alignment, territory, advances, relations |
+| City | hex, race, name, level, alignment, buildings, advances, last army raised |
+| Order | race, creator, religious or not, location, alignment |
+| Army | home city, hex, alignment, state, tiredness, later units |
+| Avatar | creator, hex, profile, alignment, deeds this turn, alive |
+| Artifact | place, bonus, provenance |
+| Pending action | command, owner, due round, supporters |
+| Vote | subject, eligible seats, ballots, result |
+
+## A command from start to finish
+
+1. The browser previews the action with the engine and shows cost and effect.
+2. It sends the command with a unique ID and the last known sequence number.
+3. The server checks the token, then queues the command for this lobby. Commands within a lobby never run in parallel.
+4. The engine decides. Events are stored in one transaction.
+5. All connected browsers receive the events. Push and Discord follow afterwards and never block the game.
+6. Repeated commands with the same ID have no effect, so an unstable connection cannot cause double payments.
+
+## Identity without login
+
+- Every seat has a random 256-bit token. The database only holds its hash.
+- In the browser it is stored in a cookie that scripts cannot read (`HttpOnly`, `Secure`, `SameSite=Lax`).
+- The rejoin link carries the token after the `#`. That part is never sent in the page request and so does not end up in server logs.
+- Whoever has the link has the seat. The app says so clearly and offers to renew the link.
+- Reissuing a link invalidates the old one immediately.
+
+## Security and abuse protection
+
+| Risk | Measure |
+|---|---|
+| Mass creation of lobbies | Limits per IP address, held in memory only |
+| Guessing lobbies | Long random addresses. Short codes only work until the start and are rate-limited |
+| Malicious text | Text is always displayed as text. Lore uses a small Markdown subset without HTML. Strict content security policy |
+| Server is tricked into calling internal addresses | Webhooks only to Discord's webhook address, push only to known push services |
+| Manipulated world files | Size limit, full validation, no user content executed |
+| Oversized content | Limits on text length, events per lobby and request size |
+| Offensive content on a public site | Mute, remove, report function and contact address |
+
+## Privacy and legal
+
+To be checked before launch; this is not legal advice.
+
+- Stored: chosen names, game content, chat, push addresses. No email, no tracking, no external fonts or scripts.
+- Only necessary cookies, so probably no consent banner.
+- Needed: privacy notice, imprint, contact for reports, credits, and a link to the source code (AGPL-3.0).
+- Discord: the lobby shows that names and events are sent to Discord when a webhook is active.
+- A player can have their name removed. Their contributions to the world stay, under a neutral name.
+- Automatic deletion according to D-30. The notice appears in the lobby, by push and on Discord 30 days beforehand.
+
+## Hosting
+
+```
+VM
+├─ nginx (already installed)   worlds.m4rcls.de, TLS, compression, limits
+│    └─ forwards to 127.0.0.1:3000
+└─ podman-compose
+   └─ app        SvelteKit on Node 26, only reachable from the VM itself
+        └─ volume: /data  (SQLite file, backups)
+```
+
+- **Exactly one app instance.** The lobby queues are held in memory. This is ample for many hundred parallel lobbies and keeps operations simple.
+- **nginx:** the project supplies a ready site configuration: for the event stream, buffering off and a long read timeout, HTTP/2 on, and the visitor's address passed on for the limits. The certificate is set up the way you already do it on the VM.
+- **Address:** `worlds.m4rcls.de` is set as the app's origin, so that SvelteKit's protection against foreign requests works behind the proxy.
+- **Restart:** start through systemd after a reboot. On an update the server finishes running requests, and browsers reconnect automatically.
+- **Backup:** nightly consistent copy of the database, 14 kept. A copy outside the VM is recommended and needs a destination from you.
+- **Monitoring:** health endpoint, structured logs without tokens or chat text.
+
+## Project structure
+
+```
+src/
+  lib/engine/      rules engine (no Svelte, no database)
+    powers/        one file per power
+    battle/        quick battle, duel, HellMarch
+    settings/      schema and rulebook defaults
+  lib/map/         hex library, renderer, themes, generator
+  lib/content/     glossary and rule texts, en and de
+  lib/components/  interface
+  lib/server/      lobby service, database, push, Discord
+  routes/          pages and endpoints
+messages/          interface texts, en.json and de.json
+deploy/            compose file, nginx site configuration, backup
+tests/             end-to-end tests
+docs/              planning, later also operations
+```
+
+A lint rule prevents `engine/` from importing anything outside its folder.
+
+## Tests
+
+| Level | Focus |
+|---|---|
+| Engine | Every power in every age, all worked examples from the rulebook, limits, bonuses |
+| Properties | Random valid games: power never negative, replay gives the same state, undo restores exactly |
+| Statistics | HellMarch simulations to check that the starting values lead to sensible battles |
+| End to end | Several browsers in one lobby: join, play, lose the connection, resume |
+| Languages | No missing texts, layout with long German words |
+| Load | 100 lobbies with 4 players each on hardware comparable to the VM |

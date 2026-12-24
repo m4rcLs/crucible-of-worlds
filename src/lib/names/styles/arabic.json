@@ -1,0 +1,24 @@
+{
+	"id": "arabic",
+	"group": "middle",
+	"name": {
+		"en": "Arabic and Persian",
+		"de": "Arabisch und Persisch"
+	},
+	"about": {
+		"en": "Long vowels, warm and grand, like gardens in the desert.",
+		"de": "Lange Vokale, warm und prächtig, wie Gärten in der Wüste."
+	},
+	"person": {
+		"begin": "Far Zah Nas Kam Dar Shir Mah Jal Rash Sam Taj Yas Az Bah Dil Es Fir Gol Hal Ir Jam Kha Lay Mir Nur Omid Par Quas Roz Sah Shah Tah Um Vah War Zar Ard Beh Kav Sor",
+		"f": "ira ana een ina aya iyah a azar noush ara eh naz anda ida ila ouri iza una ameh ika",
+		"m": "zahir id im ar un oud ash iq an ur ad yar ej bek ouk eem iar ab ouz een"
+	},
+	"place": {
+		"begin": "Qasr Zah Dar Shah Bab Wadi Nahr Kaz Mir Samar Tab Bah Fir Gul Hisn Isf Jaz Khor Laj Mash Naj Omar Pers Qum Ras Sab Tar Umm Var Yazd Zar Anba Bir Dam Esh Far Ghaz Hal Kirm Suq",
+		"end": "azar iran abad oun ahar istan iyeh aman ara un andar eez imar oush adin ayn iq aloun erd am ouf ishar amra ouz anah ital ajan ulah isa oran enda arra ubar iya achan emir ol aria edan usa"
+	},
+	"people": {
+		"end": "irun iyya anids ari awi ashti uni arids enidi ayin"
+	}
+}

@@ -1,0 +1,201 @@
+<script lang="ts">
+	import { onMount, type Snippet } from 'svelte';
+	import { prefs } from '#lib/client/prefs.svelte.ts';
+	import { hexLine } from '#lib/content/hex.ts';
+	import type { Game, WorldMap } from '#lib/engine/index.ts';
+	import { step } from '#lib/engine/hex.ts';
+	import { t } from '#lib/i18n.ts';
+	import { MapView, type Layers, type Marks } from '#lib/map/view.ts';
+	import Icon from './Icon.svelte';
+
+	let {
+		game,
+		map = null,
+		marks = {},
+		layers = null,
+		view = $bindable(null),
+		onpick,
+		onhover,
+		children
+	}: {
+		game: Game;
+		/** Another map than that of the game, for previews. */
+		map?: WorldMap | null;
+		marks?: Partial<Marks>;
+		layers?: Layers | null;
+		view?: MapView | null;
+		onpick?: (hex: number) => void;
+		onhover?: (hex: number) => void;
+		children?: Snippet;
+	} = $props();
+
+	let box: HTMLElement;
+	let low: HTMLCanvasElement;
+	let top: HTMLCanvasElement;
+	let cursor = $state(-1);
+	let hover = $state.raw({ hex: -1, x: 0, y: 0 });
+	let width = $state(0);
+	let choose = $state(false);
+	const shown = $derived(map ?? game.map);
+	const names: (keyof Layers)[] = ['climate', 'align', 'territory', 'shaped', 'tokens', 'labels', 'grid'];
+
+	onMount(() => {
+		const v = new MapView(box, low, top, {
+			onPick: (h) => {
+				cursor = h;
+				onpick?.(h);
+			},
+			onHover: (hex, x, y) => {
+				if (hex !== hover.hex) onhover?.(hex);
+				hover = { hex, x, y };
+			}
+		});
+		view = v;
+		return () => {
+			view = null;
+			v.destroy();
+		};
+	});
+	let night = $state(0);
+	onMount(() => {
+		const m = matchMedia('(prefers-color-scheme: dark)');
+		const f = () => night++;
+		m.addEventListener('change', f);
+		return () => m.removeEventListener('change', f);
+	});
+	$effect(() => {
+		void [prefs.theme, night];
+		view?.set({ backdrop: getComputedStyle(box).backgroundColor });
+	});
+	$effect(() => view?.set({ look: prefs.look, motion: prefs.motion }));
+	$effect(() => view?.set({ layers: layers ?? { ...prefs.layers } }));
+	$effect(() => view?.set({ game: map ? { ...game, map } : game }));
+	$effect(() =>
+		view?.set({
+			marks: { snap: true, selected: -1, area: [], ok: true, targets: null, cursor: focused ? cursor : -1, ...marks }
+		})
+	);
+
+	let focused = $state(false);
+	function key(e: KeyboardEvent) {
+		if (!shown || !view || e.target !== e.currentTarget) return;
+		if (e.key === '+' || e.key === '=') view.zoom(1.3);
+		else if (e.key === '-') view.zoom(1 / 1.3);
+		else if (e.key === '0') view.fit();
+		else if (e.key === 'Enter' || e.key === ' ') {
+			if (cursor >= 0) onpick?.(cursor);
+		} else {
+			if (cursor < 0) cursor = Math.floor(shown.h / 2) * shown.w + Math.floor(shown.w / 2);
+			const odd = Math.floor(cursor / shown.w) & 1;
+			// Up and down alternate between left and right, so that the cursor moves in a straight line.
+			const dir = {
+				ArrowRight: 0,
+				ArrowLeft: 3,
+				ArrowUp: odd ? 2 : 1,
+				ArrowDown: odd ? 4 : 5,
+				Home: 2,
+				PageUp: 1,
+				End: 4,
+				PageDown: 5
+			}[e.key];
+			if (dir === undefined) return;
+			const next = step(shown, cursor, dir);
+			if (next >= 0) cursor = next;
+			view.reveal(cursor);
+			onhover?.(cursor);
+		}
+		e.preventDefault();
+	}
+</script>
+
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+<div
+	class="relative h-full w-full overflow-hidden bg-bg outline-offset-[-3px]"
+	bind:this={box}
+	bind:clientWidth={width}
+	role="application"
+	aria-label={t('map_label')}
+	aria-describedby="map-help"
+	tabindex="0"
+	onkeydown={key}
+	onfocus={(e) => (focused = e.currentTarget.matches(':focus-visible'))}
+	onblur={() => (focused = false)}
+>
+	<canvas bind:this={low} class="absolute inset-0 h-full w-full"></canvas>
+	<canvas bind:this={top} class="absolute inset-0 h-full w-full touch-none" class:cursor-crosshair={!!onpick}></canvas>
+	<span id="map-help" class="sr-only">{t('map_help')}</span>
+	<span class="sr-only" aria-live="polite">{focused ? hexLine(game, cursor, shown) : ''}</span>
+	{#if hover.hex >= 0 && !choose}
+		<div
+			class="card pointer-events-none absolute z-10 max-w-64 px-2.5 py-1 text-sm"
+			style:left="{Math.min(hover.x + 16, width - 230)}px"
+			style:top="{hover.y + 18}px"
+		>
+			{hexLine(game, hover.hex, shown)}
+		</div>
+	{/if}
+	<div class="absolute right-3 bottom-3 z-10 grid gap-1.5">
+		{#if choose}
+			<div class="card absolute right-12 bottom-0 w-60 p-3">
+				<h3 class="mb-1.5">{t('layers')}</h3>
+				{#each names as n (n)}
+					<label class="flex min-h-8 items-center gap-2">
+						<input
+							type="checkbox"
+							class="accent-accent size-4"
+							bind:checked={prefs.layers[n]}
+							onchange={() => prefs.save()}
+						/>{t(`layer_${n}`)}
+					</label>
+				{/each}
+				<div class="mt-2 flex gap-1.5">
+					{#each ['clean', 'atlas'] as const as l (l)}<button
+							type="button"
+							class="btn small flex-1"
+							aria-pressed={prefs.look === l}
+							onclick={() => ((prefs.look = l), prefs.save())}
+						>
+							{t(`look_${l}`)}
+						</button>{/each}
+				</div>
+				<label class="label mt-2" for="motion">{t('motion')}</label>
+				<select id="motion" class="field" bind:value={prefs.motion} onchange={() => prefs.save()}>
+					{#each ['full', 'reduced', 'still'] as m (m)}<option value={m}>{t(`motion_${m}`)}</option>{/each}
+				</select>
+			</div>
+		{/if}
+		{#if !layers}<button
+				type="button"
+				class="btn icon"
+				aria-label={t('layers')}
+				aria-expanded={choose}
+				aria-pressed={choose}
+				title={t('layers')}
+				onclick={() => (choose = !choose)}
+			>
+				<Icon name="layers" />
+			</button>{/if}
+		<button
+			type="button"
+			class="btn icon"
+			aria-label={t('zoom_in')}
+			title={t('zoom_in')}
+			onclick={() => view?.zoom(1.4)}
+		>
+			<Icon name="plus" />
+		</button>
+		<button
+			type="button"
+			class="btn icon"
+			aria-label={t('zoom_out')}
+			title={t('zoom_out')}
+			onclick={() => view?.zoom(1 / 1.4)}
+		>
+			<Icon name="minus" />
+		</button>
+		<button type="button" class="btn icon" aria-label={t('zoom_fit')} title={t('zoom_fit')} onclick={() => view?.fit()}>
+			<Icon name="fit" />
+		</button>
+	</div>
+	{@render children?.()}
+</div>
