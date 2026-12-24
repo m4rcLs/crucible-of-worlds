@@ -4,8 +4,29 @@
 		{
 			"name": "dev",
 			"runtimeExecutable": ".tools/pn",
-			"runtimeArgs": ["exec", "vite", "dev", "--port", "5173"],
+			"runtimeArgs": [
+				"exec",
+				"vite",
+				"dev",
+				"--port",
+				"5173"
+			],
 			"port": 5173
+		},
+		{
+			"name": "prod",
+			"runtimeExecutable": "env",
+			"runtimeArgs": [
+				"PORT=3100",
+				"ORIGIN=http://localhost:3100",
+				"DATA_DIR=.svelte-kit/prod-data",
+				"OPERATOR_NAME=Erika Beispiel",
+				"OPERATOR_ADDRESS=Musterweg 1|12345 Musterstadt",
+				"OPERATOR_EMAIL=erika@example.org",
+				"node",
+				"build"
+			],
+			"port": 3100
 		}
 	]
 }

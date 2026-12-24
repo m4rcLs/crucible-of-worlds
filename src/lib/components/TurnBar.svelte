@@ -52,7 +52,7 @@
 			</button>{/if}
 	{:else}
 		{#if lobby.mine}
-			<p class="flex-1 max-sm:basis-full sm:min-w-48">
+			<p class="flex-1 max-sm:basis-full sm:min-w-72">
 				<strong>{t('your_turn')}</strong>
 				<span class="hint">
 					{t('keep_power', { n: power })}
