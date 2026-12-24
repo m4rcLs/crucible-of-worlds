@@ -32,10 +32,12 @@
 	);
 	const key = (k: string, x: string) => (types.length > 1 ? `${k}:${x}` : x);
 	const all = $derived(lists.flatMap((l) => l.list.map((x) => key(l.t, x.id))));
-	// With only one possibility there is nothing to choose.
+	const mine = $derived(types.length === 1 ? lists[0].list.filter((x) => x.by === lobby.me || x.creators?.includes(lobby.me)) : []);
+	// With only one possibility, or only one of their own, there is nothing to choose.
 	$effect(() => {
 		if (value && !all.includes(value)) value = '';
 		if (!value && !none && all.length === 1) value = all[0];
+		else if (!value && !none && mine.length === 1) value = mine[0].id;
 	});
 	const by = (x: any) => {
 		const seat = s.seats[x.by];

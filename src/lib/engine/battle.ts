@@ -127,8 +127,8 @@ function pairing(tx: Tx, id: string) {
 	tx.set(`battles.${id}.ok`, { a: gone(tx.s, b.att), d: same || gone(tx.s, b.def) });
 }
 
-export function startDuel(tx: Tx, seat: SeatId, a: Avatar, d: Avatar) {
-	open(tx, { kind: 'duel', hex: d.hex, att: seat, def: d.by, a: [a.id], d: [d.id], city: null, fought: {} });
+export function startDuel(tx: Tx, seat: SeatId, a: Avatar, d: Avatar): string {
+	return open(tx, { kind: 'duel', hex: d.hex, att: seat, def: d.by, a: [a.id], d: [d.id], city: null, fought: {} });
 }
 
 /** Attacks that arrive together at the same place form one battle. */

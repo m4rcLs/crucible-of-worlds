@@ -26,9 +26,13 @@ test('a duel, and an action taken back by vote', async ({ browser, server, watch
 			await command(now, { do: 'act', action: { do: 'createAvatar', name, hex, weaknesses } }),
 			JSON.stringify(s.settings.power)
 		).toMatchObject({ ok: true });
+		const at = async () => ((x) => `${x.round}/${x.active}`)(await game());
+		const before = await at();
 		await myTurn(now).click();
-		await expect(myTurn(now)).toBeHidden();
-		if (name === 'Orla') await expect(myTurn(now === ann ? ben : ann)).toBeVisible();
+		await expect.poll(at).not.toBe(before);
+		// Everyone sees the new turn before the next step.
+		await expect(ann.getByText(new RegExp(`Round ${(await game()).round} `)).first()).toBeVisible();
+		await expect(ben.getByText(new RegExp(`Round ${(await game()).round} `)).first()).toBeVisible();
 	}
 
 	// Duel through the screens: challenge, agree, and the winner decides if the victory is clear.

@@ -811,8 +811,8 @@ const run: Record<string, (tx: Tx, seat: SeatId, a: Action) => void> = {
 					),
 					'inDuel'
 				);
-				tx.log('challenge', { name: v.name, foe: foe.name, hex: foe.hex, ref, ...note(a) });
-				startDuel(tx, seat, v, foe);
+				const battle = startDuel(tx, seat, v, foe);
+				tx.log('challenge', { name: v.name, foe: foe.name, hex: foe.hex, ref, battle, ...note(a) });
 				return;
 			}
 		}

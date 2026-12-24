@@ -248,6 +248,8 @@ describe('conflict', () => {
 		t.must('b', { do: 'act', action: { do: 'commandAvatar', avatar: wyrm.id, task: 'challenge', foe: hero.id } });
 		const b = Object.values(t.state.battles)[0];
 		expect(b.mods.map((m) => [m.side, m.key, m.value])).toEqual([['d', 'weakness', -1]]);
+		// The screens of both players open the duel by this number.
+		expect(t.events.find((e) => e.type === 'challenge')!.data.battle).toBe(b.id);
 		t.must('a', { do: 'agree', battle: b.id });
 		t.dice = [6, 6, 6, 1, 1, 1];
 		t.must('b', { do: 'agree', battle: b.id });
