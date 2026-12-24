@@ -3,5 +3,7 @@ class Ui {
 	/** Term to show in the glossary; empty string opens the list. */
 	glossary = $state<string | null>(null);
 	display = $state(false);
+	/** While one page gives way to another. The new page then needs no entrance of its own. */
+	turning = false;
 }
 export const ui = new Ui();

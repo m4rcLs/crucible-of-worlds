@@ -104,7 +104,7 @@
 	{#if now === 'people'}
 		<ul class="space-y-2">
 			{#each Object.values(s.seats) as p (p.id)}
-				<li class="border-line flex flex-wrap items-center gap-2 rounded-lg border p-2.5" class:opacity-60={p.removed}>
+				<li class="well flex flex-wrap items-center gap-2 p-2.5" class:opacity-60={p.removed}>
 					<Badge seat={p} />
 					<span class="min-w-32 flex-1">
 						<strong>{p.name}</strong>

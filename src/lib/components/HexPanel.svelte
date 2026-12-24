@@ -135,7 +135,7 @@
 		</dl>
 
 		{#each cities as c (c.id)}
-			<section class="border-line rounded-xl border p-3">
+			<section class="well p-3">
 				{@render head(
 					'city',
 					c.by,
@@ -162,7 +162,7 @@
 			</section>
 		{/each}
 		{#each armies as x (x.id)}
-			<section class="border-line rounded-xl border p-3">
+			<section class="well p-3">
 				{@render head(
 					'army',
 					x.by,
@@ -198,7 +198,7 @@
 			</section>
 		{/each}
 		{#each avatars as v (v.id)}
-			<section class="border-line rounded-xl border p-3">
+			<section class="well p-3">
 				{@render head(
 					'avatar',
 					v.by,
@@ -237,7 +237,7 @@
 			</section>
 		{/each}
 		{#each orders as o (o.id)}
-			<section class="border-line rounded-xl border p-3">
+			<section class="well p-3">
 				{@render head(
 					'order',
 					o.by,
@@ -254,7 +254,7 @@
 					</button>{/if}
 			</section>
 		{/each}
-		{#each artifacts as x (x.id)}<section class="border-line rounded-xl border p-3">
+		{#each artifacts as x (x.id)}<section class="well p-3">
 				{@render head('artifact', x.by, x.name, lore('artifact', x.id), t(`artifact_${x.kind}`))}
 			</section>{/each}
 

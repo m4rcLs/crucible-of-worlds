@@ -4,6 +4,7 @@ import { Aura, Life, type View, Weather } from './effects.ts';
 import { Ground } from './ground.ts';
 import { type Ctx, type Look, R, sheet, THEMES } from './ink.ts';
 import { Layout } from './layout.ts';
+import leather from '../../textures/leather.webp';
 import { drawToken, slot, type Token, tokensOf } from './tokens.ts';
 
 export interface Layers {
@@ -84,6 +85,18 @@ export class MapView {
 	private seen = true;
 	private edge: { fill: Path2D; line: Path2D } | null = null;
 	private backdrop = '';
+	private night = false;
+	private table: HTMLImageElement | null = null;
+	private grain: CanvasPattern | null = null;
+	private shade: HTMLCanvasElement | null = null;
+	/** The scene before the last change. It fades out above the new one. */
+	private ghost: { c: HTMLCanvasElement; x: number; y: number; w: number; h: number; path: Path2D; t: number } | null =
+		null;
+	/** Hexes that light up for a moment. */
+	private glow: { path: Path2D; t: number; pick: boolean }[] = [];
+	/** Symbols on their way: from another place, or new. */
+	private moves = new Map<string, { x: number; y: number; born: boolean; t: number }>();
+	private calm = matchMedia('(prefers-reduced-motion: reduce)');
 	private pointers = new Map<number, { x: number; y: number }>();
 	private moved = 0;
 	private pinch = 0;
@@ -121,6 +134,12 @@ export class MapView {
 			() => size.disconnect(),
 			() => see.disconnect()
 		);
+		this.table = new Image();
+		this.table.onload = () => {
+			this.grain = this.g.createPattern(this.table!, 'repeat');
+			this.dirty = true;
+		};
+		this.table.src = leather;
 		this.resize();
 		const loop = (now: number) => {
 			this.frame = requestAnimationFrame(loop);
@@ -155,6 +174,8 @@ export class MapView {
 		}
 		if (p.backdrop && p.backdrop !== this.backdrop) {
 			this.backdrop = p.backdrop;
+			const [r, g, b] = p.backdrop.match(/[\d.]+/g)?.map(Number) ?? [255, 255, 255];
+			this.night = r + g + b < 300;
 			this.dirty = true;
 		}
 		if (p.motion) {
@@ -163,16 +184,58 @@ export class MapView {
 			this.dirty = true;
 		}
 		if (p.marks) {
+			if (this.lively && this.L && p.marks.selected >= 0 && p.marks.selected !== this.marks.selected)
+				this.glow.push({ path: this.L.plain([p.marks.selected], R - 2), t: performance.now(), pick: true });
 			this.marks = p.marks;
 			this.overlay = true;
 		}
 		if (p.game !== undefined) {
+			const same = !!this.game && !!p.game && this.L && p.game.map?.w === this.L.w && p.game.map?.h === this.L.h;
+			const before = this.tokens;
 			this.game = p.game;
 			this.tokens = p.game ? tokensOf(p.game) : [];
+			if (same) this.travel(before);
 			this.overlay = true;
 		}
 		const map = p.map ?? (p.game ? p.game.map : undefined);
 		if (map && map !== this.map) this.setMap(map);
+	}
+	/** Whether changes are shown as movement. */
+	private get lively() {
+		return this.motion !== 'still' && !this.calm.matches;
+	}
+	private travel(before: Token[]) {
+		if (!this.lively) return;
+		const old = new Map(before.map((k) => [k.t + k.id, k]));
+		const fresh: [string, { x: number; y: number; born: boolean; t: number }][] = [];
+		const t = performance.now();
+		for (const k of this.tokens) {
+			const was = old.get(k.t + k.id);
+			if (was?.hex === k.hex) continue;
+			const h = was?.hex ?? k.hex;
+			fresh.push([k.t + k.id, { x: this.L.x[h], y: this.L.y[h], born: !was, t }]);
+		}
+		// Many at once mean another moment of history, not a move.
+		if (fresh.length <= 12) for (const [k, v] of fresh) this.moves.set(k, v);
+	}
+	/** Keeps the old picture where land, climate or alignment change, so that it can fade out. */
+	private keep(old: WorldMap, map: WorldMap) {
+		if (!this.lively || !this.low.width) return;
+		const hit: number[] = [];
+		for (let i = 0; i < this.L.n; i++)
+			if (old.terrain[i] !== map.terrain[i] || old.climate[i] !== map.climate[i] || old.align[i] !== map.align[i])
+				hit.push(i);
+		if (!hit.length) return;
+		const c = document.createElement('canvas');
+		c.width = this.low.width;
+		c.height = this.low.height;
+		c.getContext('2d')!.drawImage(this.low, 0, 0);
+		const t = performance.now();
+		const many = hit.length > this.L.n / 3;
+		// Trees, waves and clouds reach a little into the neighbouring hexes.
+		const path = many ? this.edge!.fill : this.L.path(new Set(hit.flatMap((h) => [h, ...this.L.near[h]])));
+		this.ghost = { c, x: this.cam.x, y: this.cam.y, w: this.w / this.cam.scale, h: this.h / this.cam.scale, path, t };
+		if (hit.length <= 40) this.glow.push({ path: this.L.border(hit, (i) => hit.includes(i), true), t, pick: false });
 	}
 	private setMap(map: WorldMap) {
 		const old = this.map;
@@ -189,9 +252,21 @@ export class MapView {
 			this.weather.setMap(map.climate);
 			this.aura.setMap(map);
 			this.paths.clear();
+			this.moves.clear();
+			this.glow = [];
+			this.ghost = null;
+			this.cast();
 			this.limits();
 			this.fit(false);
+			// The map comes to rest under the eye of the player.
+			if (this.lively && !this.opt.cover) {
+				const scale = this.cam.scale;
+				const [x, y] = this.world(this.w / 2, this.h / 2);
+				this.place(x, y, scale * 1.14);
+				this.glide = { x, y, scale };
+			}
 		} else {
+			this.keep(old, map);
 			this.ground.setMap(map);
 			this.life.setMap(map);
 			if (old.climate !== map.climate) this.weather.setMap(map.climate);
@@ -199,6 +274,27 @@ export class MapView {
 		}
 		if (!old || old.owner !== map.owner || old.w !== map.w) this.territories();
 		this.dirty = this.overlay = true;
+	}
+	/** The shadow of the map sheet on the table, painted once at low resolution. */
+	private cast() {
+		const m = 220;
+		const k = Math.min(1, 900 / (Math.max(this.L.width, this.L.height) + m * 2));
+		const [c, g] = sheet((this.L.width + m * 2) * k, (this.L.height + m * 2) * k, 1);
+		const far = 9000;
+		g.setTransform(k, 0, 0, k, (m - far) * k, m * k);
+		for (const [blur, down, alpha] of [
+			[120, 46, 0.5],
+			[46, 18, 0.45],
+			[12, 5, 0.5]
+		]) {
+			// Only the shadow lands on the canvas, the shape itself stays outside.
+			g.shadowColor = `rgba(18,10,2,${alpha})`;
+			g.shadowBlur = blur * k;
+			g.shadowOffsetX = far * k;
+			g.shadowOffsetY = down * k;
+			g.fill(this.edge!.fill);
+		}
+		this.shade = c;
 	}
 	private territories() {
 		this.paths.clear();
@@ -257,7 +353,7 @@ export class MapView {
 		this.go(
 			this.L.width / 2,
 			this.L.height / 2,
-			cover ? Math.max(a, b) * 1.06 : Math.max(Math.min(a, b) * 0.97, least),
+			cover ? Math.max(a, b) * 1.12 : Math.max(Math.min(a, b) * 0.97, least),
 			smooth
 		);
 	}
@@ -388,6 +484,7 @@ export class MapView {
 		const moving = this.motion !== 'still';
 		if (moving) this.clock += Math.min(d, 0.1);
 		this.last = now;
+		if (this.moves.size || this.glow.length) this.overlay = true;
 		if (moving || this.dirty) {
 			const t0 = performance.now();
 			this.dirty = this.scene(this.g, this.view(), this.clock, 26);
@@ -430,17 +527,48 @@ export class MapView {
 		if (this.layers.align) this.aura.draw(g, v, t, density);
 		this.life.drawIsles(g, v, t);
 		if (this.layers.climate) this.weather.draw(g, v, t, density, this.dpr);
-		this.beyond(g, v, this.backdrop || THEMES[this.look].paper);
+		if (this.ghost) {
+			const { c, x, y, w, h, path, t } = this.ghost;
+			const u = (performance.now() - t) / 900;
+			if (u >= 1) this.ghost = null;
+			else {
+				g.save();
+				g.clip(path);
+				g.globalAlpha = (1 - u) ** 1.6;
+				g.drawImage(c, x, y, w, h);
+				g.restore();
+			}
+		}
+		this.beyond(g, v, this.backdrop || THEMES[this.look].paper, true);
 		return missing;
 	}
 	/** Everything beyond the edge of the world. */
-	private beyond(g: Ctx, v: View, color: string) {
+	private beyond(g: Ctx, v: View, color: string, table = false) {
 		if (!this.edge) return;
 		const p = new Path2D();
 		p.rect(v.x - 50, v.y - 50, v.w + 100, v.h + 100);
 		p.addPath(this.edge.fill);
 		g.fillStyle = color;
 		g.fill(p, 'evenodd');
+		if (table) {
+			if (this.grain) {
+				// The leather moves with the map, but does not grow when zooming.
+				const k = 1 / this.cam.scale;
+				this.grain.setTransform(new DOMMatrix([k, 0, 0, k, 0, 0]));
+				g.fillStyle = this.grain;
+				g.globalAlpha = 0.6;
+				g.fill(p, 'evenodd');
+				g.globalAlpha = 1;
+			}
+			if (this.shade) {
+				const m = 220;
+				g.save();
+				g.clip(p, 'evenodd');
+				g.globalAlpha = this.night ? 1 : 0.62;
+				g.drawImage(this.shade, -m, -m, this.L.width + m * 2, this.L.height + m * 2);
+				g.restore();
+			}
+		}
 		g.strokeStyle = THEMES[this.look].soft;
 		g.lineWidth = 1.5;
 		g.stroke(this.edge.line);
@@ -490,7 +618,8 @@ export class MapView {
 			g.lineWidth = Math.max(2.4, line(2));
 			g.stroke(p);
 		}
-		if (s && layers.tokens) this.things(g, s, v, zoom);
+		if (live) this.lights(g, line);
+		if (s && layers.tokens) this.things(g, s, v, zoom, live);
 		if (layers.labels) this.labels(g, v, zoom);
 		if (!live) return;
 		const ring = (h: number, c: string, w: number, dash: number[]) => {
@@ -509,15 +638,31 @@ export class MapView {
 		ring(marks.selected, '#1d1a17', 2.6, []);
 		if (marks.cursor !== marks.selected) ring(marks.cursor, '#0b57c2', 3, [7, 5]);
 	}
+	private lights(g: Ctx, line: (n: number) => number) {
+		const now = performance.now();
+		this.glow = this.glow.filter((x) => now - x.t < (x.pick ? 480 : 1500));
+		for (const { path, t, pick } of this.glow) {
+			const u = (now - t) / (pick ? 480 : 1500);
+			g.globalAlpha = (1 - u) ** 1.5;
+			g.strokeStyle = 'rgba(255,214,110,.5)';
+			g.lineWidth = line(pick ? 6 + u * 26 : 7 + u * 16);
+			g.stroke(path);
+			g.strokeStyle = '#fff3c9';
+			g.lineWidth = line(pick ? 3 : 3.5);
+			g.stroke(path);
+		}
+		g.globalAlpha = 1;
+	}
 	private size(zoom: number) {
 		// Symbols shrink more slowly than the map, so that they stay readable.
 		return Math.min(1.15, Math.max(zoom, 0.52 + zoom * 0.35)) / zoom;
 	}
-	private things(g: Ctx, s: Game, v: View, zoom: number) {
+	private things(g: Ctx, s: Game, v: View, zoom: number, live: boolean) {
 		const { L } = this;
 		const k = this.size(zoom);
 		const seen = (h: number) =>
 			L.x[h] > v.x - 60 && L.x[h] < v.x + v.w + 60 && L.y[h] > v.y - 60 && L.y[h] < v.y + v.h + 60;
+		const now = performance.now();
 		const n = new Map<string, number>();
 		for (const p of Object.values(s.pending)) {
 			const army = p.action.army ? s.armies[p.action.army] : undefined;
@@ -557,7 +702,24 @@ export class MapView {
 			const i = n.get(key) ?? 0;
 			n.set(key, i + 1);
 			const [dx, dy] = slot(t, Math.min(i, 3));
-			drawToken(g, t, L.x[t.hex] + dx, L.y[t.hex] + dy, k * (t.t === 'city' ? 1.05 : 0.86));
+			let [x, y, size] = [L.x[t.hex], L.y[t.hex], 1];
+			const m = live ? this.moves.get(t.t + t.id) : undefined;
+			if (m) {
+				const u = (now - m.t) / (m.born ? 520 : 900);
+				if (u >= 1) this.moves.delete(t.t + t.id);
+				else if (m.born) {
+					// Dropped onto the map: large and high at first, then a small bounce.
+					const b = 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;
+					size = Math.max(0.01, b);
+					y -= (1 - u) ** 2 * 34;
+				} else {
+					const p = u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2;
+					x = m.x + (x - m.x) * p;
+					y = m.y + (y - m.y) * p - Math.sin(Math.PI * p) * 16;
+					size = 1 + Math.sin(Math.PI * p) * 0.16;
+				}
+			}
+			drawToken(g, t, x + dx, y + dy, k * size * (t.t === 'city' ? 1.05 : 0.86));
 		}
 		for (const b of Object.values(s.battles))
 			if (seen(b.hex)) this.badge(g, L.x[b.hex], L.y[b.hex] - 30, '⚔', '#a51d12', k * 1.25);

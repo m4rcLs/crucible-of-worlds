@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { rise } from '#lib/client/motion.ts';
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
 	import { t } from '#lib/i18n.ts';
 	import Badge from './Badge.svelte';
@@ -17,8 +18,9 @@
 </script>
 
 <section
-	class="card absolute top-3 left-1/2 z-20 max-h-[80%] w-[min(27rem,calc(100%-1.5rem))] -translate-x-1/2 overflow-y-auto p-4"
+	class="card high absolute top-3 left-1/2 z-20 max-h-[80%] w-[min(27rem,calc(100%-1.5rem))] -translate-x-1/2 overflow-y-auto p-4"
 	aria-label={t('dice')}
+	transition:rise={{ y: -18, duration: 340 }}
 	onpointerenter={() => (paused = true)}
 	onpointerleave={() => (paused = false)}
 >
@@ -41,7 +43,7 @@
 		<tbody>
 			{#each s.order as id, i (id)}
 				{@const r = s.rolls[id]}
-				<tr class="border-line border-t">
+				<tr class="rise border-line border-t" style:--i={i + 1}>
 					<td class="py-1.5 pr-2">
 						<span class="flex items-center gap-2">
 							<span class="w-4 tabular-nums">{i + 1}.</span><Badge seat={s.seats[id]} size={20} /><span
@@ -53,8 +55,9 @@
 					</td>
 					<td class="py-1.5">
 						{#if r}<span class="flex items-center gap-1.5">
-								<Dice values={r.dice} />{#if r.bonus}+{r.bonus}{/if}
-								<strong>= {r.dice[0] + r.dice[1] + r.bonus}</strong>
+								<Dice values={r.dice} delay={i * 140} /><span class="after-dice" style:--i={i}>
+									{#if r.bonus}+{r.bonus}{/if} <strong>= {r.dice[0] + r.dice[1] + r.bonus}</strong>
+								</span>
 							</span>{/if}
 					</td>
 					<td class="py-1.5">

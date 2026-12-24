@@ -4,6 +4,7 @@
 	import { hexLine, signed } from '#lib/content/hex.ts';
 	import { carried, eraseCost, sum } from '#lib/engine/index.ts';
 	import { t } from '#lib/i18n.ts';
+	import Dice from './Dice.svelte';
 	import Badge from './Badge.svelte';
 	import Icon from './Icon.svelte';
 	import Modal from './Modal.svelte';
@@ -82,14 +83,14 @@
 {#snippet half(which: 'a' | 'd')}
 	{@const seat = s.seats[which === 'a' ? b.att : b.def]}
 	{@const list = which === 'a' ? b.a : b.d}
-	<section class="border-line flex-1 rounded-xl border p-3">
+	<section class="well flex-1 p-3">
 		<header class="flex items-center gap-2">
 			<Badge {seat} />
 			<div class="min-w-0 flex-1">
 				<p class="hint">{t(which === 'a' ? 'attacker' : 'defender')} · {seat?.name}</p>
 				<h3 class="truncate">{title(which)}</h3>
 			</div>
-			{#if b.phase === 'bonuses'}<strong class="text-2xl tabular-nums">
+			{#if b.phase === 'bonuses'}<strong class="text-2xl">
 					{signed(sum(s, b, which) + (duel && list[0] ? s.avatars[list[0]].level : 0))}
 				</strong>{/if}
 		</header>
@@ -159,15 +160,20 @@
 	<p class="hint mb-3">{hexLine(s, b.hex)}</p>
 	{#if last}
 		{@const x = last.data}
-		<p class="bg-raised mb-3 rounded-lg p-2.5">
-			{t(duel ? 'ev_duel_short' : 'ev_clash_short', {
-				a: x.a,
-				d: x.d,
-				left: rolled(x.da, x.ma + (x.la ?? 0)),
-				right: rolled(x.dd, x.md + (x.ld ?? 0)),
-				won: x.won
-			})}
-		</p>
+		{#key last.seq}<div class="well appear mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
+				<span class="flex items-center gap-2">
+					<Dice values={x.da} size={30} /><span class="hint">:</span><Dice values={x.dd} size={30} delay={260} />
+				</span>
+				<p class="after-dice min-w-48 flex-1" style:--i={2}>
+					{t(duel ? 'ev_duel_short' : 'ev_clash_short', {
+						a: x.a,
+						d: x.d,
+						left: rolled(x.da, x.ma + (x.la ?? 0)),
+						right: rolled(x.dd, x.md + (x.ld ?? 0)),
+						won: x.won
+					})}
+				</p>
+			</div>{/key}
 	{/if}
 	<div class="flex flex-col gap-3 sm:flex-row">{@render half('a')}{@render half('d')}</div>
 	{#if b.phase === 'bonuses'}

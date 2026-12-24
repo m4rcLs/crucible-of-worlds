@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
+	import { pop, settle } from '#lib/client/motion.ts';
 	import { ui } from '#lib/client/ui.svelte.ts';
 	import { generate } from '#lib/engine/index.ts';
 	import { t } from '#lib/i18n.ts';
@@ -38,14 +39,14 @@
 </script>
 
 <div class="flex h-dvh flex-col">
-	<header class="bg-panel border-line flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-3 py-2">
+	<header class="cloth top border-line flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-3 py-2">
 		<h1 class="min-w-0 truncate text-xl">{s.name}</h1>
 		<ol class="flex flex-1 flex-wrap items-center gap-1 text-sm">
 			{#each steps as p, i (p)}
 				<li class="flex items-center gap-1" aria-current={i === at ? 'step' : undefined}>
 					{#if i}<Icon name="right" size={14} />{/if}
 					<span
-						class="rounded-full px-2 py-0.5 {i === at
+						class="rounded-full px-2 py-0.5 transition-colors duration-500 {i === at
 							? 'bg-accent text-(--on-accent) font-semibold'
 							: i < at
 								? ''
@@ -72,18 +73,20 @@
 		</button>
 	</header>
 	<div class="flex min-h-0 flex-1 flex-col md:flex-row">
-		<main class="min-h-0 w-full flex-1 overflow-y-auto p-4 md:max-w-[42rem] md:flex-[3]">
-			<h2 class="text-2xl">{t(`phase_${s.phase}`)}</h2>
-			<p class="mt-1 mb-4"><Rich text={t(`phase_${s.phase}_text`)} /></p>
-			{#if s.phase !== 'waiting' && s.phase !== 'palette'}
-				<p class="hint mb-4">{s.gm ? t('decides_gm', { name: s.seats[s.gm].name }) : t('decides_vote')}</p>
-			{/if}
-			<div class="mb-5"><Votes /></div>
-			{#if s.phase === 'waiting'}<SetupWaiting />
-			{:else if s.phase === 'palette'}<SetupPalette />
-			{:else if s.phase === 'races'}<SetupRaces />
-			{:else if s.phase === 'lands'}<SetupLands />
-			{:else}<SetupMap />{/if}
+		<main class="paper sheet min-h-0 w-full flex-1 overflow-y-auto p-4 md:max-w-[42rem] md:flex-[3]">
+			{#key s.phase}<div class="from-right">
+					<h2 class="text-2xl">{t(`phase_${s.phase}`)}</h2>
+					<p class="mt-1 mb-4"><Rich text={t(`phase_${s.phase}_text`)} /></p>
+					{#if s.phase !== 'waiting' && s.phase !== 'palette'}
+						<p class="hint mb-4">{s.gm ? t('decides_gm', { name: s.seats[s.gm].name }) : t('decides_vote')}</p>
+					{/if}
+					<div class="mb-5"><Votes /></div>
+					{#if s.phase === 'waiting'}<SetupWaiting />
+					{:else if s.phase === 'palette'}<SetupPalette />
+					{:else if s.phase === 'races'}<SetupRaces />
+					{:else if s.phase === 'lands'}<SetupLands />
+					{:else}<SetupMap />{/if}
+				</div>{/key}
 		</main>
 		<div
 			class="border-line order-first h-[30dvh] min-w-0 border-b md:order-none md:h-auto md:flex-[4] md:border-b-0 md:border-l"
@@ -91,12 +94,12 @@
 			<MapBox game={{ ...s, map: preview }} map={preview} />
 		</div>
 	</div>
-	<footer class="bg-panel border-line flex flex-wrap items-center gap-3 border-t px-3 py-2">
+	<footer class="cloth bottom border-line flex flex-wrap items-center gap-3 border-t px-3 py-2">
 		<ul class="flex flex-1 flex-wrap gap-2">
 			{#each lobby.people as p (p.id)}
-				<li class="chip" class:opacity-60={!lobby.present.includes(p.id)}>
+				<li class="chip" class:opacity-60={!lobby.present.includes(p.id)} in:pop animate:settle>
 					<Badge seat={p} size={20} />{p.name}
-					{#if p.ready}<span class="text-good"><Icon name="check" size={16} label={t('ready')} /></span>{/if}
+					{#if p.ready}<span class="text-good" in:pop><Icon name="check" size={16} label={t('ready')} /></span>{/if}
 				</li>
 			{/each}
 		</ul>

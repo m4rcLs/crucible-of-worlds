@@ -55,7 +55,7 @@ export const privacy: Both = {
 			text: [
 				[
 					'One cookie per world with the key to your seat, or for a read-only visit.',
-					'One cookie each for the language and for the light or dark display.',
+					'One cookie each for the language, for the light or dark display and for how much moves.',
 					'Your display settings and the list of your recent worlds, only in your browser.'
 				],
 				'All of this is necessary for the game or remembers a choice you made. That is why there is no cookie banner.'
@@ -121,7 +121,7 @@ export const privacy: Both = {
 			text: [
 				[
 					'Ein Cookie je Welt mit dem Schlüssel zu deinem Platz oder für einen Besuch nur zum Ansehen.',
-					'Je ein Cookie für die Sprache und für die helle oder dunkle Anzeige.',
+					'Je ein Cookie für die Sprache, für die helle oder dunkle Anzeige und dafür, wie viel sich bewegt.',
 					'Deine Anzeige-Einstellungen und die Liste deiner letzten Welten, nur in deinem Browser.'
 				],
 				'All das ist für das Spiel nötig oder merkt sich eine Auswahl von dir. Deshalb gibt es kein Cookie-Banner.'

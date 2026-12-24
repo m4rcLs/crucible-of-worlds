@@ -16,7 +16,7 @@
 </script>
 
 <Modal title={t(`age_${age}`)} {onclose}>
-	<p class="mb-4 text-lg"><Rich text={t(`age_${age}_text`)} skip="age" /></p>
+	<p class="rise mb-4 text-lg"><Rich text={t(`age_${age}_text`)} skip="age" /></p>
 	{#if list.length}
 		<div class="grid gap-4 sm:grid-cols-2">
 			{#each [['cheaper', list.filter((x) => x.now < x.old)], ['dearer', list.filter((x) => x.now > x.old)]] as const as [k, rows] (k)}
@@ -26,7 +26,7 @@
 							<Icon name={k === 'cheaper' ? 'down' : 'up'} />{t(k)}
 						</h3>
 						<ul>
-							{#each rows as x (x.k)}<li class="flex justify-between gap-3">
+							{#each rows as x, i (x.k)}<li class="rise flex justify-between gap-3" style:--i={i * 0.6 + 2}>
 									<span>{t(`power_${x.k}`)}</span><span class="tabular-nums">
 										<span class="text-muted">{x.old} →</span> <strong>{x.now}</strong>
 									</span>

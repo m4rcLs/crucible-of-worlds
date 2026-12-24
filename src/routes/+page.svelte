@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { api } from '#lib/client/lobby.svelte.ts';
+	import { pop, settle } from '#lib/client/motion.ts';
 	import { prefs } from '#lib/client/prefs.svelte.ts';
 	import { toast } from '#lib/client/toast.svelte.ts';
 	import { ui } from '#lib/client/ui.svelte.ts';
@@ -58,7 +59,8 @@
 </svelte:head>
 
 <header class="relative overflow-hidden">
-	<div class="absolute inset-0" aria-hidden="true"><MapPicture /></div>
+	<div class="scene absolute inset-0" aria-hidden="true"><MapPicture /></div>
+	<div class="dusk absolute inset-0" aria-hidden="true"></div>
 	<div class="relative mx-auto flex max-w-5xl flex-col items-start px-4 pt-4 pb-40 sm:pb-52">
 		<button type="button" class="btn small self-end" onclick={() => (ui.display = true)}>
 			<Icon name="settings" size={16} />{t('display')}
@@ -66,7 +68,7 @@
 	</div>
 </header>
 <main class="mx-auto -mt-32 max-w-5xl px-4 sm:-mt-40">
-	<div class="card relative p-5 sm:p-8">
+	<div class="card high rise relative p-5 sm:p-8">
 		<h1 class="text-4xl sm:text-5xl">{t('app_name')}</h1>
 		<p class="mt-2 max-w-2xl text-lg">{t('home_lead')}</p>
 		<div class="mt-6 grid gap-8 md:grid-cols-[3fr_2fr]">
@@ -132,11 +134,11 @@
 		</div>
 	</div>
 	{#if prefs.worlds.length}
-		<section class="mt-10">
+		<section class="rise mt-10" style:--i={2}>
 			<h2 class="mb-3">{t('my_worlds')}</h2>
 			<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				{#each prefs.worlds as w (w.id)}
-					<li class="card flex items-center gap-2 p-3">
+					<li class="card lift flex items-center gap-2 p-3" out:pop animate:settle>
 						<a href="/l/{w.id}" class="min-w-0 flex-1 no-underline">
 							<strong class="block truncate font-serif text-lg">{w.name}</strong>
 							<span class="hint">{t('last_visit', { date: new Date(w.at).toLocaleDateString(locale()) })}</span>
@@ -158,7 +160,7 @@
 	{/if}
 	<section class="mt-10 grid gap-6 md:grid-cols-3">
 		{#each [1, 2, 3] as n (n)}
-			<div>
+			<div class="rise" style:--i={n + 2}>
 				<h2>{t(`home_point${n}`)}</h2>
 				<p class="mt-1">{t(`home_point${n}_text`)}</p>
 			</div>
@@ -166,3 +168,22 @@
 	</section>
 </main>
 <Footer />
+
+<style>
+	/* The land sinks into the page, and moves more slowly than the page when scrolling. */
+	.dusk {
+		background: linear-gradient(transparent 35%, color-mix(in oklab, transparent, var(--bg) 70%) 78%, var(--bg));
+	}
+	@supports (animation-timeline: scroll()) {
+		.scene {
+			animation: drift linear both;
+			animation-timeline: scroll();
+			animation-range: 0 24rem;
+		}
+	}
+	@keyframes drift {
+		to {
+			transform: translateY(6rem) scale(1.06);
+		}
+	}
+</style>

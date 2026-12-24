@@ -17,12 +17,14 @@
 </script>
 
 <Modal bind:open title={t('intro')} {onclose}>
-	<div class="flex min-h-52 gap-4" aria-live="polite">
-		<span class="text-accent"><Icon name={steps[at][1]} size={44} /></span>
-		<div>
-			<h3 class="text-xl">{t(`intro_${steps[at][0]}`)}</h3>
-			<p class="mt-2 text-lg whitespace-pre-line"><Rich text={t(`intro_${steps[at][0]}_text`)} /></p>
-		</div>
+	<div class="min-h-52" aria-live="polite">
+		{#key at}<div class="from-right flex gap-4">
+				<span class="text-accent"><Icon name={steps[at][1]} size={44} /></span>
+				<div>
+					<h3 class="text-xl">{t(`intro_${steps[at][0]}`)}</h3>
+					<p class="mt-2 text-lg whitespace-pre-line"><Rich text={t(`intro_${steps[at][0]}_text`)} /></p>
+				</div>
+			</div>{/key}
 	</div>
 	{#snippet footer()}
 		<span class="hint mr-auto self-center">{at + 1} / {steps.length}</span>

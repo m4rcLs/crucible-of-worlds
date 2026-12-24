@@ -29,7 +29,7 @@
 	popover="manual"
 	role="tooltip"
 	aria-live="polite"
-	class="tip card"
+	class="tip card high"
 	style:left="{x}px"
 	style:top="{tips.open?.y ?? 0}px"
 	style:transform={tips.open?.below ? 'none' : 'translateY(-100%)'}
@@ -78,5 +78,8 @@
 		font-size: 0.9rem;
 		line-height: 1.4;
 		color: var(--text);
+	}
+	.tip:popover-open {
+		animation: fade 0.16s ease-out;
 	}
 </style>

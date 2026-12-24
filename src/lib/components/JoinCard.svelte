@@ -39,7 +39,7 @@
 </script>
 
 <main class="mx-auto max-w-lg px-4 pt-10">
-	<form class="card p-6" onsubmit={join}>
+	<form class="card high rise p-6" onsubmit={join}>
 		<p class="hint">{t('invite_to')}</p>
 		<h1>{invite.name}</h1>
 		{#if invite.players.length}

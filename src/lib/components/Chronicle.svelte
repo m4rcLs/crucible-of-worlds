@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
+	import { unfold } from '#lib/client/motion.ts';
 	import { sentence } from '#lib/content/chronicle.ts';
 	import { stories } from '#lib/content/lore.ts';
 	import { locale, t } from '#lib/i18n.ts';
@@ -124,6 +126,9 @@
 			...later
 		];
 	};
+	/** Entries that arrived while the reader was looking. */
+	const start = untrack(() => lobby.seq);
+	const isNew = (e: LogEntry) => e.seq > start && lobby.fresh.some((x) => x.seq === e.seq);
 	const toggle = (e: LogEntry) => {
 		open = open === e.seq ? null : e.seq;
 		text = own(e);
@@ -173,13 +178,13 @@
 	<ol>
 		{#each shown as e, i (e.seq)}
 			{#if !i || shown[i - 1].round !== e.round || shown[i - 1].age !== e.age}
-				<li class="bg-panel sticky top-0 z-[1] py-1.5 font-serif font-semibold">
+				<li class="paper sticky top-0 z-[1] py-1.5 font-serif font-semibold">
 					{e.round
 						? `${t(`age_${e.age}`)} · ${t('round_n', { n: e.round })} · ${t('year_n', { n: e.year.toLocaleString(locale()) })}`
 						: t('before')}
 				</li>
 			{/if}
-			<li class="border-line border-t py-1.5" id="e{e.seq}">
+			<li class="border-line border-t py-1.5 {isNew(e) ? 'new' : ''}" id="e{e.seq}" in:unfold={{ on: isNew(e) }}>
 				<div class="flex gap-2">
 					<span class="mt-0.5">
 						{#if e.seat}<Badge seat={s.seats[e.seat]} size={20} />{:else}<span class="text-muted">
@@ -219,7 +224,7 @@
 								</button>{/if}
 						</div>
 						{#if open === e.seq}
-							<div class="border-line mt-2 space-y-3 rounded-lg border p-2.5">
+							<div class="well mt-2 space-y-3 p-2.5" transition:unfold>
 								<label class="block">
 									<span class="label">{t('story')}</span><textarea
 										class="field"
@@ -253,3 +258,26 @@
 			{t('show_more')}
 		</button>{/if}
 </div>
+
+<style>
+	/* A new entry glows for a moment, like fresh ink. */
+	.new {
+		position: relative;
+	}
+	.new::before {
+		content: '';
+		position: absolute;
+		z-index: 0;
+		inset: 0 -0.75rem;
+		background: linear-gradient(90deg, color-mix(in oklab, transparent, var(--accent) 34%), transparent 85%);
+		pointer-events: none;
+		opacity: 0;
+		animation: ink 2.4s ease-out;
+	}
+	@keyframes ink {
+		0%,
+		25% {
+			opacity: 1;
+		}
+	}
+</style>

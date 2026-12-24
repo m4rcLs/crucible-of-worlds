@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
+	import { rise } from '#lib/client/motion.ts';
 	import { prefs } from '#lib/client/prefs.svelte.ts';
 	import { hexLine } from '#lib/content/hex.ts';
 	import type { Game, WorldMap } from '#lib/engine/index.ts';
@@ -110,7 +111,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div
-	class="relative h-full w-full overflow-hidden bg-bg outline-offset-[-3px]"
+	class="relative h-full w-full overflow-hidden bg-table outline-offset-[-3px]"
 	bind:this={box}
 	bind:clientWidth={width}
 	role="application"
@@ -122,6 +123,7 @@
 	onblur={() => (focused = false)}
 >
 	<canvas bind:this={low} class="absolute inset-0 h-full w-full"></canvas>
+	<div class="lamp" aria-hidden="true"></div>
 	<canvas bind:this={top} class="absolute inset-0 h-full w-full touch-none" class:cursor-crosshair={!!onpick}></canvas>
 	<span id="map-help" class="sr-only">{t('map_help')}</span>
 	<span class="sr-only" aria-live="polite">{focused ? hexLine(game, cursor, shown) : ''}</span>
@@ -136,7 +138,7 @@
 	{/if}
 	<div class="absolute right-3 bottom-3 z-10 grid gap-1.5">
 		{#if choose}
-			<div class="card absolute right-12 bottom-0 w-60 p-3">
+			<div class="card high absolute right-12 bottom-0 w-60 p-3" transition:rise>
 				<h3 class="mb-1.5">{t('layers')}</h3>
 				{#each names as n (n)}
 					<label class="flex min-h-8 items-center gap-2">
@@ -199,3 +201,13 @@
 	</div>
 	{@render children?.()}
 </div>
+
+<style>
+	/* The lamp above the table. Names and symbols lie above it and stay clear. */
+	.lamp {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background: radial-gradient(ellipse 85% 80% at 50% 42%, transparent 45%, var(--gloom) 135%);
+	}
+</style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rise, still } from '#lib/client/motion.ts';
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
 	import { locale, t } from '#lib/i18n.ts';
 	import Badge from './Badge.svelte';
@@ -11,9 +12,11 @@
 	const list = $derived(lobby.chat.filter((x) => x.event === event));
 	let text = $state('');
 	let box = $state<HTMLElement>();
+	let first = true;
 	$effect(() => {
 		void list.length;
-		if (box && !compact) box.scrollTop = box.scrollHeight;
+		if (box && !compact) box.scrollTo({ top: box.scrollHeight, behavior: first || still() ? 'instant' : 'smooth' });
+		first = false;
 	});
 	async function send(e: Event) {
 		e.preventDefault();
@@ -29,7 +32,7 @@
 		aria-label={t(event === null ? 'chat' : 'comments')}
 	>
 		{#each list as x (x.id)}
-			<div class="group flex gap-2">
+			<div class="group flex gap-2" in:rise>
 				<Badge seat={s.seats[x.seat]} size={24} />
 				<div class="min-w-0 flex-1">
 					<p class="hint">

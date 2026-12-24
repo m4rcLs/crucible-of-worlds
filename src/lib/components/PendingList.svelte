@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { settle, unfold } from '#lib/client/motion.ts';
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
 	import { t } from '#lib/i18n.ts';
 	import type { Pending } from '#lib/engine/index.ts';
@@ -27,7 +28,7 @@
 		<h3 class="mb-1.5 flex items-center gap-2"><Icon name="clock" />{t('pending')}</h3>
 		<ul class="space-y-1.5">
 			{#each list as p (p.id)}
-				<li class="border-line flex flex-wrap items-center gap-2 rounded-lg border p-2">
+				<li class="well flex flex-wrap items-center gap-2 p-2" transition:unfold animate:settle>
 					<Badge seat={s.seats[p.seat]} size={20} />
 					<button
 						type="button"

@@ -6,6 +6,7 @@
 	import { isTerm } from '#lib/content/glossary.ts';
 	import { activeSeat, explain, ideas, type Option } from '#lib/engine/index.ts';
 	import { t } from '#lib/i18n.ts';
+	import Count from './Count.svelte';
 	import ActionForm from './ActionForm.svelte';
 	import Icon from './Icon.svelte';
 	import PendingList from './PendingList.svelte';
@@ -20,6 +21,11 @@
 	const groups = ['shape', 'peoples', 'command', 'advance', 'fate'] as const;
 	const now = $derived(activeSeat(s));
 	const roll = $derived(lobby.me ? s.rolls[lobby.me] : undefined);
+	/** Coming back from a form, the list slides in from the other side. */
+	let used = $state(false);
+	$effect(() => {
+		if (tool.key) used = true;
+	});
 	const lock = (o: Option) => (o.lock ? t(`lock_${o.lock.code.slice(4)}`, o.lock.params) : '');
 	const about = (o: Option) => ({
 		title: t(`power_${o.key}`),
@@ -29,11 +35,13 @@
 </script>
 
 {#if tool.key && lobby.mine}
-	{#key tool.key}<ActionForm />{/key}
+	{#key tool.key}<div class="from-right h-full"><ActionForm /></div>{/key}
 {:else}
-	<div class="h-full overflow-y-auto p-3">
+	<div class="h-full overflow-y-auto p-3 {used ? 'from-left' : ''}">
 		<div class="mb-3 flex items-baseline gap-2">
-			<span class="font-serif text-4xl font-semibold tabular-nums">{lobby.seat?.power ?? 0}</span>
+			<span class="font-serif text-4xl font-semibold" style:--gap="3.9rem">
+				<Count value={lobby.seat?.power ?? 0} delta />
+			</span>
 			<Term id="power" />
 			{#if roll}<span class="hint ml-auto" title={t('dice')}>
 					{roll.dice.join(' + ')}{roll.bonus ? ` + ${roll.bonus}` : ''}
@@ -42,7 +50,7 @@
 		{#if !lobby.mine && now}<p class="hint mb-3">{t('not_your_turn', { name: s.seats[now].name })}</p>{/if}
 		{#if !lobby.seat?.inGame}<p class="hint mb-3">{t('waiting_round')}</p>{/if}
 		{#if tips.length}
-			<section class="border-accent/40 bg-accent/8 mb-4 rounded-xl border p-3">
+			<section class="well !border-accent/40 !bg-accent/8 mb-4 p-3">
 				<h3 class="mb-1.5">{t('ideas')}</h3>
 				<div class="space-y-1.5">
 					{#each tips as k (k)}
@@ -62,9 +70,7 @@
 						<li class="flex items-center">
 							<button
 								type="button"
-								class="hover:bg-raised flex min-h-9 flex-1 items-center gap-2 rounded-lg px-2 text-left {o.can
-									? ''
-									: 'text-muted'}"
+								class="row flex min-h-9 flex-1 items-center gap-2 rounded-lg px-2 text-left {o.can ? '' : 'text-muted'}"
 								aria-disabled={!o.can}
 								onclick={() => o.can && tool.start(o.key)}
 								{@attach tip(() => about(o))}
@@ -95,3 +101,22 @@
 		</button>
 	</div>
 {/if}
+
+<style>
+	.row {
+		border: 1px solid transparent;
+		transition:
+			background-color 0.16s,
+			border-color 0.16s,
+			box-shadow 0.16s,
+			padding 0.22s var(--ease);
+	}
+	.row:not([aria-disabled='true']):is(:hover, :focus-visible) {
+		padding-left: 0.8rem;
+		border-color: var(--line);
+		background: linear-gradient(var(--sheen), transparent) var(--raised);
+		box-shadow:
+			inset 0 1px 0 var(--edge),
+			0 2px 5px var(--well);
+	}
+</style>

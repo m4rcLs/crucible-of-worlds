@@ -39,7 +39,11 @@
 	);
 </script>
 
-<footer class="bg-panel border-line flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-3 py-2">
+<footer
+	class="cloth bottom border-line {lobby.mine
+		? 'mine'
+		: ''} flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-3 py-2"
+>
 	{#if s.phase === 'finished'}
 		<p class="flex-1"><strong>{t('finished')}</strong> {t('finished_text')}</p>
 		<a class="btn main" href="/l/{lobby.id}/world"><Icon name="book" />{t('world_pages')}</a>
@@ -113,9 +117,29 @@
 			>
 				<Icon name="undo" /><span class="max-sm:sr-only">{t('undo')}</span>
 			</button>
-			<button type="button" class="btn main" disabled={lobby.busy} onclick={() => lobby.run({ do: 'endTurn' })}>
+			<button type="button" class="btn main glint" disabled={lobby.busy} onclick={() => lobby.run({ do: 'endTurn' })}>
 				{t('end_turn')}<Icon name="right" />
 			</button>
 		{/if}
 	{/if}
 </footer>
+
+<style>
+	/* A line of light along the bar during the own turn. */
+	footer::before {
+		content: '';
+		position: absolute;
+		inset: -1px 0 auto;
+		height: 2px;
+		background: linear-gradient(90deg, transparent, var(--accent) 20% 80%, transparent);
+		scale: 0 1;
+		opacity: 0;
+		transition:
+			scale 0.7s var(--ease),
+			opacity 0.4s;
+	}
+	footer.mine::before {
+		scale: 1;
+		opacity: 1;
+	}
+</style>

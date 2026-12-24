@@ -6,13 +6,17 @@ import { startJobs } from '#lib/server/jobs.ts';
 if (!building) startJobs();
 
 const themes = ['auto', 'light', 'dark'];
+const motions = ['full', 'reduced', 'still'];
 
 export const handle: Handle = ({ event, resolve }) =>
 	paraglideMiddleware(event.request, async ({ locale }) => {
 		const chosen = event.cookies.get('theme') ?? '';
 		const theme = themes.includes(chosen) ? chosen : 'auto';
+		const pace = event.cookies.get('motion') ?? '';
+		const motion = motions.includes(pace) ? pace : 'full';
 		const response = await resolve(event, {
-			transformPageChunk: ({ html }) => html.replace('%lang%', locale).replace('%theme%', theme)
+			transformPageChunk: ({ html }) =>
+				html.replace('%lang%', locale).replace('%theme%', theme).replace('%motion%', motion)
 		});
 		response.headers.set('X-Content-Type-Options', 'nosniff');
 		response.headers.set('Referrer-Policy', 'same-origin');

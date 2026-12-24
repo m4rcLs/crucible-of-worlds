@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
+	import { glide, pop, rise, settle } from '#lib/client/motion.ts';
 	import { setMapView } from '#lib/client/map.ts';
 	import { prefs } from '#lib/client/prefs.svelte.ts';
 	import { setTool, Tool } from '#lib/client/tool.svelte.ts';
@@ -12,6 +13,7 @@
 	import AgeDialog from './AgeDialog.svelte';
 	import Badge from './Badge.svelte';
 	import BattleDialog from './BattleDialog.svelte';
+	import Count from './Count.svelte';
 	import Chat from './Chat.svelte';
 	import Chronicle from './Chronicle.svelte';
 	import HexPanel from './HexPanel.svelte';
@@ -19,6 +21,7 @@
 	import Intro from './Intro.svelte';
 	import MapBox from './MapBox.svelte';
 	import RoundCard from './RoundCard.svelte';
+	import TurnBanner from './TurnBanner.svelte';
 	import TurnBar from './TurnBar.svelte';
 	import Votes from './Votes.svelte';
 	import WorldMenu from './WorldMenu.svelte';
@@ -38,11 +41,16 @@
 	let age = $state(-1);
 	let battle = $state<string | null>(null);
 	let intro = $state(false);
+	/** The panels take their places, unless the whole page is just being turned. */
+	const enter = !ui.turning;
 	const turn = $derived(activeSeat(s));
 	const votes = $derived(
 		Object.values(s.votes).filter(
 			(v) => lobby.me && v.eligible.includes(lobby.me) && v.ballots[lobby.me] === undefined && v.subject.k !== 'bonus'
 		).length
+	);
+	const seats = $derived(
+		(s.order.length ? s.order : lobby.people.map((p) => p.id)).map((id) => s.seats[id]).filter((p) => p && !p.removed)
 	);
 	const battles = $derived(Object.values(s.battles));
 	const lines = $derived(lobby.chat.filter((x) => x.event === null).length);
@@ -104,38 +112,40 @@
 
 <svelte:window onkeydown={key} />
 
-<div class="flex h-dvh flex-col">
-	<header class="bg-panel border-line flex items-center gap-3 border-b px-3 py-1.5">
+<div class="flex h-dvh flex-col overflow-hidden {enter ? 'enter' : ''}">
+	<header class="cloth top border-line flex items-center gap-3 border-b px-3 py-1.5">
 		<div class="min-w-0">
 			<h1 class="truncate text-lg leading-tight sm:text-xl">{s.name}</h1>
 			<p class="hint truncate leading-tight">
 				{t(`age_${s.age}`)} · {t('round_n', { n: s.round })} · {t('year_n', { n: s.year.toLocaleString(locale()) })}
 			</p>
 		</div>
-		<ul class="flex flex-1 items-center gap-1.5 overflow-x-auto py-1" aria-label={t('players')}>
-			{#each s.order.length ? s.order : lobby.people.map((p) => p.id) as id (id)}
-				{@const p = s.seats[id]}
-				{#if p && !p.removed}
-					<li
-						class="flex shrink-0 items-center gap-1.5 rounded-full border-2 py-0.5 pr-2.5 pl-0.5 {id === turn
-							? 'border-accent bg-raised'
-							: 'border-transparent'}"
-						title="{p.name}: {t('points_n', { n: p.power })}, {t(lobby.present.includes(id) ? 'online' : 'away')}"
-						aria-current={id === turn ? 'true' : undefined}
-					>
-						<span class="relative">
-							<Badge seat={p} size={26} /><span
-								class="border-panel absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 {lobby.present.includes(
-									id
-								)
-									? 'bg-good'
-									: 'bg-muted'}"
-							></span>
-						</span>
-						<span class="max-w-24 truncate text-sm max-xl:hidden">{p.name}</span>
-						<span class="text-sm font-semibold tabular-nums">{p.power}</span>
-					</li>
-				{/if}
+		<ul
+			class="glide flex flex-1 items-center gap-1.5 overflow-x-auto py-1"
+			style:--round="99px"
+			aria-label={t('players')}
+			{@attach glide}
+		>
+			{#each seats as p (p.id)}
+				{@const id = p.id}
+				<li
+					class="flex shrink-0 items-center gap-1.5 rounded-full border border-transparent py-0.5 pr-2.5 pl-0.5"
+					animate:settle
+					title="{p.name}: {t('points_n', { n: p.power })}, {t(lobby.present.includes(id) ? 'online' : 'away')}"
+					aria-current={id === turn ? 'true' : undefined}
+				>
+					<span class="relative">
+						<Badge seat={p} size={26} /><span
+							class="border-panel absolute -right-0.5 transition-colors -bottom-0.5 size-2.5 rounded-full border-2 {lobby.present.includes(
+								id
+							)
+								? 'bg-good'
+								: 'bg-muted'}"
+						></span>
+					</span>
+					<span class="max-w-24 truncate text-sm max-xl:hidden">{p.name}</span>
+					<span class="text-sm font-semibold"><Count value={p.power} /></span>
+				</li>
 			{/each}
 		</ul>
 		{#if !lobby.online}<span class="chip text-bad" role="status">{t('reconnecting')}</span>{/if}
@@ -169,7 +179,7 @@
 	<div class="flex min-h-0 flex-1">
 		{#if s.phase === 'playing'}
 			<aside
-				class="bg-panel border-line min-h-0 border-r lg:w-72 lg:shrink-0 xl:w-80 {part === 'actions'
+				class="paper sheet from-left border-line min-h-0 border-r lg:w-72 lg:shrink-0 xl:w-80 {part === 'actions'
 					? 'max-lg:w-full max-sm:w-full sm:max-lg:!w-80'
 					: 'max-lg:hidden'}"
 				aria-label={t('actions')}
@@ -177,13 +187,13 @@
 				<ActionPanel />
 			</aside>
 		{/if}
-		<main class="relative min-w-0 flex-1 {part === 'map' ? '' : 'max-sm:hidden'}">
+		<main class="relative isolate min-w-0 flex-1 {part === 'map' ? '' : 'max-sm:hidden'}">
 			<MapBox game={s} {marks} bind:view onpick={pick} onhover={(h) => (tool.hover = h)}>
 				{#if dice}<RoundCard onclose={() => (dice = false)} />{/if}
 				{#if battles.length}
 					<div class="absolute top-3 left-3 z-10 grid gap-1.5">
 						{#each battles as b (b.id)}
-							<button type="button" class="btn border-bad text-bad" onclick={() => (battle = b.id)}>
+							<button type="button" class="btn alarm border-bad text-bad" in:pop onclick={() => (battle = b.id)}>
 								<Icon name="swords" />{t(
 									b.kind === 'duel' ? 'duel' : 'battle'
 								)}{#if b.att === lobby.me || b.def === lobby.me}<strong>· {t('battle_you')}</strong>{/if}
@@ -192,17 +202,19 @@
 					</div>
 				{/if}
 				{#if tool.key && tool.hexes.length}
-					<div class="absolute bottom-3 left-3 z-10 flex gap-2 lg:hidden">
+					<div class="absolute bottom-3 left-3 z-10 flex gap-2 lg:hidden" transition:rise>
 						<button type="button" class="btn main" disabled={!tool.check?.ok} onclick={() => tool.confirm()}>
 							<Icon name="check" />{t('confirm')} · {tool.price}
 						</button>
 						<button type="button" class="btn sm:hidden" onclick={() => (part = 'actions')}>{t('details')}</button>
 					</div>
 				{/if}
+				<TurnBanner />
 			</MapBox>
 		</main>
 		<aside
-			class="bg-panel border-line flex min-h-0 flex-col border-l lg:w-76 lg:shrink-0 xl:w-88 {part === 'side'
+			class="paper sheet from-right border-line flex min-h-0 flex-col border-l lg:w-76 lg:shrink-0 xl:w-88 {part ===
+			'side'
 				? 'max-lg:w-full sm:max-lg:!w-88'
 				: 'max-lg:hidden'}"
 			aria-label={t('details')}
@@ -212,19 +224,20 @@
 				>
 					<Votes />
 				</div>{/if}
-			<div class="border-line flex border-b" role="tablist">
+			<div class="glide line border-line flex border-b" role="tablist" {@attach glide}>
 				{#each ['place', 'chronicle', 'chat'] as const as x (x)}
 					<button
 						type="button"
 						role="tab"
 						aria-selected={side === x}
-						class="relative min-h-10 flex-1 px-2 text-sm font-semibold {side === x
-							? 'text-accent border-accent border-b-2'
-							: 'text-muted'}"
+						class="relative min-h-10 flex-1 px-2 text-sm font-semibold transition-colors {side === x
+							? 'text-accent'
+							: 'text-muted hover:text-text'}"
 						onclick={() => (side = x)}
 					>
 						{t(`side_${x}`)}{#if x === 'chat' && lines > read && side !== 'chat'}<span
-								class="bg-bad ml-1 rounded-full px-1.5 text-xs text-white"
+								class="bg-bad ml-1 inline-block rounded-full px-1.5 text-xs text-white"
+								in:pop
 							>
 								{lines - read}
 							</span>{/if}
@@ -232,26 +245,28 @@
 				{/each}
 			</div>
 			<div class="min-h-0 flex-1 overflow-y-auto">
-				{#if side === 'place'}<HexPanel hex={selected} />
-				{:else if side === 'chronicle'}<Chronicle
-						short
-						onplace={(h) => (
-							(selected = h),
-							view?.centre(h),
-							(part = matchMedia('(max-width: 639px)').matches ? 'map' : part)
-						)}
-					/>
-				{:else}<Chat />{/if}
+				{#key side}<div class="appear h-full">
+						{#if side === 'place'}<HexPanel hex={selected} />
+						{:else if side === 'chronicle'}<Chronicle
+								short
+								onplace={(h) => (
+									(selected = h),
+									view?.centre(h),
+									(part = matchMedia('(max-width: 639px)').matches ? 'map' : part)
+								)}
+							/>
+						{:else}<Chat />{/if}
+					</div>{/key}
 			</div>
 		</aside>
 	</div>
 	<TurnBar />
-	<nav class="bg-panel border-line flex border-t lg:hidden" aria-label={t('views')}>
+	<nav class="paper glide line border-line flex border-t lg:hidden" aria-label={t('views')} {@attach glide}>
 		{#each [['map', 'world'], ['actions', 'power'], ['side', 'book']] as const as [x, icon] (x)}
 			{#if x !== 'actions' || s.phase === 'playing'}
 				<button
 					type="button"
-					class="relative flex min-h-12 flex-1 items-center justify-center gap-1.5 text-sm {part === x
+					class="relative flex min-h-12 flex-1 items-center justify-center gap-1.5 text-sm transition-colors {part === x
 						? 'text-accent font-semibold'
 						: ''}"
 					aria-pressed={part === x}
@@ -273,3 +288,16 @@
 		{age}
 		onclose={() => (age = -1)}
 	/>{/if}
+
+<style>
+	.alarm {
+		animation: alarm 1.8s ease-in-out 4;
+	}
+	@keyframes alarm {
+		50% {
+			box-shadow:
+				0 0 0 4px color-mix(in oklab, transparent, var(--bad) 30%),
+				0 4px 14px color-mix(in oklab, transparent, var(--bad) 45%);
+		}
+	}
+</style>

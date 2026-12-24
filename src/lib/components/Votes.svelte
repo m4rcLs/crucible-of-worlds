@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pop, settle, unfold } from '#lib/client/motion.ts';
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
 	import { subject } from '#lib/content/chronicle.ts';
 	import type { Vote } from '#lib/engine/index.ts';
@@ -19,7 +20,7 @@
 		<ul class="space-y-2">
 			{#each list as v (v.id)}
 				{@const my = lobby.me ? v.ballots[lobby.me] : undefined}
-				<li class="border-line rounded-lg border p-2.5">
+				<li class="well p-2.5" in:pop out:unfold animate:settle>
 					<p>{subject(v.subject, s)}</p>
 					<p class="hint">
 						{v.by ? t('vote_by', { name: s.seats[v.by]?.name ?? '?' }) : t('vote_app')}{v.unanimous
