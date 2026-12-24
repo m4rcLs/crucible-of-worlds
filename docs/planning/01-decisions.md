@@ -133,6 +133,19 @@ Details in [11-personas-objectives.md](11-personas-objectives.md), rules in [tab
 |---|---|---|
 | D-94 | Cards for gods and objectives | One ordinary deck of 52 cards and 3d6. A page to print instead of our own cards |
 
+## Next features
+
+Design: [12-next-features.md](12-next-features.md)
+
+| ID | Topic | Decision |
+|---|---|---|
+| D-95 | Images for peoples, cities, orders, avatars | Upload only. Without a picture, the symbol stays |
+| D-96 | NPC gods | Full players with a seat, dice and power of their own |
+| D-97 | Director | A storyteller in the manner of RimWorld. It announces an event, the gods can answer, then it happens |
+| D-98 | A thousand years later | The app suggests what became of everything, the group adjusts it |
+| D-99 | App at the table | The game is played on paper. The app helps and makes it easy to record dice and actions for the chronicle |
+| D-100 | Order | The smaller wishes first, then companion for the table, book, exports for Foundry VTT and Obsidian |
+
 Filled in by me, tell me if something is wrong: with 6 to 8 players everyone draws one god, because there are ten per age.
 An ordinary deck of playing cards replaces printed cards. The objective row always holds at least one simple objective. At most one objective per turn.
 

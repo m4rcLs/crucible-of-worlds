@@ -233,6 +233,10 @@ Design: [11-personas-objectives.md](11-personas-objectives.md)
 - [x] T-1202 Public page with charts in English and German **M**
 - [x] T-1203 Privacy notice **S**
 
+## M12 to M18: next features
+
+Waiting for approval. Design and tasks: [12-next-features.md](12-next-features.md). They come before M11.
+
 ## M11: HellMarch, tactical map
 
 - [ ] T-1101 Detailed plan of its own **M**
