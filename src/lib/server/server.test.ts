@@ -347,3 +347,58 @@ test('a backup can be opened and holds the same worlds', async () => {
 	expect(count(copy)).toBeGreaterThan(5);
 	copy.close();
 });
+
+describe('orders in battle', () => {
+	test('stay with the player who gave them until both sides are ready', async () => {
+		const { id, a, b } = world(400, [
+			['rules.orders', true],
+			['ages.min.0', 90]
+		]);
+		const s = () => state(id);
+		const until = (seat: string) => {
+			while (turn(id) !== seat || s().stage !== 'turns') run(id, turn(id), { do: 'endTurn' });
+		};
+		const act = (seat: string, action: any) => (until(seat), run(id, seat, { do: 'act', action }));
+		const grass = s().map!.terrain.flatMap((x, i) => (x === 'grass' ? [i] : []));
+		const hex = grass.find((h) => grass.includes(h + 1) && h % 16 < 15)!;
+		const hosts = [a, b].map(({ seat }, i) => {
+			act(seat, { do: 'createRace', kind: i ? 'orc' : 'elf', name: `Folk ${i}`, hex: hex + i });
+			const race = Object.values(s().races).at(-1)!.id;
+			act(seat, { do: 'commandRace', race, task: 'city', name: `Town ${i}`, hex: hex + i, reason: 'near' });
+			const city = Object.values(s().cities).at(-1)!.id;
+			act(seat, { do: 'commandCity', city, task: 'army', name: `Host ${i}` });
+			return { race, army: Object.values(s().armies).at(-1)!.id };
+		});
+		act(b.seat, { do: 'commandRace', race: hosts[1].race, task: 'march', army: hosts[1].army, to: hex, attack: true });
+		while (!Object.keys(s().battles).length) run(id, turn(id), { do: 'endTurn' });
+		const battle = Object.keys(s().battles)[0];
+
+		const got: Record<string, any[]> = { a: [], b: [], guest: [] };
+		const stops = [
+			app.lobbies.listen(id, a.seat, app.lobbies.get(id)!.seq, (m) => got.a.push(m)),
+			app.lobbies.listen(id, b.seat, app.lobbies.get(id)!.seq, (m) => got.b.push(m)),
+			app.lobbies.listen(id, null, app.lobbies.get(id)!.seq, (m) => got.guest.push(m))
+		];
+		const orders = { [`${hosts[1].army}_light`]: { do: 'flank', at: `${hosts[0].army}_light` } };
+		run(id, b.seat, { do: 'orders', battle, orders: { ...orders, nonsense: { do: 'flank' } } });
+		expect(app.lobbies.view(id, b.seat).own!.orders).toEqual({ [battle]: orders });
+		expect(got.b.findLast((m) => m.t === 'own').own.orders).toEqual({ [battle]: orders });
+		// Not in what anybody else sees, not in the history and not in the exported world.
+		const open = JSON.stringify([
+			app.lobbies.history(id),
+			app.lobbies.view(id, null),
+			app.lobbies.view(id, a.seat),
+			got.a,
+			got.guest
+		]);
+		expect(open).not.toContain('flank');
+		stops.forEach((f) => f());
+
+		// They survive a restart and are used as soon as the other side is ready.
+		app = await boot();
+		run(id, a.seat, { do: 'orders', battle, orders: {} });
+		const e = app.lobbies.history(id).events.findLast((x) => x.type === 'field')!;
+		expect(e.data.rounds[0].lines.map((l: any) => l.do)).toEqual(['flank', 'hold']);
+		expect(app.lobbies.view(id, b.seat).own).toBeNull();
+	});
+});

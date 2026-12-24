@@ -5,6 +5,8 @@ import { need, Tx } from './tx.ts';
 import type { Army, Avatar, Battle, Condition, Game, Mod, Pending, SeatId } from './types.ts';
 import { carried, erase, levelUp, moveArtifact, ruin, slay, suggest, text } from './actions.ts';
 import { finishRound } from './rounds.ts';
+import { guessDrill } from './field.ts';
+import { drawUp, freshOrders, proceed } from './war.ts';
 
 type Draft = Omit<Mod, 'id' | 'on' | 'fixed' | 'by' | 'note'> & { note?: string };
 
@@ -16,10 +18,13 @@ function armyMods(s: Game, b: Battle): Mod[] {
 	const hex = b.hex;
 	const terrain = s.map!.terrain[hex];
 	const rules = s.settings.rules;
+	const field = b.kind === 'field';
 	const side = (which: 'a' | 'd', army: Army) => {
 		const known = [...(s.races[army.race]?.advances ?? []), ...(s.cities[army.home]?.advances ?? [])];
 		for (const v of known) {
-			if (v.military) out.push({ side: which, key: 'advance', value: 1, note: v.name });
+			// With orders, such knowledge brings better troops instead.
+			if (v.military && !(field && (v.drill ?? guessDrill(v.name))))
+				out.push({ side: which, key: 'advance', value: 1, note: v.name });
 			if (v.terrain === terrain) out.push({ side: which, key: 'suits', value: 1, note: v.name });
 		}
 		const fought = b.fought[army.id] ?? 0;
@@ -39,14 +44,16 @@ function armyMods(s: Game, b: Battle): Mod[] {
 				out.push({ side: which, key: 'clash', value: -1, note: leader.name });
 		}
 	};
-	const [att, def] = [s.armies[b.a[0]], s.armies[b.d[0]]];
-	side('a', att);
-	side('d', def);
+	const att = s.armies[b.a[0]];
+	for (const x of field ? b.a : b.a.slice(0, 1)) side('a', s.armies[x]);
+	for (const x of field ? b.d : b.d.slice(0, 1)) side('d', s.armies[x]);
 	if (trait(s, hex, 'high') && !trait(s, att.hex, 'high')) out.push({ side: 'd', key: 'high', value: 1 });
 	const city = b.city ? s.cities[b.city] : undefined;
 	if (city?.buildings.some((x) => x.kind === 'wall')) out.push({ side: 'd', key: 'wall', value: 1, note: city.name });
-	if (rules.cover && trait(s, hex, 'cover')) out.push({ side: 'd', key: 'cover', value: 1 });
-	return list(out);
+	if ((rules.cover || field) && trait(s, hex, 'cover')) out.push({ side: 'd', key: 'cover', value: 1 });
+	// Several armies of one people share what they know.
+	const same = (x: Draft, y: Draft) => x.side === y.side && x.key === y.key && x.note === y.note;
+	return list(out.filter((x, i) => out.findIndex((y) => same(x, y)) === i));
 }
 
 function applies(s: Game, when: Condition, me: Avatar, foe: Avatar, attacks: boolean, hex: number): boolean {
@@ -70,7 +77,7 @@ function applies(s: Game, when: Condition, me: Avatar, foe: Avatar, attacks: boo
 	}
 }
 
-function duelMods(s: Game, b: Battle): Mod[] {
+export function duelMods(s: Game, b: Battle): Mod[] {
 	const out: Draft[] = [];
 	const [att, def] = [s.avatars[b.a[0]], s.avatars[b.d[0]]];
 	const armies = (v: Avatar) => alive(s.armies).some((m) => m.by === v.by && m.hex === b.hex && m.state === 'ready');
@@ -99,7 +106,7 @@ export function sum(s: Game, b: Battle, side: 'a' | 'd'): number {
 	return max ? Math.max(-max, Math.min(max, n)) : n;
 }
 
-const gone = (s: Game, seat: SeatId) => !s.seats[seat] || s.seats[seat].removed;
+export const gone = (s: Game, seat: SeatId) => !s.seats[seat] || s.seats[seat].removed;
 
 function open(tx: Tx, b: Omit<Battle, 'mods' | 'ok' | 'phase' | 'winner' | 'margin' | 'losers' | 'id'>) {
 	const id = tx.id('b');
@@ -115,6 +122,7 @@ function open(tx: Tx, b: Omit<Battle, 'mods' | 'ok' | 'phase' | 'winner' | 'marg
 	};
 	tx.set(`battles.${id}`, battle);
 	pairing(tx, id);
+	if (b.kind === 'field' && b.d.length) drawUp(tx, id);
 	return id;
 }
 
@@ -154,7 +162,7 @@ export function arrive(tx: Tx, attacks: Pending[]) {
 	}
 	const def = foes[0]?.by ?? prey!.by;
 	const id = open(tx, {
-		kind: 'quick',
+		kind: s.settings.rules.orders ? 'field' : 'quick',
 		hex,
 		att: seat,
 		def,
@@ -169,17 +177,18 @@ export function arrive(tx: Tx, attacks: Pending[]) {
 		{ seat }
 	);
 	if (!foes.length) toChoice(tx, id, 'a');
+	else if (tx.s.battles[id].kind === 'field') proceed(tx, id);
 	else tryRoll(tx, id);
 }
 
-function toChoice(tx: Tx, id: string, winner: 'a' | 'd') {
+export function toChoice(tx: Tx, id: string, winner: 'a' | 'd') {
 	tx.set(`battles.${id}.phase`, 'choice');
 	tx.set(`battles.${id}.winner`, winner);
 	const b = tx.s.battles[id];
 	const seat = winner === 'a' ? b.att : b.def;
 	const price = eraseCost(tx.s, 'army', null).value;
 	const nothing =
-		b.kind === 'quick' && !(winner === 'a' && b.city) && (!b.losers.length || (tx.s.seats[seat]?.power ?? 0) < price);
+		b.kind !== 'duel' && !(winner === 'a' && b.city) && (!b.losers.length || (tx.s.seats[seat]?.power ?? 0) < price);
 	if (nothing || gone(tx.s, seat)) conclude(tx, id, {});
 }
 
@@ -268,7 +277,7 @@ function rollDuel(tx: Tx, b: Battle) {
 }
 
 /** Driven off to a neighbouring hex, if possible one that can be entered. */
-function retreat(tx: Tx, id: string) {
+export function retreat(tx: Tx, id: string) {
 	const v = tx.s.avatars[id];
 	const near = neighbours(tx.s.map!, v.hex);
 	const good = near.filter((h) => !trait(tx.s, h, 'impassable') && !trait(tx.s, h, 'water'));
@@ -369,7 +378,8 @@ export function conclude(tx: Tx, id: string, c: Record<string, any>) {
 /** Changes a bonus. The other side then has to agree again. */
 export function changeMod(tx: Tx, seat: SeatId, c: Record<string, any>) {
 	const b = tx.s.battles[c.battle];
-	need(b && b.phase === 'bonuses', 'missing');
+	// With orders, the reasons are settled before the first ones are given.
+	need(b && (b.phase === 'bonuses' || b.field?.round === 1) && b.phase !== 'choice', 'missing');
 	need(seat === b.att || seat === b.def || seat === tx.s.gm, 'notYours');
 	if (c.add) {
 		const value = Math.max(-5, Math.min(5, Math.round(Number(c.add.value)) || 0));
@@ -391,6 +401,11 @@ export function changeMod(tx: Tx, seat: SeatId, c: Record<string, any>) {
 		need(i >= 0 && !b.mods[i].fixed, 'missing');
 		tx.set(`battles.${b.id}.mods.${i}.on`, !b.mods[i].on);
 		tx.set(`battles.${b.id}.mods.${i}.by`, seat);
+	}
+	if (b.field) {
+		tx.set(`battles.${b.id}.field.given`, freshOrders(tx.s, b));
+		tx.log('bonuses', { battle: b.id, hex: b.hex, quiet: true });
+		return;
 	}
 	const lone = (x: SeatId) => gone(tx.s, x) || b.att === b.def;
 	tx.set(`battles.${b.id}.ok`, {

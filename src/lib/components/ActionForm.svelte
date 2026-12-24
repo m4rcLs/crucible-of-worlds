@@ -24,6 +24,7 @@
 		areaSteps,
 		cityAgent,
 		duration,
+		refill,
 		enemiesAt,
 		livingAvatars,
 		marchInfo,
@@ -47,6 +48,8 @@
 	import Rich from './Rich.svelte';
 	import StylePicker from './StylePicker.svelte';
 	import ThingSelect from './ThingSelect.svelte';
+	import TroopPicker from './TroopPicker.svelte';
+	import { drills, guessDrill } from '#lib/engine/field.ts';
 	import { points, refusal } from '#lib/client/points.ts';
 	import Points from './Points.svelte';
 	import Say from './Say.svelte';
@@ -424,6 +427,18 @@
 			<label class="flex items-center gap-2">
 				<input type="checkbox" class="accent-accent size-4" bind:checked={a.military} />{t('advance_military')}
 			</label>
+			{#if a.military && s.settings.rules.orders}
+				{@const guess = guessDrill(a.name ?? '')}
+				<label class="block">
+					<span class="label">{t('drill')}</span>
+					<select class="field" bind:value={a.drill}>
+						<option value={undefined}>
+							{guess ? t('drill_guess', { name: t(`drill_${guess}`) }) : t('drill_auto')}
+						</option>
+						{#each drills as x (x)}<option value={x}>{t(`drill_${x}`)}</option>{/each}
+					</select>
+				</label>
+			{/if}
 			<label class="flex items-center gap-2">
 				<input type="checkbox" class="accent-accent size-4" bind:checked={a.sea} />{t('advance_sea')}
 			</label>
@@ -539,14 +554,19 @@
 					types={['army']}
 					label={t('army')}
 					filter={(m) =>
-						m.state === 'scattered' &&
+						(m.state === 'scattered' || (s.settings.rules.orders && !!refill(s, m))) &&
 						(key === 'commandRace' ? m.race === a.race : m.home === a.city || m.race === s.cities[a.city]?.race)}
 				/>{/if}
 			{#if a.task === 'build'}
 				{@render pick('building', t('kind'), buildings, 'building')}
 				{@render naming(a.building === 'wonder' ? 'wonder' : 'building', a.building !== 'other')}
 			{/if}
-			{#if a.task === 'army'}{@render naming('army')}{/if}
+			{#if a.task === 'army'}
+				{@render naming('army')}
+				{#if s.settings.rules.orders && s.cities[a.city]?.level > 0}
+					<TroopPicker bind:value={a.troops} city={s.cities[a.city]} />
+				{/if}
+			{/if}
 			{#if a.task === 'grow' && a.city}<p class="hint">
 					{t('grow_note', { level: t(`size_${Math.min(4, (s.cities[a.city]?.level ?? 0) + 1)}`) })}
 				</p>{/if}

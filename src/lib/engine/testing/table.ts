@@ -2,6 +2,7 @@ import {
 	decide,
 	evolve,
 	newGame,
+	readOrders,
 	replay,
 	seeded,
 	voided,
@@ -20,6 +21,8 @@ export class Table {
 	random: () => number;
 	/** Gods the players kept, as the server would store them. */
 	kept: Record<string, number> = {};
+	/** Orders given in battles, as the server would store them. */
+	orders: Record<string, string> = {};
 	hidden: Hidden;
 	/** Dice to use next, before random ones. */
 	dice: number[] = [];
@@ -38,7 +41,8 @@ export class Table {
 				}
 				return list;
 			},
-			kept: (deal, seat) => this.kept[`${deal}:${seat}`] ?? null
+			kept: (deal, seat) => this.kept[`${deal}:${seat}`] ?? null,
+			orders: (seq, seat) => JSON.parse(this.orders[`${seq}:${seat}`] ?? 'null')
 		};
 		this.start = this.state = newGame('Test', 'en');
 		for (const n of names) this.must(n, { do: 'join', name: n.toUpperCase() });
@@ -57,6 +61,7 @@ export class Table {
 		});
 		if (!result.ok) return result;
 		if (command.do === 'keepGod') this.kept[`${this.state.gods!.deal}:${seat}`] = command.n;
+		if (command.do === 'orders') this.orders[`${seq}:${seat}`] = JSON.stringify(readOrders(this.state, seat!, command));
 		// What goes through the database is JSON.
 		const events = JSON.parse(JSON.stringify(result.events)) as GameEvent[];
 		this.events.push(...events);
@@ -92,7 +97,9 @@ export class Table {
 		for (const b of Object.values(this.state.battles))
 			this.must(
 				'a',
-				b.phase === 'choice' ? { do: 'decide', battle: b.id, force: true } : { do: 'agree', battle: b.id, force: true }
+				b.phase === 'choice'
+					? { do: 'decide', battle: b.id, force: true }
+					: { do: b.kind === 'field' ? 'finish' : 'agree', battle: b.id, force: true }
 			);
 	}
 	nextRound() {

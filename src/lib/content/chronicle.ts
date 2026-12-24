@@ -202,6 +202,21 @@ export function sentence(e: LogEntry, s: Game, lang?: Locale): string {
 			p.left = dice(d.da, d.ma);
 			p.right = dice(d.dd, d.md);
 			break;
+		case 'field':
+			key = d.rounds.length > 1 ? 'ev_fieldMore' : 'ev_field';
+			p.round = d.from;
+			p.to = d.from + d.rounds.length - 1;
+			p.losses = list(
+				d.lost.map(([name, n]: [string, number]) => t(n ? 'ev_field_lost' : 'ev_field_none', { name, count: n }, lang)),
+				lang
+			);
+			break;
+		case 'ordersForced':
+			p.names = list(d.names, lang);
+			break;
+		case 'reform':
+			if (d.filled) key = 'ev_reformFilled';
+			break;
 		case 'duel':
 			p.left = dice(d.da, d.la + d.ma);
 			p.right = dice(d.dd, d.ld + d.md);

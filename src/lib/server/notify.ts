@@ -73,7 +73,7 @@ export function notices(before: Game, after: Game, events: GameEvent[]): Notice[
 	}
 	for (const b of Object.values(after.battles)) {
 		const old = before.battles[b.id];
-		if (old && old.phase === b.phase) continue;
+		if (old && old.phase === b.phase && old.field?.round === b.field?.round) continue;
 		const who = b.phase === 'choice' ? [b.winner === 'a' ? b.att : b.def] : [b.att, b.def];
 		for (const s of new Set(who)) out.push({ seat: s, kind: 'battle', key: 'push_battle', params: world });
 	}

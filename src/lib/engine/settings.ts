@@ -38,7 +38,7 @@ export const optionalRules = [
 	'spread'
 ] as const;
 /** Additions of our own, not from the rulebook (docs/table-rules.md). */
-export const houseRules = ['gods', 'goals'] as const;
+export const houseRules = ['gods', 'goals', 'orders'] as const;
 export type HouseRule = (typeof houseRules)[number];
 export type OptionalRule = (typeof optionalRules)[number];
 
@@ -61,7 +61,7 @@ export interface Settings {
 	limits: { alignOnce: boolean; armies: number; deeds: number; avatarRace: boolean; attackMin: number };
 	need: { race: boolean; city: boolean; subrace: number; march: number };
 	durations: Record<CostKey | 'attack', number>;
-	battle: { defenderTies: boolean; tired: number; maxBonus: number };
+	battle: { defenderTies: boolean; tired: number; maxBonus: number; rounds: number };
 	rules: Record<OptionalRule | HouseRule | 'citySize' | 'avatars', boolean>;
 	races: { custom: boolean };
 	names: { style: string; others: 'auto' | 'on' | 'off' };
@@ -80,7 +80,7 @@ export function defaults(): Settings {
 		durations: Object.fromEntries(
 			[...costKeys, 'attack'].map((k) => [k, k === 'attack' ? 1 : 0])
 		) as Settings['durations'],
-		battle: { defenderTies: true, tired: 1, maxBonus: 0 },
+		battle: { defenderTies: true, tired: 1, maxBonus: 0, rounds: 6 },
 		rules: Object.fromEntries(
 			[...optionalRules, 'citySize', 'avatars', ...houseRules].map((k) => [k, false])
 		) as Settings['rules'],
@@ -97,6 +97,7 @@ const LIMITS: Record<string, [number, number]> = {
 	'ages.years.1': [1, 100000],
 	'ages.years.2': [1, 100000],
 	'turns.timer': [0, 720],
+	'battle.rounds': [0, 6],
 	'ages.min.0': [1, 100],
 	'ages.min.1': [1, 100],
 	'ages.min.2': [1, 100],
@@ -138,6 +139,10 @@ export function changedSettings(s: Settings): { path: string; value: unknown; no
 	return out;
 }
 
+/** Battles with orders need cities of different sizes, because these decide how large an army is. */
+export const linked = (s: Settings): Settings =>
+	s.rules.orders && !s.rules.citySize ? { ...s, rules: { ...s.rules, citySize: true } } : s;
+
 /** Reads settings from a file: unknown keys are dropped, missing ones keep the default. */
 export function readSettings(input: unknown): Settings {
 	const out = defaults();
@@ -154,5 +159,5 @@ export function readSettings(input: unknown): Settings {
 		}
 	};
 	walk(input, out, '');
-	return out;
+	return linked(out);
 }

@@ -1,4 +1,5 @@
 import type { Building, Calling, Climate, Form, Kind, KindState, Terrain, Tier } from './catalog.ts';
+import type { Drill, Field, Troops } from './field.ts';
 import type { CostKey, Settings } from './settings.ts';
 
 export const ENGINE_VERSION = 1;
@@ -78,6 +79,8 @@ export interface Advance {
 	sea: boolean;
 	/** Helps in battle on this terrain. */
 	terrain: Terrain | null;
+	/** Troops it makes possible, if the player has said so. */
+	drill?: Drill;
 }
 
 interface Thing {
@@ -131,6 +134,8 @@ export interface Army extends Thing {
 	align: number;
 	state: 'ready' | 'scattered';
 	leader: string | null;
+	/** Its troops, if battles are fought with orders. */
+	troops?: Troops;
 }
 
 /** When a strength, weakness or artifact counts. */
@@ -212,7 +217,7 @@ export interface Mod {
 
 export interface Battle {
 	id: string;
-	kind: 'quick' | 'duel';
+	kind: 'quick' | 'duel' | 'field';
 	hex: number;
 	att: SeatId;
 	def: SeatId;
@@ -223,7 +228,8 @@ export interface Battle {
 	fought: Record<string, number>;
 	mods: Mod[];
 	ok: { a: boolean; d: boolean };
-	phase: 'bonuses' | 'choice';
+	phase: 'bonuses' | 'orders' | 'choice';
+	field?: Field;
 	winner: 'a' | 'd' | null;
 	margin: number;
 	losers: string[];
@@ -423,6 +429,8 @@ export interface Hidden {
 	order(pack: string, n: number): number[];
 	/** Which of the two gods of a draw a player kept. */
 	kept(deal: number, seat: SeatId): number | null;
+	/** Orders a player gave with this event. The other side does not know them yet. */
+	orders(seq: number, seat: SeatId): unknown;
 }
 
 export interface Context {

@@ -18,6 +18,8 @@ import { need, Reject, Tx } from './tx.ts';
 import type { Action, Advance, Army, Avatar, City, Condition, Game, Quality, Ref, SeatId } from './types.ts';
 import { openVote } from './votes.ts';
 import { startDuel } from './battle.ts';
+import { drills } from './field.ts';
+import { raise, refill } from './war.ts';
 import { creators } from './gods.ts';
 
 export const text = (v: unknown, max: number): string =>
@@ -272,9 +274,18 @@ function march(tx: Tx, seat: SeatId, a: Action, army: Army) {
 function reform(tx: Tx, a: Action, ok: (x: Army) => boolean) {
 	const army = thing<Army>(tx.s, 'army', a.army);
 	need(ok(army), 'target');
-	need(army.state === 'scattered', 'notScattered');
+	const troops = tx.s.settings.rules.orders ? refill(tx.s, army) : null;
+	need(army.state === 'scattered' || troops, tx.s.settings.rules.orders ? 'notNeeded' : 'notScattered');
+	const filled = army.state === 'ready';
+	if (troops) tx.set(`armies.${army.id}.troops`, troops);
 	tx.set(`armies.${army.id}.state`, 'ready');
-	tx.log('reform', { name: army.name, hex: army.hex, ref: { t: 'army', id: army.id }, ...note(a) });
+	tx.log('reform', {
+		name: army.name,
+		...(filled ? { filled } : {}),
+		hex: army.hex,
+		ref: { t: 'army', id: army.id },
+		...note(a)
+	});
 }
 
 function makeArtifact(tx: Tx, seat: SeatId, a: Action, place: any, who: string, event = false) {
@@ -346,7 +357,8 @@ function commandCity(tx: Tx, seat: SeatId, a: Action) {
 				hex: city.hex,
 				align: s.races[city.race]?.align ?? 0,
 				state: 'ready',
-				leader: null
+				leader: null,
+				...(s.settings.rules.orders ? { troops: raise(s, city, city.race, a.troops) } : {})
 			});
 			tx.log('army', { name, city: city.name, hex: city.hex, ref: { t: 'army', id }, ...note(a) });
 			return;
@@ -618,7 +630,8 @@ const run: Record<string, (tx: Tx, seat: SeatId, a: Action) => void> = {
 			name,
 			military: a.military === true,
 			sea: a.sea === true,
-			terrain: C.terrains.includes(a.terrain) ? a.terrain : null
+			terrain: C.terrains.includes(a.terrain) ? a.terrain : null,
+			...((drills as readonly string[]).includes(a.drill) ? { drill: a.drill } : {})
 		};
 		put(tx, ref, 'advances', [...x.advances, advance]);
 		const field = a.field === 'craft' || a.field === 'lore' ? { field: a.field } : {};

@@ -15,7 +15,7 @@ flowchart LR
 
 ## Status
 
-M0 to M8 are built and tested on the development machine (24 December 2026). Before release 1.0 goes online, these steps are left.
+M0 to M10 are built and tested on the development machine (24 December 2026), except for the open steps below. Before release 1.0 goes online, these steps are left.
 They need you, other people or the real server:
 
 | What | Why it is open |
@@ -25,6 +25,7 @@ They need you, other people or the real server:
 | Push messages and Discord on the live site | Tested with stand-ins only, because they need a public address |
 | T-314 Speed on a real tablet | Needs the device |
 | T-706 Playtest of avatars | Values are calculated, see below, but not yet played by a group |
+| M9 Playtest of battles with orders | Values are simulated, see below, but not yet played by a group |
 | T-812 Naming styles | Needs people who know the languages |
 | Test rounds with people for M4 and M6 | The conditions under "Done when" speak of real groups |
 
@@ -34,6 +35,11 @@ They need you, other people or the real server:
 - **T-004:** no Bits UI. The browser's own dialogs do the same job with less code.
 - **T-706:** duels were calculated exactly. The attacker wins 45 % at equal level, 55 % with a lead of 1, 64 % with 2, 72 % with 3
   and 79 % with 4. A clear victory, where the winner decides, happens in 28 %, 36 %, 45 %, 55 % and 64 %.
+- **T-908:** simulated with both sides choosing sensibly. The attacker wins about half of the battles between equal armies and about 80 % with
+  20 against 16 troops. Trained troops and archers beat light infantry of the same number in about 90 %. A wall lowers the attacker's chance
+  to about 20 %. A leader of level 6 raises it to about 65 %, a dragon of that level to about 90 %. The tests check these ranges.
+- **T-907:** the browser works out the estimates, not the server. Everything they need is public, and the opponent's orders never reach the browser.
+- **T-904:** heroes cannot be hit by ordinary troops. A lost duel or the loss of the whole unit wounds them for two rounds.
 - **T-810 load:** 100 worlds with 400 connected players on two CPU threads: 3,000 commands in 30 seconds, none failed, 95 % answered
   within 4 ms, about 310 MB of memory (`node scripts/load.mjs`).
 - **T-007 restore:** tried on a real container, including a crash. `deploy/compose.yaml` and `deploy/nginx.conf` are untested, because podman-compose
@@ -199,14 +205,14 @@ They need you, other people or the real server:
 
 **Result:** armies can fight out their battles in detail. The rules work in the background and are not explained on the site (D-68).
 
-- [ ] T-901 Units, troop types unlocked by advances, raising an army **M**
-- [ ] T-902 Dice, advantages, archers, morale, casualties **L**
-- [ ] T-903 Orders in secret, initiative, resolution **L**
-- [ ] T-904 Heroes and monstrous avatars in battle **M**
-- [ ] T-905 Battle screen with report, asynchronous play **L**
-- [ ] T-906 Return to the world, finishing early as a quick battle **S**
-- [ ] T-907 Odds before choosing, results in simple words **M**
-- [ ] T-908 Resolve at once at 0 rounds, simulations of the starting values **M**
+- [x] T-901 Units, troop types unlocked by advances, raising an army **M**
+- [x] T-902 Dice, advantages, archers, morale, casualties **L**
+- [x] T-903 Orders in secret, initiative, resolution **L**
+- [x] T-904 Heroes and monstrous avatars in battle **M**
+- [x] T-905 Battle screen with report, asynchronous play **L**
+- [x] T-906 Return to the world, finishing early as a quick battle **S**
+- [x] T-907 Odds before choosing, results in simple words **M**
+- [x] T-908 Resolve at once at 0 rounds, simulations of the starting values **M**
 
 ## M10: House rules
 

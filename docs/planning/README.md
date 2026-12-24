@@ -3,7 +3,7 @@
 A browser game for up to eight players who, as gods, shape a world together on a hexmap. It is based on the
 rules of *Dawn of Worlds* (N. Bob Pesall, 2005). No accounts, no installation, and no need to know the rules.
 
-**Status:** plan approved. Milestones M0 to M8 and the house rules (M10) are built; what is left before going online is in the [roadmap](08-roadmap.md#status).
+**Status:** plan approved. Milestones M0 to M8, battles with orders (M9) and the house rules (M10) are built; what is left before going online is in the [roadmap](08-roadmap.md#status).
 
 ## Goals
 

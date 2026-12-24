@@ -81,6 +81,7 @@ Based on *HellMarch, Volume 1* by AlchemicRaker (version 1.3). It was written fo
 
 **Its rules are implemented but never shown (D-68).** The site has no HellMarch tables, glossary or rule explanations. This document describes only our adaptation.
 The working notes on the mechanics are in `docs/private/hellmarch-notes.md`, which Git ignores.
+In the app the mode is called "Battles with orders" and is off by default.
 
 ### From the world to the battlefield
 
@@ -89,7 +90,7 @@ The working notes on the mechanics are in `docs/private/hellmarch-notes.md`, whi
 | Army | 12 to 28 troop figures, depending on city size and buildings |
 | Technologies | Unlock troop types |
 | Avatar | Hero with hit dice according to level and calling. Leads a unit |
-| Monstrous avatar | A creature with hit dice equal to its level and its own armour class. Can have breath or fear |
+| Monstrous avatar | A creature with hit dice equal to its level. Can have breath or fear |
 | Hill, wall, forest | Advantages, cover, no charging |
 | Scattered, destroyed | Result of morale and casualties |
 
@@ -106,6 +107,7 @@ The working notes on the mechanics are in `docs/private/hellmarch-notes.md`, whi
 
 Shares instead of point values are deliberate. HellMarch advises against balancing with points, and an army should reflect the region it comes from.
 Players can also accept a composition suggested by the app.
+When an advance is granted, its owner can say which troops it brings. Otherwise the app goes by words in its name.
 
 ### A battle round, loose mode
 
@@ -132,7 +134,7 @@ Sequence:
 
 ### What players see
 
-- **Before choosing:** an estimate for each order in words and as a bar: "good chance, heavy losses likely". The server works it out by playing the round many times.
+- **Before choosing:** an estimate for each order in words and as a bar: "good chance, heavy losses likely". The browser works it out by playing the round many times.
   It only uses what the player can see, never the opponent's secret orders.
 - **Afterwards:** what happened, in one sentence per unit, with losses and dice. "The archers fell 5 riders. The rest of the riders fled."
 - **Never:** tables, formulas or names of rules.
@@ -142,9 +144,13 @@ Sequence:
 - The battle ends when one side has no units left that can fight, withdraws, or when the round limit is reached. In that case the defender has held.
 - **Limit (D-51):** 1 to 6 rounds, default 6. At **0** there are no orders: the app plays the whole battle at once with the same dice and units.
 - Half of the casualties recover. The rest is missing until the army is reinforced in a city.
+  Reinforcing is the same order as reforming a scattered army and costs the same. Elsewhere, an army reforms with at least half its size.
+- An army that withdraws completely in good order is not scattered. Defenders then move to a neighbouring hex.
 - The losing army is scattered, the winner can pay to destroy it, exactly as in a quick battle.
 - With both sides' consent, a running battle can be finished as a quick battle at any time.
 - If a player is absent, the battle follows the lobby's skipping rules. Units without orders hold.
+  Host or GM can go on without the orders of someone who is absent. The chronicle records it.
+- Reasons that help a side can be changed until the first round is fought. Both sides then have to give their orders again.
 
 ### Tactical map (M11)
 

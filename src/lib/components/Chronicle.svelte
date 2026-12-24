@@ -62,7 +62,21 @@
 			'resurrect',
 			'eventMark'
 		],
-		war: ['war', 'army', 'march', 'reform', 'declare', 'hurry', 'fail', 'battle', 'attackEmpty', 'clash', 'outcome'],
+		war: [
+			'war',
+			'army',
+			'march',
+			'reform',
+			'declare',
+			'hurry',
+			'fail',
+			'battle',
+			'attackEmpty',
+			'clash',
+			'field',
+			'ordersForced',
+			'outcome'
+		],
 		table: [
 			'voteOpen',
 			'voteEnd',

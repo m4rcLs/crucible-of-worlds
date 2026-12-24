@@ -6,6 +6,8 @@
 	import { t } from '#lib/i18n.ts';
 	import Dice from './Dice.svelte';
 	import Badge from './Badge.svelte';
+	import FieldBattle from './FieldBattle.svelte';
+	import FieldReport from './FieldReport.svelte';
 	import Icon from './Icon.svelte';
 	import Modal from './Modal.svelte';
 	import Term from './Term.svelte';
@@ -35,6 +37,7 @@
 	const armyPrice = $derived(eraseCost(s, 'army', null).value);
 	const cityPrice = $derived(b.city ? eraseCost(s, 'city', s.cities[b.city]).value : 0);
 	const price = $derived(destroy.length * armyPrice + (city === 'erase' && b.city && b.winner === 'a' ? cityPrice : 0));
+	const report = $derived(b.field && lobby.log.findLast((e) => e.type === 'field' && e.data.battle === id));
 	const last = $derived(
 		lobby.log.findLast(
 			(e) => (e.type === 'clash' || e.type === 'duel') && e.data.hex === b.hex && e.round >= s.round - 1
@@ -159,127 +162,136 @@
 	</section>
 {/snippet}
 
-<Modal title={t(duel ? 'duel' : 'battle')} wide {onclose}>
-	<p class="hint mb-3">{hexLine(s, b.hex)}</p>
-	{#if last}
-		{@const x = last.data}
-		{#key last.seq}<div class="well appear mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
-				<span class="flex items-center gap-2">
-					<Dice values={x.da} size={30} /><span class="hint">:</span><Dice values={x.dd} size={30} delay={260} />
-				</span>
-				<p class="after-dice min-w-48 flex-1" style:--i={2}>
-					{t(duel ? 'ev_duel_short' : 'ev_clash_short', {
-						a: x.a,
-						d: x.d,
-						left: rolled(x.da, x.ma + (x.la ?? 0)),
-						right: rolled(x.dd, x.md + (x.ld ?? 0)),
-						won: x.won
-					})}
-				</p>
-			</div>{/key}
-	{/if}
-	<div class="flex flex-col gap-3 sm:flex-row">{@render half('a')}{@render half('d')}</div>
-	{#if b.phase === 'bonuses'}
-		<p class="mt-3">
-			{t('odds', { n: odds, name: name(b.a[0]) })} <span class="hint">{t(duel ? 'duel_how' : 'battle_how')}</span>
-		</p>
-		{#if part}
-			<form class="mt-3 flex flex-wrap items-end gap-2" onsubmit={(e) => (e.preventDefault(), add())}>
-				<label class="min-w-48 flex-1">
-					<span class="label"><Term id="bonus" text={t('bonus_add')} /></span><input
-						class="field"
-						bind:value={note}
-						maxlength="80"
-						placeholder={t('bonus_eg')}
-					/>
-				</label>
-				<select class="field !w-auto" bind:value={side} aria-label={t('bonus_side')}>
-					<option value="a">{t('attacker')}</option><option value="d">{t('defender')}</option>
-				</select>
-				<select class="field !w-auto" bind:value aria-label={t('bonus_value')}>
-					{#each [3, 2, 1, -1, -2, -3] as n (n)}<option value={n}>{signed(n)}</option>{/each}
-				</select>
-				<button class="btn" disabled={!note.trim()}>{t('add')}</button>
-			</form>
+{#if b.phase === 'orders'}<FieldBattle {id} {onclose} />{:else}
+	<Modal title={t(duel ? 'duel' : 'battle')} wide {onclose}>
+		<p class="hint mb-3">{hexLine(s, b.hex)}</p>
+		{#if report && b.field}<FieldReport
+				f={b.field}
+				rounds={report.data.rounds}
+				from={report.data.from}
+				names={report.data.names}
+			/>{:else if last}
+			{@const x = last.data}
+			{#key last.seq}<div class="well appear mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
+					<span class="flex items-center gap-2">
+						<Dice values={x.da} size={30} /><span class="hint">:</span><Dice values={x.dd} size={30} delay={260} />
+					</span>
+					<p class="after-dice min-w-48 flex-1" style:--i={2}>
+						{t(duel ? 'ev_duel_short' : 'ev_clash_short', {
+							a: x.a,
+							d: x.d,
+							left: rolled(x.da, x.ma + (x.la ?? 0)),
+							right: rolled(x.dd, x.md + (x.ld ?? 0)),
+							won: x.won
+						})}
+					</p>
+				</div>{/key}
 		{/if}
-		<p class="hint mt-3">
-			{t('agree_state', { a: t(b.ok.a ? 'agreed' : 'agree_open'), d: t(b.ok.d ? 'agreed' : 'agree_open') })}
-		</p>
-	{:else if mine}
-		<div class="mt-4 space-y-3">
-			{#if duel}
-				<fieldset>
-					<legend class="label">{t('fate_of', { name: loser?.name ?? '' })}</legend>
-					{#each ['spare', 'wound', 'slay'] as f (f)}<label class="flex items-start gap-2 py-1">
-							<input type="radio" class="accent-accent mt-1.5" bind:group={fate} value={f} /><span>
-								{t(`fate_${f}`)}<span class="hint block">{t(`fate_${f}_s`)}</span>
-							</span>
-						</label>{/each}
-				</fieldset>
-				{#if loot.length && fate !== 'slay'}
-					<label class="block">
-						<span class="label">{t('loot_one')}</span><select class="field" bind:value={artifact}>
-							<option value="">{t('none')}</option>{#each loot as x (x.id)}<option value={x.id}>{x.name}</option>{/each}
-						</select>
+		<div class="flex flex-col gap-3 sm:flex-row">{@render half('a')}{@render half('d')}</div>
+		{#if b.phase === 'bonuses'}
+			<p class="mt-3">
+				{t('odds', { n: odds, name: name(b.a[0]) })} <span class="hint">{t(duel ? 'duel_how' : 'battle_how')}</span>
+			</p>
+			{#if part}
+				<form class="mt-3 flex flex-wrap items-end gap-2" onsubmit={(e) => (e.preventDefault(), add())}>
+					<label class="min-w-48 flex-1">
+						<span class="label"><Term id="bonus" text={t('bonus_add')} /></span><input
+							class="field"
+							bind:value={note}
+							maxlength="80"
+							placeholder={t('bonus_eg')}
+						/>
 					</label>
-				{/if}
-			{:else}
-				{#if b.winner === 'a' && b.city}
+					<select class="field !w-auto" bind:value={side} aria-label={t('bonus_side')}>
+						<option value="a">{t('attacker')}</option><option value="d">{t('defender')}</option>
+					</select>
+					<select class="field !w-auto" bind:value aria-label={t('bonus_value')}>
+						{#each [3, 2, 1, -1, -2, -3] as n (n)}<option value={n}>{signed(n)}</option>{/each}
+					</select>
+					<button class="btn" disabled={!note.trim()}>{t('add')}</button>
+				</form>
+			{/if}
+			<p class="hint mt-3">
+				{t('agree_state', { a: t(b.ok.a ? 'agreed' : 'agree_open'), d: t(b.ok.d ? 'agreed' : 'agree_open') })}
+			</p>
+		{:else if mine}
+			<div class="mt-4 space-y-3">
+				{#if duel}
 					<fieldset>
-						<legend class="label">{t('city_fate', { name: s.cities[b.city].name })}</legend>
-						{#each ['occupy', 'ruin', 'leave', 'erase'] as f (f)}<label class="flex items-start gap-2 py-1">
-								<input type="radio" class="accent-accent mt-1.5" bind:group={city} value={f} /><span>
-									{t(`city_${f}`)}{#if f === 'erase'}&nbsp;(<Points n={cityPrice} />){/if}<span class="hint block">
-										{t(`city_${f}_s`)}
-									</span>
+						<legend class="label">{t('fate_of', { name: loser?.name ?? '' })}</legend>
+						{#each ['spare', 'wound', 'slay'] as f (f)}<label class="flex items-start gap-2 py-1">
+								<input type="radio" class="accent-accent mt-1.5" bind:group={fate} value={f} /><span>
+									{t(`fate_${f}`)}<span class="hint block">{t(`fate_${f}_s`)}</span>
 								</span>
 							</label>{/each}
 					</fieldset>
+					{#if loot.length && fate !== 'slay'}
+						<label class="block">
+							<span class="label">{t('loot_one')}</span><select class="field" bind:value={artifact}>
+								<option value="">{t('none')}</option>{#each loot as x (x.id)}<option value={x.id}>
+										{x.name}
+									</option>{/each}
+							</select>
+						</label>
+					{/if}
+				{:else}
+					{#if b.winner === 'a' && b.city}
+						<fieldset>
+							<legend class="label">{t('city_fate', { name: s.cities[b.city].name })}</legend>
+							{#each ['occupy', 'ruin', 'leave', 'erase'] as f (f)}<label class="flex items-start gap-2 py-1">
+									<input type="radio" class="accent-accent mt-1.5" bind:group={city} value={f} /><span>
+										{t(`city_${f}`)}{#if f === 'erase'}&nbsp;(<Points n={cityPrice} />){/if}<span class="hint block">
+											{t(`city_${f}_s`)}
+										</span>
+									</span>
+								</label>{/each}
+						</fieldset>
+					{/if}
+					{#if b.losers.length}
+						<fieldset>
+							<legend class="label"><Say text={t('destroy_armies', { n: points(armyPrice) })} /></legend>
+							{#each b.losers as x (x)}<label class="flex items-center gap-2 py-0.5">
+									<input
+										type="checkbox"
+										class="accent-accent size-4"
+										checked={destroy.includes(x)}
+										onchange={() => (destroy = destroy.includes(x) ? destroy.filter((y) => y !== x) : [...destroy, x])}
+									/>{name(x)}
+								</label>{/each}
+							<p class="hint">{t('destroy_note')}</p>
+						</fieldset>
+					{/if}
 				{/if}
-				{#if b.losers.length}
-					<fieldset>
-						<legend class="label"><Say text={t('destroy_armies', { n: points(armyPrice) })} /></legend>
-						{#each b.losers as x (x)}<label class="flex items-center gap-2 py-0.5">
-								<input
-									type="checkbox"
-									class="accent-accent size-4"
-									checked={destroy.includes(x)}
-									onchange={() => (destroy = destroy.includes(x) ? destroy.filter((y) => y !== x) : [...destroy, x])}
-								/>{name(x)}
-							</label>{/each}
-						<p class="hint">{t('destroy_note')}</p>
-					</fieldset>
-				{/if}
-			{/if}
-		</div>
-	{:else}
-		<p class="mt-4">{t('waiting_choice', { name: s.seats[b.winner === 'a' ? b.att : b.def]?.name ?? '' })}</p>
-	{/if}
-	{#snippet footer()}
-		{#if b.phase === 'bonuses'}
-			{#if lobby.isLead && lobby.me !== b.att && lobby.me !== b.def}<button
-					type="button"
-					class="btn"
-					onclick={() => lobby.run({ do: 'agree', battle: id, force: true })}
-				>
-					{t('agree_force')}
-				</button>{/if}
-			{#if lobby.me === b.att || lobby.me === b.def}<button
-					type="button"
-					class="btn main"
-					disabled={agreed && !both}
-					onclick={() => lobby.run({ do: 'agree', battle: id })}
-				>
-					<Icon name="dice" />{t(agreed && !both ? 'agree_waiting' : 'agree')}
-				</button>{/if}
-		{:else if mine}
-			<button type="button" class="btn main" onclick={decide}>
-				{t('decide')}{#if price}&nbsp;· <Points n={price} />{/if}
-			</button>
-		{:else if lobby.isLead}
-			<button type="button" class="btn" onclick={() => lobby.run({ do: 'decide', battle: id, force: true })}>
-				{t('decide_force')}
-			</button>
+			</div>
+		{:else}
+			<p class="mt-4">{t('waiting_choice', { name: s.seats[b.winner === 'a' ? b.att : b.def]?.name ?? '' })}</p>
 		{/if}
-	{/snippet}
-</Modal>
+		{#snippet footer()}
+			{#if b.phase === 'bonuses'}
+				{#if lobby.isLead && lobby.me !== b.att && lobby.me !== b.def}<button
+						type="button"
+						class="btn"
+						onclick={() => lobby.run({ do: 'agree', battle: id, force: true })}
+					>
+						{t('agree_force')}
+					</button>{/if}
+				{#if lobby.me === b.att || lobby.me === b.def}<button
+						type="button"
+						class="btn main"
+						disabled={agreed && !both}
+						onclick={() => lobby.run({ do: 'agree', battle: id })}
+					>
+						<Icon name="dice" />{t(agreed && !both ? 'agree_waiting' : 'agree')}
+					</button>{/if}
+			{:else if mine}
+				<button type="button" class="btn main" onclick={decide}>
+					{t('decide')}{#if price}&nbsp;· <Points n={price} />{/if}
+				</button>
+			{:else if lobby.isLead}
+				<button type="button" class="btn" onclick={() => lobby.run({ do: 'decide', battle: id, force: true })}>
+					{t('decide_force')}
+				</button>
+			{/if}
+		{/snippet}
+	</Modal>
+{/if}

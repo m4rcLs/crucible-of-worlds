@@ -49,6 +49,7 @@ export const terms: {
 	{ id: 'army', group: 'conflict' },
 	{ id: 'attack', group: 'conflict' },
 	{ id: 'battle', group: 'conflict' },
+	{ id: 'orders', group: 'conflict' },
 	{ id: 'bonus', group: 'conflict' },
 	{ id: 'scattered', group: 'conflict' },
 	{ id: 'tired', group: 'conflict' },

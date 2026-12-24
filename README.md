@@ -6,7 +6,7 @@ wars, over three ages. At the end you have a map and a chronicle for your next c
 - **No account.** Create a world, send the link, play. A private link brings you back on any device.
 - **At your pace.** One evening together or a turn a day. Everything is saved.
 - **No rulebook needed.** The app calculates costs, rolls the dice, shows what is possible and explains every term.
-- **Optional extras.** Growing cities, avatars with levels, secret gods to play, and open objectives for extra power.
+- **Optional extras.** Growing cities, avatars with levels, battles with secret orders, secret gods to play, and open objectives for extra power.
 - **English and German**, light and dark, two map styles, usable by keyboard and on phones.
 
 ## Development

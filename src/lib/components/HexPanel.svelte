@@ -8,7 +8,8 @@
 	import { touches } from '#lib/content/lore.ts';
 	import { has, TERRAINS } from '#lib/engine/catalog.ts';
 	import { zone } from '#lib/engine/hex.ts';
-	import { alive, carried, livingAvatars } from '#lib/engine/index.ts';
+	import { alive, carried, livingAvatars, refill, troopsOf } from '#lib/engine/index.ts';
+	import { troopList } from '#lib/content/war.ts';
 	import { t } from '#lib/i18n.ts';
 	import { raceColor } from '#lib/colors.ts';
 	import { tile } from '#lib/map/sample.ts';
@@ -177,6 +178,7 @@
 						.filter(Boolean)
 						.join(' · ')
 				)}
+				{#if rules.orders}<p class="hint mt-1">{troopList(troopsOf(s, x))}</p>{/if}
 				{#if lobby.mine}
 					<div class="mt-2 flex flex-wrap gap-1.5">
 						{#if x.state === 'ready'}<button
@@ -185,8 +187,8 @@
 								onclick={() => start('commandRace', { race: x.race, task: 'march', army: x.id })}
 							>
 								{t('task_commandRace_march')}
-							</button>
-						{:else}<button
+							</button>{/if}
+						{#if x.state !== 'ready' || (rules.orders && refill(s, x))}<button
 								type="button"
 								class="btn small"
 								onclick={() => start('commandRace', { race: x.race, task: 'reform', army: x.id })}

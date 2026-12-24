@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { area, connected, distance, neighbours } from './hex.ts';
 import { alive, cost, explain, generate, newGame, readMap, replay, total } from './index.ts';
 import { COSTS, costKeys, defaults } from './settings.ts';
+import { plan } from './field.ts';
+import { ground } from './war.ts';
 import { Table } from './testing/table.ts';
 
 const race = (hex: number, more = {}) => ({
@@ -401,7 +403,15 @@ describe('random games', () => {
 								city: pick(['occupy', 'ruin', 'erase']),
 								destroy: rnd() < 0.3 ? b.losers : []
 							}
-						: { do: 'agree', battle: b.id };
+						: b.phase === 'orders'
+							? rnd() < 0.2
+								? { do: 'finish', battle: b.id }
+								: {
+										do: 'orders',
+										battle: b.id,
+										orders: plan(b.field!, ground(s, b), seat === b.att ? 'a' : 'd', rnd)
+									}
+							: { do: 'agree', battle: b.id };
 				if (!t.send(seat, c).ok) t.must('a', { ...c, force: true, do: c.do });
 				continue;
 			}

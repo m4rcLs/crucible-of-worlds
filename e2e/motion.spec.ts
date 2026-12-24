@@ -14,6 +14,8 @@ const moving = (page: Page) =>
 	);
 
 test('with movement, dialogs give the focus back and pages can be turned', async ({ browser, server, watch }) => {
+	// Every movement is drawn in full here, which takes long on a busy computer.
+	test.setTimeout(90_000);
 	const page = await person(browser, server, { reducedMotion: 'no-preference' });
 	watch(page);
 	const url = await create(page, 'Aldermoor', 'Ann');

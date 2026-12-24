@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gt, gte, inArray, lt } from 'drizzle-orm';
-import { choosing, decide, drawn, ENGINE_VERSION, newGame, replay, voided } from '#lib/engine/index.ts';
+import { choosing, decide, drawn, ENGINE_VERSION, newGame, readOrders, replay, voided } from '#lib/engine/index.ts';
 import type { Command, Game, GameEvent, Hidden, Lang, SeatId } from '#lib/engine/index.ts';
+import type { Orders } from '#lib/engine/field.ts';
 import type { ChatLine, LogEntry, Own, StreamMessage } from '#lib/shared.ts';
 import { d6, hash, newCode, newId, newToken, random, shuffled } from './crypto.ts';
 import { db } from './db.ts';
@@ -129,16 +130,24 @@ function hidden(id: string): Hidden {
 		kept: (deal, seat) => {
 			const v = secret(id, seat, `god:${deal}`);
 			return v === undefined ? null : Number(v);
-		}
+		},
+		orders: (seq, seat) => JSON.parse(secret(id, seat, `orders:${seq}`) ?? 'null')
 	};
 }
 /** What this player alone may know. */
 function own(lobby: Lobby, seat: SeatId | null): Own | null {
 	const s = lobby.state;
-	if (!seat || !s.gods?.cards[seat]) return null;
+	if (!seat) return null;
 	const h = hidden(lobby.id);
+	const orders: NonNullable<Own['orders']> = {};
+	for (const b of Object.values(s.battles)) {
+		const given = b.field?.given[seat === b.att ? 'a' : 'd'] ?? 0;
+		if (given > 0 && (seat === b.att || seat === b.def)) orders[b.id] = (h.orders(given, seat) ?? {}) as Orders;
+	}
+	const more = Object.keys(orders).length ? { orders } : {};
+	if (!s.gods?.cards[seat]) return more.orders ? { gods: [], kept: 0, ...more } : null;
 	const gods = drawn(s, seat, h);
-	return { gods, kept: gods.length > 1 ? (h.kept(s.gods.deal, seat) ?? (choosing(s, seat) ? null : 0)) : 0 };
+	return { gods, kept: gods.length > 1 ? (h.kept(s.gods.deal, seat) ?? (choosing(s, seat) ? null : 0)) : 0, ...more };
 }
 
 /** Runs one command. Everything here is synchronous, so commands of a lobby can never overlap. */
@@ -181,6 +190,10 @@ export function run(id: string, seat: SeatId | null, command: Command, receipt?:
 				.run();
 		if (receipt) tx.insert(t.receipt).values({ lobby: id, id: receipt, at: now }).run();
 		if (command.do === 'keepGod') hide(id, seat!, `god:${before.gods!.deal}`, String(command.n));
+		if (command.do === 'orders') {
+			const orders = readOrders(before, seat!, command);
+			if (orders) hide(id, seat!, `orders:${events[0].seq}`, JSON.stringify(orders));
+		}
 		if (back.length) {
 			const from = Math.min(...back);
 			tx.delete(t.snapshot)
@@ -235,7 +248,7 @@ export function run(id: string, seat: SeatId | null, command: Command, receipt?:
 	}
 	if (back.length) lobby.gone = voided(lobby.log as GameEvent[]);
 	send(lobby, back.length ? { t: 'reload' } : { t: 'events', events: JSON.parse(JSON.stringify(events)) });
-	if (events.some((e) => ['deal', 'godKept', 'round', 'gods'].includes(e.type)))
+	if (events.some((e) => ['deal', 'godKept', 'round', 'gods', 'orders', 'field', 'bonuses'].includes(e.type)))
 		for (const [l, who] of lobby.listeners) if (who) l({ t: 'own', own: own(lobby, who) });
 	announce(id, before, state, events);
 	return { ok: true as const, seq: lobby.seq };

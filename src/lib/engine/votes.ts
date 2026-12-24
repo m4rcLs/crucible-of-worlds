@@ -1,6 +1,6 @@
 import { climates, has, kinds, presetKinds, presets, terrains, type Preset } from './catalog.ts';
 import { find, members, TABLE } from './query.ts';
-import { cleanSetting } from './settings.ts';
+import { cleanSetting, linked } from './settings.ts';
 import { need, Tx } from './tx.ts';
 import type { SeatId, Subject, Vote } from './types.ts';
 import { endTurn, startRound } from './rounds.ts';
@@ -190,6 +190,7 @@ function apply(tx: Tx, x: Subject) {
 			break;
 		case 'setting':
 			tx.set(`settings.${x.path}`, cleanSetting(x.path, x.value));
+			tx.set('settings', linked(tx.s.settings));
 			tx.log('setting', { path: x.path, value: x.value });
 			break;
 		case 'paletteAdd': {

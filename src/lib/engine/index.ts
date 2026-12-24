@@ -8,11 +8,12 @@ import { price } from './watch.ts';
 import { generate } from './generator.ts';
 import { activeSeat, find, members, players, TABLE } from './query.ts';
 import { endTurn, startRound } from './rounds.ts';
-import { cleanSetting, defaults, readSettings } from './settings.ts';
+import { cleanSetting, defaults, linked, readSettings } from './settings.ts';
 import { need, Reject, Tx } from './tx.ts';
 import type { Action, Command, Context, Decision, Game, Lang, Phase, SeatId, Subject, WorldMap } from './types.ts';
 import { ENGINE_VERSION } from './types.ts';
 import { cast, openVote, recount, takeBack } from './votes.ts';
+import { finishEarly, giveOrders, vacate } from './war.ts';
 
 export const MAX_PLAYERS = 8;
 const PHASES: Phase[] = ['waiting', 'palette', 'races', 'lands', 'map', 'playing'];
@@ -156,7 +157,8 @@ function removeSeat(tx: Tx, id: SeatId, kicked: boolean) {
 		if (b.att !== id && b.def !== id) continue;
 		if (b.phase === 'choice') {
 			if ((b.winner === 'a' ? b.att : b.def) === id) conclude(tx, b.id, {});
-		} else {
+		} else if (b.phase === 'orders') vacate(tx, b.id);
+		else {
 			if (b.att === id) tx.set(`battles.${b.id}.ok.a`, true);
 			if (b.def === id) tx.set(`battles.${b.id}.ok.d`, true);
 			tryRoll(tx, b.id);
@@ -275,6 +277,7 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 			need(v !== undefined, 'bad');
 			tx.set(`settings.${path}`, v);
 		}
+		tx.set('settings', linked(tx.s.settings));
 		tx.log('setup', { quiet: true });
 	},
 	settings(tx, c) {
@@ -509,6 +512,15 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		if (force || id === b.def) tx.set(`battles.${b.id}.ok.d`, true);
 		tx.log('agree', { quiet: true });
 		tryRoll(tx, b.id);
+	},
+	/** Orders for the own side. The server keeps them until both sides have given theirs. */
+	orders(tx, c) {
+		const id = me(tx);
+		giveOrders(tx, id, c, c.force === true && isLead(tx.s, id));
+	},
+	finish(tx, c) {
+		const id = me(tx);
+		finishEarly(tx, id, c, c.force === true && isLead(tx.s, id));
 	},
 	decide(tx, c) {
 		const id = me(tx);
@@ -749,4 +761,5 @@ export { evolve, replay, voided, patch, Reject } from './tx.ts';
 export { generate, seeded } from './generator.ts';
 export { duration, marchInfo, enemiesAt, carried } from './actions.ts';
 export { sum } from './battle.ts';
+export { armySize, ground, raise, readOrders, refill, troopsKnown, troopsOf } from './war.ts';
 export { cost, total, generate as generateMap, moveArtifact as _moveArtifact, erase as _erase, players };

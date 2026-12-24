@@ -65,7 +65,7 @@ Release **1.0** is the first public version (after M8). **Later** features have 
 | F-44 | Optional terrain, climate and alignment rules, individually switchable | 1.0 |
 | F-47 | Three name suggestions wherever something is named, always editable | 1.0 |
 | F-48 | 24 naming styles with description and live examples, chosen per race | 1.0 |
-| F-41 | HellMarch battles, loose, with odds shown in simple words | Later (M9) |
+| F-41 | HellMarch battles, loose, with odds shown in simple words | Built (M9), off by default |
 | F-42 | [God personas and bonus objectives](11-personas-objectives.md) | Built (M10), off by default |
 | F-43 | HellMarch battles on a tactical map with sieges | Later (M11) |
 

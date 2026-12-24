@@ -69,7 +69,9 @@ explain(state, seat)            → possible actions, costs, locks
 - `context` supplies time and dice, so tests can set both.
 - Events contain **results**, such as the numbers rolled, and are never recalculated.
 - Costs are computed in one place as a list of items (base, surcharge, modifier). The same list appears in the tooltip.
-- Battles implement one interface (`start`, `submit`, `resolve`, `result`). Quick battle, duel and HellMarch are three implementations.
+- Quick battles and duels are in `battle.ts`. Battles with orders have their pure calculation in `field.ts` and their effects on the world in `war.ts`.
+- Orders in battle are secret like the gods: the server keeps them in its own table, and the public event only says that orders were given.
+  They become public with the report of the round.
 - Settings belong to the start event. Old lobbies therefore keep their values when defaults change later.
 - Events carry a version. Older ones are converted when loading.
 

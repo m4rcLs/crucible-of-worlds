@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import * as C from '#lib/engine/catalog.ts';
 import { costKeys, defaults, houseRules, optionalRules } from '#lib/engine/settings.ts';
+import { drills, heroOrders, orderTypes, troopTypes } from '#lib/engine/field.ts';
 import { SIZES } from '#lib/engine/hex.ts';
 import { goalCards, GODS } from '#lib/engine/index.ts';
 import { DISCORD, NOTICES } from '#lib/shared.ts';
@@ -79,6 +80,13 @@ describe('texts', () => {
 			for (const end of ['', '_s']) add(`goal_${age}`, list, end);
 		});
 		add('god_cat', [0, 1, 2]);
+		add('troop', troopTypes);
+		for (const end of ['', '_s']) {
+			add('do', orderTypes, end);
+			add('hero', heroOrders, end);
+		}
+		add('rep', orderTypes);
+		add('drill', drills);
 		add('subject', [...C.subjects, 'none']);
 		add('field', ['craft', 'lore', 'none']);
 		add('notice', NOTICES);
@@ -142,6 +150,7 @@ describe('texts', () => {
 			'ready',
 			'palettePass',
 			'agree',
+			'orders',
 			'equip',
 			'described',
 			'story',
