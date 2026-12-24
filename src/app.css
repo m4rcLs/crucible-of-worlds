@@ -406,6 +406,22 @@
 		color: var(--muted);
 		font-size: 0.875rem;
 	}
+	/* An amount of power. The icon grows with the text. */
+	.points {
+		white-space: nowrap;
+	}
+	.points svg {
+		display: inline-block;
+		width: 1em;
+		height: 1em;
+		margin-right: 0.28em;
+		vertical-align: -0.1em;
+		color: var(--accent);
+	}
+	.btn.main .points svg,
+	[aria-disabled='true'] .points svg {
+		color: inherit;
+	}
 	.term {
 		text-align: inherit;
 		text-decoration: underline dotted;

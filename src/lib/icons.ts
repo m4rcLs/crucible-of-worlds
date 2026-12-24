@@ -16,6 +16,11 @@ export const SYMBOLS: Record<string, string> = {
 	wave: 'M1 9c3-4 6-4 8.5-1.5S15 10 18 7.5c2-1.6 3.5-1.6 5-1v3c-1.5-.6-2.5-.3-4 1-3.7 3-7.5 2.3-10.5 0C6.5 8.7 4.5 9 2.5 12zM1 16.5c3-4 6-4 8.5-1.5s5.5 2.5 8.5 0c2-1.6 3.5-1.6 5-1v3c-1.5-.6-2.5-.3-4 1-3.7 3-7.5 2.3-10.5 0-2-1.8-4-1.5-6 1.5z'
 };
 
+/** Stands for power and for nothing else: a crucible with a spark. Not a symbol that players can choose. */
+const POWER = 'M12 0l5 6-5 6-5-6zM1 13h22v2.8h-2.2c-.6 2.6-2.3 4.4-4.8 5.3V24H8v-2.9c-2.5-.9-4.2-2.7-4.8-5.3H1z';
+/** Filled icons. */
+export const SOLID: Record<string, string> = { ...SYMBOLS, power: POWER };
+
 /** Line icons for the interface, drawn with a stroke. */
 export const ICONS: Record<string, string> = {
 	shape: 'M3 19 9 8l4 6 3-5 5 10zM17 4.5h.01',
@@ -24,7 +29,6 @@ export const ICONS: Record<string, string> = {
 	command: 'M5 22V3M5 4h13l-3 4 3 4H5',
 	advance: 'M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-4 11.6c.8.7 1 1.4 1 2.4h6c0-1 .2-1.7 1-2.4a6.5 6.5 0 0 0-4-11.6Z',
 	fate: 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
-	power: 'M13 2 4 14h7l-1 8 9-12h-7z',
 	undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
 	check: 'm4 12.5 5 5L20 6.5',
 	close: 'M5 5l14 14M19 5 5 19',

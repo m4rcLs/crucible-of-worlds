@@ -10,6 +10,8 @@
 	import Chat from './Chat.svelte';
 	import Dice from './Dice.svelte';
 	import Icon from './Icon.svelte';
+	import Say from './Say.svelte';
+	import { entry } from '#lib/client/points.ts';
 
 	/** What happened, by age and round, in the reader's language. */
 	let {
@@ -192,7 +194,7 @@
 							</span>{/if}
 					</span>
 					<div class="min-w-0 flex-1">
-						<p class="break-words">{sentence(e, s)}</p>
+						<p class="break-words"><Say text={sentence(entry(e), s)} /></p>
 						{#if e.type === 'clash' || e.type === 'duel'}
 							<p class="mt-1 flex flex-wrap items-center gap-2 text-sm">
 								<Dice values={e.data.da} quiet size={18} /><span>:</span><Dice values={e.data.dd} quiet size={18} />

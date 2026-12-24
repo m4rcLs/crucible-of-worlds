@@ -5,6 +5,7 @@
 	import Icon from './Icon.svelte';
 	import Modal from './Modal.svelte';
 	import Rich from './Rich.svelte';
+	import Points from './Points.svelte';
 	/** What the new age is about, and which powers have become cheaper or dearer. */
 	let { age, onclose }: { age: number; onclose: () => void } = $props();
 	const costs = $derived(getLobby().s.settings.costs);
@@ -28,7 +29,7 @@
 						<ul>
 							{#each rows as x, i (x.k)}<li class="rise flex justify-between gap-3" style:--i={i * 0.6 + 2}>
 									<span>{t(`power_${x.k}`)}</span><span class="tabular-nums">
-										<span class="text-muted">{x.old} →</span> <strong>{x.now}</strong>
+										<span class="text-muted">{x.old} →</span> <strong><Points n={x.now} column /></strong>
 									</span>
 								</li>{/each}
 						</ul>

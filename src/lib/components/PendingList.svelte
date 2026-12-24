@@ -6,6 +6,8 @@
 	import Badge from './Badge.svelte';
 	import Icon from './Icon.svelte';
 	import { getMapView } from '#lib/client/map.ts';
+	import Say from './Say.svelte';
+	import { points } from '#lib/client/points.ts';
 	/** What has been declared but not happened yet. */
 	const lobby = getLobby();
 	const view = getMapView();
@@ -43,7 +45,7 @@
 						</span>
 					</button>
 					{#if can(p)}<button type="button" class="btn small" onclick={() => lobby.run({ do: 'hurry', pending: p.id })}>
-							{t('hurry', { n: price })}
+							<Say text={t('hurry', { n: points(price) })} />
 						</button>{/if}
 				</li>
 			{/each}

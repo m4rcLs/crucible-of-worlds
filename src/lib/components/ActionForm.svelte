@@ -45,6 +45,9 @@
 	import Rich from './Rich.svelte';
 	import StylePicker from './StylePicker.svelte';
 	import ThingSelect from './ThingSelect.svelte';
+	import { points, refusal } from '#lib/client/points.ts';
+	import Points from './Points.svelte';
+	import Say from './Say.svelte';
 
 	void symbols;
 	const lobby = getLobby();
@@ -331,7 +334,7 @@
 								type="checkbox"
 								class="accent-accent size-4"
 								bind:checked={() => !!a.pool?.[p.id], (v) => (a.pool = { ...a.pool, [p.id]: v })}
-							/><Badge seat={p} size={20} />{p.name}: {p.pledge!.amount}
+							/><Badge seat={p} size={20} />{p.name}: <Points n={p.pledge!.amount} />
 						</label>
 					{/each}
 					<p class="hint">{t('pool_note')}</p>
@@ -677,7 +680,9 @@
 							<td>{name}</td><td class="text-right tabular-nums">{v}</td>
 						</tr>{/each}{/if}
 				<tr class="text-base font-semibold">
-					<td>{t('cost')}</td><td class="text-right tabular-nums">{t('cost_of', { price: tool.price, power })}</td>
+					<td>{t('cost')}</td><td class="text-right tabular-nums">
+						<Say text={t('cost_of', { price: points(tool.price), power })} />
+					</td>
 				</tr>
 			</tbody>
 		</table>
@@ -687,7 +692,7 @@
 					years: (rounds * s.settings.ages.years[s.age]).toLocaleString(locale())
 				})}
 			</p>{/if}
-		{#if fail}<p class="hint" role="status">{reject(fail.code, fail.params)}</p>{/if}
+		{#if fail}<p class="hint" role="status"><Say text={reject(fail.code, refusal(fail.code, fail.params))} /></p>{/if}
 		<button class="btn main w-full" disabled={!!fail || lobby.busy}>
 			<Icon name="check" />{t(tool.action?.attack ? 'confirm_attack' : 'confirm')}
 		</button>

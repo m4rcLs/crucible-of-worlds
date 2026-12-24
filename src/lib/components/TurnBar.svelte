@@ -5,6 +5,8 @@
 	import Badge from './Badge.svelte';
 	import Icon from './Icon.svelte';
 	import Term from './Term.svelte';
+	import Say from './Say.svelte';
+	import { points } from '#lib/client/points.ts';
 	/** Whose turn it is, what ending it would mean, and the wish for the next age. */
 	const lobby = getLobby();
 	const s = $derived(lobby.s);
@@ -59,7 +61,7 @@
 			<p class="flex-1 max-sm:basis-full sm:min-w-72">
 				<strong>{t('your_turn')}</strong>
 				<span class="hint">
-					{t('keep_power', { n: power })}
+					<Say text={t('keep_power', { n: points(power) })} />
 					{#if bonus}<Term id="lowbonus" text={t('keep_bonus', { n: bonus })} />{:else}<Term
 							id="lowbonus"
 							text={t('keep_none')}

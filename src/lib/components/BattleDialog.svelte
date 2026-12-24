@@ -9,6 +9,9 @@
 	import Icon from './Icon.svelte';
 	import Modal from './Modal.svelte';
 	import Term from './Term.svelte';
+	import Points from './Points.svelte';
+	import Say from './Say.svelte';
+	import { points } from '#lib/client/points.ts';
 
 	let { id, onclose }: { id: string; onclose: () => void } = $props();
 	const lobby = getLobby();
@@ -226,7 +229,7 @@
 						<legend class="label">{t('city_fate', { name: s.cities[b.city].name })}</legend>
 						{#each ['occupy', 'ruin', 'leave', 'erase'] as f (f)}<label class="flex items-start gap-2 py-1">
 								<input type="radio" class="accent-accent mt-1.5" bind:group={city} value={f} /><span>
-									{t(`city_${f}`)}{f === 'erase' ? ` (${cityPrice})` : ''}<span class="hint block">
+									{t(`city_${f}`)}{#if f === 'erase'}&nbsp;(<Points n={cityPrice} />){/if}<span class="hint block">
 										{t(`city_${f}_s`)}
 									</span>
 								</span>
@@ -235,7 +238,7 @@
 				{/if}
 				{#if b.losers.length}
 					<fieldset>
-						<legend class="label">{t('destroy_armies', { n: armyPrice })}</legend>
+						<legend class="label"><Say text={t('destroy_armies', { n: points(armyPrice) })} /></legend>
 						{#each b.losers as x (x)}<label class="flex items-center gap-2 py-0.5">
 								<input
 									type="checkbox"
@@ -270,7 +273,9 @@
 					<Icon name="dice" />{t(agreed && !both ? 'agree_waiting' : 'agree')}
 				</button>{/if}
 		{:else if mine}
-			<button type="button" class="btn main" onclick={decide}>{t('decide')}{price ? ` · ${price}` : ''}</button>
+			<button type="button" class="btn main" onclick={decide}>
+				{t('decide')}{#if price}&nbsp;· <Points n={price} />{/if}
+			</button>
 		{:else if lobby.isLead}
 			<button type="button" class="btn" onclick={() => lobby.run({ do: 'decide', battle: id, force: true })}>
 				{t('decide_force')}

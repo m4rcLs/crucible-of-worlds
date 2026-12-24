@@ -12,6 +12,8 @@
 	import PendingList from './PendingList.svelte';
 	import Pledge from './Pledge.svelte';
 	import Term from './Term.svelte';
+	import Points from './Points.svelte';
+	import { refusal } from '#lib/client/points.ts';
 
 	const lobby = getLobby();
 	const tool = getTool();
@@ -26,7 +28,7 @@
 	$effect(() => {
 		if (tool.key) used = true;
 	});
-	const lock = (o: Option) => (o.lock ? t(`lock_${o.lock.code.slice(4)}`, o.lock.params) : '');
+	const lock = (o: Option) => (o.lock ? t(`lock_${o.lock.code.slice(4)}`, refusal(o.lock.code, o.lock.params)) : '');
 	const about = (o: Option) => ({
 		title: t(`power_${o.key}`),
 		text: t(`tip_${o.key}`) + (o.lock ? `\n\n${lock(o)}` : ''),
@@ -40,7 +42,7 @@
 	<div class="h-full overflow-y-auto p-3 {used ? 'from-left' : ''}">
 		<div class="mb-3 flex items-baseline gap-2">
 			<span class="font-serif text-4xl font-semibold" style:--gap="3.9rem">
-				<Count value={lobby.seat?.power ?? 0} delta />
+				<Points><Count value={lobby.seat?.power ?? 0} delta /></Points>
 			</span>
 			<Term id="power" />
 			{#if roll}<span class="hint ml-auto" title={t('dice')}>
@@ -80,7 +82,7 @@
 										name="lock"
 										size={14}
 									/>{/if}
-								<span class="tabular-nums {o.can ? 'font-semibold' : ''}">{o.price}</span>
+								<span class="tabular-nums {o.can ? 'font-semibold' : ''}"><Points n={o.price} column /></span>
 							</button>
 							<button
 								type="button"

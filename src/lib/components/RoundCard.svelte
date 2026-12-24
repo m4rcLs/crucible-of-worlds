@@ -6,6 +6,7 @@
 	import Badge from './Badge.svelte';
 	import Dice from './Dice.svelte';
 	import Icon from './Icon.svelte';
+	import Points from './Points.svelte';
 	/** The dice of the round: power for everyone, and the roll for the order of turns. */
 	let { onclose }: { onclose: () => void } = $props();
 	const lobby = getLobby();
@@ -33,7 +34,7 @@
 	<table class="w-full text-sm">
 		<thead>
 			<tr class="text-muted text-left">
-				<th class="font-normal">{t('order_of_turns')}</th><th class="font-normal">{t('power_gain')}</th><th
+				<th class="font-normal">{t('order_of_turns')}</th><th class="font-normal"><Points n={t('power_gain')} /></th><th
 					class="font-normal"
 				>
 					{t('initiative')}

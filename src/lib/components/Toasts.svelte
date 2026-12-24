@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { rise, settle } from '#lib/client/motion.ts';
 	import { toasts } from '#lib/client/toast.svelte.ts';
+	import Say from './Say.svelte';
 	let box = $state<HTMLElement>();
 	$effect(() => {
 		if (!box) return;
@@ -14,7 +15,7 @@
 <div bind:this={box} popover="manual" class="toasts" role="status" aria-live="polite">
 	{#each toasts.list as x (x.id)}
 		<p class="card high px-4 py-2.5 {x.bad ? 'text-bad' : 'text-text'}" transition:rise={{ y: 24 }} animate:settle>
-			{x.text}
+			<Say text={x.text} />
 		</p>
 	{/each}
 </div>

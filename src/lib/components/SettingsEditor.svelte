@@ -3,6 +3,7 @@
 	import { settingName, settingValue } from '#lib/content/chronicle.ts';
 	import { changedSettings, costKeys, defaults, optionalRules } from '#lib/engine/settings.ts';
 	import { t } from '#lib/i18n.ts';
+	import Points from './Points.svelte';
 
 	/** Every single value. During the game a change is proposed to everyone instead. */
 	let { readonly = false, propose = false }: { readonly?: boolean; propose?: boolean } = $props();
@@ -82,7 +83,7 @@
 	{:else}<p class="hint">{t('settings_same')}</p>{/if}
 </section>
 <details class="border-line border-t py-2" open>
-	<summary class="font-serif text-lg font-semibold">{t('settings_costs')}</summary>
+	<summary class="font-serif text-lg font-semibold"><Points n={t('settings_costs')} /></summary>
 	<div class="overflow-x-auto">
 		<table class="mt-2 w-full">
 			<thead>
@@ -105,7 +106,9 @@
 </details>
 {#each groups as [g, paths] (g)}
 	<details class="border-line border-t py-2">
-		<summary class="font-serif text-lg font-semibold">{t(`settings_${g}`)}</summary>
+		<summary class="font-serif text-lg font-semibold">
+			{#if g === 'power'}<Points n={t('settings_power')} />{:else}{t(`settings_${g}`)}{/if}
+		</summary>
 		{#if g === 'durations'}<p class="hint mt-1">{t('settings_durations_note')}</p>{/if}
 		<ul class="mt-2 space-y-1.5">
 			{#each paths as p (p)}

@@ -3,6 +3,8 @@
 	import { ui } from '#lib/client/ui.svelte.ts';
 	import { isTerm } from '#lib/content/glossary.ts';
 	import { t } from '#lib/i18n.ts';
+	import Points from './Points.svelte';
+	import Say from './Say.svelte';
 	let box = $state<HTMLElement>();
 	let w = $state(0);
 	const x = $derived(tips.open ? Math.max(8, Math.min(innerWidth - w - 8, tips.open.x - w / 2)) : 0);
@@ -38,8 +40,10 @@
 	onclick={(e) => e.stopPropagation()}
 >
 	{#if tips.open}
-		{#if tips.open.title}<strong class="block font-serif text-base">{tips.open.title}</strong>{/if}
-		<span class="block whitespace-pre-line">{tips.open.text}</span>
+		{#if tips.open.title}<strong class="block font-serif text-base">
+				{#if tips.open.glossary === 'power'}<Points n={tips.open.title} />{:else}{tips.open.title}{/if}
+			</strong>{/if}
+		<span class="block whitespace-pre-line"><Say text={tips.open.text} /></span>
 		{#if tips.open.rows?.length}
 			<table class="mt-1.5 w-full">
 				<tbody>

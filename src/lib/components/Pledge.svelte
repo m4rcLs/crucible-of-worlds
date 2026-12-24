@@ -3,6 +3,9 @@
 	import { players } from '#lib/engine/index.ts';
 	import { t } from '#lib/i18n.ts';
 	import Term from './Term.svelte';
+	import Icon from './Icon.svelte';
+	import Say from './Say.svelte';
+	import { points } from '#lib/client/points.ts';
 	/** Promise power to somebody else for a new race. */
 	const lobby = getLobby();
 	const s = $derived(lobby.s);
@@ -18,7 +21,7 @@
 		<div class="mt-2 space-y-2">
 			<p class="hint"><Term id="pledge" />: {t('pledge_note')}</p>
 			{#if mine}
-				<p>{t('pledge_now', { n: mine.amount, name: s.seats[mine.to]?.name ?? '' })}</p>
+				<p><Say text={t('pledge_now', { n: points(mine.amount), name: s.seats[mine.to]?.name ?? '' })} /></p>
 				<button type="button" class="btn small" onclick={() => lobby.run({ do: 'pledge', amount: 0 })}>
 					{t('pledge_stop')}
 				</button>
@@ -29,6 +32,7 @@
 								{p.name}
 							</option>{/each}
 					</select>
+					<span class="text-accent self-center"><Icon name="power" /></span>
 					<input
 						class="field !w-20"
 						type="number"

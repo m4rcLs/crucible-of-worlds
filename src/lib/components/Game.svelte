@@ -25,6 +25,7 @@
 	import TurnBar from './TurnBar.svelte';
 	import Votes from './Votes.svelte';
 	import WorldMenu from './WorldMenu.svelte';
+	import Points from './Points.svelte';
 
 	const lobby = getLobby();
 	const tool = new Tool(lobby);
@@ -144,7 +145,7 @@
 						></span>
 					</span>
 					<span class="max-w-24 truncate text-sm max-xl:hidden">{p.name}</span>
-					<span class="text-sm font-semibold"><Count value={p.power} /></span>
+					<span class="text-sm font-semibold"><Points><Count value={p.power} /></Points></span>
 				</li>
 			{/each}
 		</ul>
@@ -204,7 +205,7 @@
 				{#if tool.key && tool.hexes.length}
 					<div class="absolute bottom-3 left-3 z-10 flex gap-2 lg:hidden" transition:rise>
 						<button type="button" class="btn main" disabled={!tool.check?.ok} onclick={() => tool.confirm()}>
-							<Icon name="check" />{t('confirm')} · {tool.price}
+							<Icon name="check" />{t('confirm')} · <Points n={tool.price} />
 						</button>
 						<button type="button" class="btn sm:hidden" onclick={() => (part = 'actions')}>{t('details')}</button>
 					</div>
@@ -262,7 +263,7 @@
 	</div>
 	<TurnBar />
 	<nav class="paper glide line border-line flex border-t lg:hidden" aria-label={t('views')} {@attach glide}>
-		{#each [['map', 'world'], ['actions', 'power'], ['side', 'book']] as const as [x, icon] (x)}
+		{#each [['map', 'world'], ['actions', 'brush'], ['side', 'book']] as const as [x, icon] (x)}
 			{#if x !== 'actions' || s.phase === 'playing'}
 				<button
 					type="button"

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { ICONS, SYMBOLS } from '#lib/icons.ts';
+	import { ICONS, SOLID } from '#lib/icons.ts';
 	let { name, size = 18, label = '' }: { name: string; size?: number; label?: string } = $props();
-	const solid = $derived(SYMBOLS[name]);
+	const solid = $derived(SOLID[name]);
 </script>
 
 <svg

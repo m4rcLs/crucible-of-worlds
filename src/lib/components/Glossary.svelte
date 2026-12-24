@@ -3,6 +3,7 @@
 	import { COSTS, type Settings } from '#lib/engine/settings.ts';
 	import { t } from '#lib/i18n.ts';
 	import Rich from './Rich.svelte';
+	import Points from './Points.svelte';
 
 	/** All terms with search. Prices are those of the world that is open, not just the rulebook's. */
 	let { focus = '', costs = COSTS as unknown as Settings['costs'] }: { focus?: string; costs?: Settings['costs'] } =
@@ -37,13 +38,17 @@
 				class:font-medium={focus === x.id}
 				{@attach show}
 			>
-				<h3>{t(`g_${x.id}_t`)}</h3>
+				<h3>
+					{#if x.id === 'power'}<Points n={t('g_power_t')} />{:else}{t(`g_${x.id}_t`)}{/if}
+				</h3>
 				<p class="mt-1 whitespace-pre-line"><Rich text={t(`g_${x.id}_l`)} skip={x.id} /></p>
 				{#if x.costs}
 					<table class="mt-2 text-sm">
 						<thead>
 							<tr class="text-muted text-left">
-								<th class="pr-4 font-normal">{t('cost')}</th>{#each [0, 1, 2] as a (a)}<th class="pr-4 font-normal">
+								<th class="pr-4 font-normal"><Points n={t('cost')} /></th>{#each [0, 1, 2] as a (a)}<th
+										class="pr-4 font-normal"
+									>
 										{t(`age_${a}`)}
 									</th>{/each}
 							</tr>

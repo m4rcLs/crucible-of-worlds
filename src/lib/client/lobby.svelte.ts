@@ -12,6 +12,7 @@ import { reject } from '#lib/content/chronicle.ts';
 import { t } from '#lib/i18n.ts';
 import type { ChatLine, LogEntry, StreamMessage } from '#lib/shared.ts';
 import { prefs } from './prefs.svelte.ts';
+import { refusal } from './points.ts';
 import { toast } from './toast.svelte.ts';
 
 export interface Snapshot {
@@ -151,7 +152,7 @@ export class Lobby {
 				try {
 					const r = await api(this.url('cmd'), 'POST', { id, command });
 					if (!r.ok) {
-						if (!quiet) toast(reject(r.code, r.params), true);
+						if (!quiet) toast(reject(r.code, refusal(r.code, r.params)), true);
 						return r;
 					}
 					// The change normally arrives by the live connection. If not, fetch it.

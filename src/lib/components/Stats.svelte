@@ -6,6 +6,7 @@
 	import { terrains } from '#lib/engine/catalog.ts';
 	import { t } from '#lib/i18n.ts';
 	import Badge from './Badge.svelte';
+	import Points from './Points.svelte';
 	/** The world in numbers. */
 	const lobby = getLobby();
 	const s = $derived(lobby.s);
@@ -76,7 +77,9 @@
 			{#each seats as { p, all } (p.id)}
 				<li>
 					<div class="flex items-center gap-2">
-						<Badge seat={p} size={20} /><span class="flex-1">{p.name}</span><strong class="tabular-nums">{all}</strong>
+						<Badge seat={p} size={20} /><span class="flex-1">{p.name}</span><strong class="tabular-nums">
+							<Points n={all} />
+						</strong>
 					</div>
 					{@render bar(all / most, p.color)}
 					{#if all}<p class="hint mt-0.5">
