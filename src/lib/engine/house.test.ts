@@ -73,6 +73,14 @@ describe('table rules and app agree', () => {
 			expect(VALUE[i]).toEqual(Object.fromEntries(rows));
 		});
 	});
+	it('on every name, so that the printed page fits this document', () => {
+		const text = JSON.parse(readFileSync('messages/en.json', 'utf8')) as Record<string, string>;
+		ages.forEach((_, age) => {
+			for (const god of GODS[age].keys()) expect(doc).toContain(`| **${text[`god_${age}_${god}_t`]}** ·`);
+			for (const c of goalCards[age])
+				expect(doc).toContain(`| ${c.replace('h', '♥').replace('s', '♠')} | **${text[`goal_${age}_${c}`]}.**`);
+		});
+	});
 	it('on which objectives need an explanation', () => {
 		const plan = readFileSync('docs/planning/11-personas-objectives.md', 'utf8');
 		ages.forEach((age, i) => {

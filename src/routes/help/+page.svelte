@@ -9,6 +9,7 @@
 	<ol class="my-2 list-decimal space-y-1 pl-6">
 		{#each [1, 2, 3, 4, 5] as n (n)}<li>{t(`help_step_${n}`)}</li>{/each}
 	</ol>
+	<p><a href="/table">{t('help_table')}</a></p>
 	<h2>{t('glossary')}</h2>
 	<p>{t('help_text')} {t('help_prices')}</p>
 	<div class="mt-4"><Glossary /></div>

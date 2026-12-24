@@ -127,6 +127,12 @@ Details in [11-personas-objectives.md](11-personas-objectives.md), rules in [tab
 |---|---|---|
 | D-93 | Typeface | Alegreya for headings, stories and map names, Alegreya Sans for everything else. Served by our own server |
 
+## At the table
+
+| ID | Topic | Decision |
+|---|---|---|
+| D-94 | Cards for gods and objectives | One ordinary deck of 52 cards and 3d6. A page to print instead of our own cards |
+
 Filled in by me, tell me if something is wrong: with 6 to 8 players everyone draws one god, because there are ten per age.
 An ordinary deck of playing cards replaces printed cards. The objective row always holds at least one simple objective. At most one objective per turn.
 

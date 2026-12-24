@@ -529,6 +529,9 @@
 		margin-inline: auto;
 		padding: 1.5rem 1rem 4rem;
 	}
+	.prose-page.wide {
+		max-width: 68rem;
+	}
 	.prose-page h2 {
 		margin: 1.8rem 0 0.4rem;
 	}
@@ -642,4 +645,30 @@
 }
 :root[data-motion='still'] ::details-content {
 	transition: none !important;
+}
+
+/* On paper: black on white, whatever the screen looks like. */
+@media print {
+	:root:root {
+		color-scheme: light;
+		--bg: #fff;
+		--panel: #fff;
+		--line: #b9b2a4;
+		--text: #000;
+		--muted: #444;
+		--bad: #a4281b;
+	}
+	html {
+		background: none;
+	}
+	.prose-page {
+		max-width: none;
+		padding: 0;
+	}
+	.prose-page h1 {
+		margin: 0;
+	}
+}
+@page {
+	margin: 11mm;
 }

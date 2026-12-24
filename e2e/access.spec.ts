@@ -137,7 +137,7 @@ for (const scheme of ['light', 'dark'] as const)
 		test('pages', async ({ browser, server }) => {
 			const page = await person(browser, server, { colorScheme: scheme });
 			const all: string[] = [];
-			for (const path of ['/', '/help', '/credits', '/privacy', '/imprint']) {
+			for (const path of ['/', '/help', '/table', '/credits', '/privacy', '/imprint']) {
 				await page.goto(path);
 				all.push(...(await faults(page, path)));
 			}

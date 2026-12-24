@@ -225,7 +225,7 @@ Design: [11-personas-objectives.md](11-personas-objectives.md)
 - [x] T-1005 God personas: drawing, counting, reveal, epilogue **L**
 - [x] T-1006 Bonus objectives: piles, row, recognition, reward **L**
 - [x] T-1007 Texts in English and German **S**
-- [ ] T-1008 Printable cards **S**
+- [x] T-1008 A page to print for the table, `/table`, instead of printable cards: rules, one list per age, tally sheet, for any deck of 52 cards **S**
 
 ## Public statistics
 

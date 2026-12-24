@@ -123,6 +123,12 @@ public event about it. The read-only link and exports contain nothing secret. He
 - Whoever joins late draws from the remaining gods, if there are any. Gods of removed players are not replaced.
 - A world with only one player can use the objectives. A god persona works too, but without the guessing.
 
+## At the table
+
+The page `/table` holds the rules, one list per age and the tally sheet, in both languages. It prints on five pages of A4.
+An ordinary deck of 52 cards and three dice are enough, so there are no printable cards of our own (D-94).
+The lists come from the same data as the game, and a test compares their names and numbers with [table-rules.md](../table-rules.md).
+
 ## Not taken over
 
 A vote for the most inspiring creation (+3 power) and titles for three fulfilled objectives: both bring back a winner.
@@ -133,4 +139,3 @@ A few of the earlier objective ideas are left out because they overlap with othe
 
 1. Try the numbers in a real game, at the table or in the app: marks of all ten gods and objectives fulfilled per age (T-1002).
 2. Adjust marks, scale and rewards if needed, in the lists and in [table-rules.md](../table-rules.md) together.
-3. Printable cards. An ordinary deck of cards does the job until then.
