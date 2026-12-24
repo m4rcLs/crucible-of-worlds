@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
-	import { sentence, reject } from '#lib/content/chronicle.ts';
+	import { sentence } from '#lib/content/chronicle.ts';
 	import { stories } from '#lib/content/lore.ts';
 	import { locale, t } from '#lib/i18n.ts';
 	import type { LogEntry } from '#lib/shared.ts';
@@ -147,7 +147,6 @@
 		war: 'swords',
 		table: 'vote'
 	};
-	void reject;
 </script>
 
 <div class="p-3">

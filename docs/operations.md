@@ -1,0 +1,131 @@
+# Operations
+
+One container behind nginx. All data is in one volume: the database, a key file and the nightly backups.
+
+**Only ever run one instance.** Every world is processed in the memory of that instance.
+
+## Installation
+
+Needs podman with podman-compose, nginx and a certificate for the domain.
+
+1. Get the source code onto the server and fill in the settings:
+
+   ```bash
+   cp deploy/.env.example deploy/.env
+   ```
+
+   `ORIGIN` must be exactly the public address. With a wrong value, every action in the game is refused.
+   `OPERATOR_NAME`, `OPERATOR_ADDRESS` (lines separated by `|`) and `OPERATOR_EMAIL` appear in the imprint and the
+   privacy notice. Read both pages and adapt them to your situation before opening the site.
+
+2. Build and start:
+
+   ```bash
+   podman-compose -f deploy/compose.yaml up -d --build
+   ```
+
+3. Copy `deploy/nginx.conf` to your nginx sites, add the certificate paths, then:
+
+   ```bash
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+4. Check. The answer is `{"ok":true}`:
+
+   ```bash
+   curl https://worlds.m4rcls.de/health
+   ```
+
+### Start after a reboot
+
+Containers of a normal user only start by themselves if the user's services run without a login:
+
+```bash
+sudo loginctl enable-linger "$USER"
+```
+
+```bash
+systemctl --user enable podman-restart.service
+```
+
+`podman-restart` only covers containers with the restart policy `always`. That is what `deploy/compose.yaml` sets.
+
+## Update
+
+```bash
+git pull
+```
+
+```bash
+podman-compose -f deploy/compose.yaml up -d --build
+```
+
+Changes to the database run by themselves at the start. Open browsers reconnect after a few seconds, nobody loses anything.
+Make a backup first (next section): an older version cannot read a newer database.
+
+## Backup
+
+Every night after 3:00 (UTC) the app writes a consistent copy to `/data/backups` and keeps the last 14.
+Copy them to another machine, together with `/data/secret.key`. Without the key, the Discord addresses in the database are
+unreadable; everything else works.
+
+Backup right now:
+
+```bash
+podman exec crucible node -e "new (require('better-sqlite3'))('/data/worlds.sqlite').backup('/data/backups/manual.sqlite').then(()=>console.log('done'))"
+```
+
+Copy to the current folder:
+
+```bash
+podman cp crucible:/data/backups ./worlds-backups
+```
+
+## Restore
+
+1. Stop the app:
+
+   ```bash
+   podman-compose -f deploy/compose.yaml stop
+   ```
+
+2. Put the backup in place. The two extra files of the old database must go, otherwise it would mix with the backup:
+
+   ```bash
+   podman run --rm -v crucible_worlds:/data localhost/crucible-of-worlds:latest sh -c "cd /data && mkdir -p old && mv worlds.sqlite* old/ && cp backups/worlds-2027-01-31.sqlite worlds.sqlite"
+   ```
+
+3. Start again and look at a world. Then delete `/data/old`.
+
+   ```bash
+   podman-compose -f deploy/compose.yaml start
+   ```
+
+## Looking after it
+
+- **Log:** `podman logs crucible`. It contains errors, reports and backups, but no names, texts or links to seats.
+- **Reports:** players can report a world. The log shows a line with `"msg":"report"`. Read them:
+
+  ```bash
+  podman exec crucible node -e "console.table(new (require('better-sqlite3'))('/data/worlds.sqlite',{readonly:true}).prepare('select id,lobby,reason,datetime(at/1000,\'unixepoch\') at from report order by id desc limit 20').all())"
+  ```
+
+  The world is at `/l/<lobby>`. To delete it, stop the app, then:
+
+  ```bash
+  podman run --rm -v crucible_worlds:/data localhost/crucible-of-worlds:latest node -e "const d=new (require('better-sqlite3'))('/data/worlds.sqlite');d.pragma('foreign_keys=ON');console.log(d.prepare('delete from lobby where id=?').run('LOBBY'))"
+  ```
+
+- **Deletion:** worlds that never started go after 30 days, others after 12 months without activity, with 30 days' notice.
+- **Web server log:** nginx normally records IP addresses. Keep that log short (a week is common) and make sure the privacy
+  notice matches.
+
+## Settings
+
+| Variable | Meaning |
+|---|---|
+| `ORIGIN` | Public address, for example `https://worlds.m4rcls.de` |
+| `ADDRESS_HEADER`, `XFF_DEPTH` | Where the visitor's address comes from. Without them, all visitors share one limit |
+| `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL` | Imprint and privacy notice |
+| `SOURCE_URL` | Link to the source code on the credits page |
+| `DATA_DIR` | Data folder, `/data` in the container |

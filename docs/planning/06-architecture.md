@@ -37,7 +37,7 @@ Versions checked on 24 December 2026.
 | Live updates | Server-Sent Events plus normal POST requests | See below |
 | Validation | Valibot | Small, same schemas for browser and server |
 | Languages | Paraglide JS 3 | Missing or misspelled keys fail the build |
-| Interface | Tailwind CSS 4, Bits UI 2 | Accessible tooltips, dialogs and menus without a fixed look |
+| Interface | Tailwind CSS 4, the browser's own `<dialog>` | Accessible dialogs without a fixed look. Bits UI was planned but turned out not to be needed |
 | Map | Canvas 2D, own small hex library | See below |
 | Generator | `simplex-noise` 4 with seed | Same seed, same world |
 | Push | `web-push` 4 | Standard protocol without an external provider account |
@@ -184,18 +184,20 @@ VM
 ```
 src/
   lib/engine/      rules engine (no Svelte, no database)
-    powers/        one file per power
-    battle/        quick battle, duel, HellMarch
-    settings/      schema and rulebook defaults
-  lib/map/         hex library, renderer, themes, generator
-  lib/content/     glossary and rule texts, en and de
+  lib/map/         layout, renderer, looks, weather
+  lib/names/       name generator and 24 styles
+  lib/content/     glossary, sentences of the chronicle, longer pages
+  lib/client/      connection, settings and state in the browser
   lib/components/  interface
-  lib/server/      lobby service, database, push, Discord
+  lib/server/      worlds, database, push, Discord, deletion
   routes/          pages and endpoints
+  service-worker/  push messages, faster loading
 messages/          interface texts, en.json and de.json
-deploy/            compose file, nginx site configuration, backup
-tests/             end-to-end tests
-docs/              planning, later also operations
+drizzle/           database migrations
+deploy/            container, compose file, nginx site configuration
+e2e/               browser tests
+scripts/           load test
+docs/              planning and operations
 ```
 
 A lint rule prevents `engine/` from importing anything outside its folder.

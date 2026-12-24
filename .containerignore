@@ -5,4 +5,10 @@ node_modules
 build
 data
 docs
-tests
+e2e
+.claude
+.github
+test-results
+playwright-report
+**/.env
+**/.env.*
