@@ -143,6 +143,14 @@ for (const scheme of ['light', 'dark'] as const)
 			}
 			expect(all).toEqual([]);
 		});
+		test('statistics', async ({ browser, server }) => {
+			const page = await person(browser, server, { colorScheme: scheme });
+			await create(page, 'Aldermoor', 'Ann');
+			await begin(page);
+			await page.goto('/statistics');
+			await expect(page.getByRole('heading', { name: 'Terrains' })).toBeVisible();
+			expect(await faults(page, 'statistics')).toEqual([]);
+		});
 		test('set-up', async ({ browser, server }) => {
 			const page = await person(browser, server, { colorScheme: scheme });
 			await create(page, 'Aldermoor', 'Ann');

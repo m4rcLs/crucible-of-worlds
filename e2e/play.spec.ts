@@ -1,6 +1,8 @@
 import { active, begin, clickMap, create, expect, join, myTurn, person, power, test, visitor } from './fixtures.ts';
 
 test('two players set up a world together, step by step', async ({ browser, server, watch }) => {
+	// Two browsers and five steps: slow when other tests share the processor.
+	test.setTimeout(90_000);
 	const ann = await person(browser, server);
 	const ben = await person(browser, server);
 	watch(ann);

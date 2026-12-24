@@ -2,10 +2,12 @@ import { and, asc, desc, eq, gt, gte, inArray, lt } from 'drizzle-orm';
 import { choosing, decide, drawn, ENGINE_VERSION, newGame, readOrders, replay, voided } from '#lib/engine/index.ts';
 import type { Command, Game, GameEvent, Hidden, Lang, SeatId } from '#lib/engine/index.ts';
 import type { Orders } from '#lib/engine/field.ts';
+import { tally, type Sums, type Tally } from '#lib/engine/tally.ts';
 import type { ChatLine, LogEntry, Own, StreamMessage } from '#lib/shared.ts';
 import { d6, hash, newCode, newId, newToken, random, shuffled } from './crypto.ts';
 import { db } from './db.ts';
 import { announce } from './notify.ts';
+import { bury } from './numbers.ts';
 import * as t from './schema.ts';
 
 type Listener = (m: StreamMessage) => void;
@@ -83,7 +85,7 @@ export function get(id: string): Lobby | null {
 	return lobby;
 }
 
-export function create(name: string, language: Lang): string {
+export function create(name: string, language: Lang, practice = false): string {
 	const id = newId();
 	const now = Date.now();
 	for (let i = 0; ; i++) {
@@ -94,6 +96,7 @@ export function create(name: string, language: Lang): string {
 					code: newCode(),
 					name,
 					language,
+					practice,
 					engineVersion: ENGINE_VERSION,
 					createdAt: now,
 					lastActivity: now
@@ -396,13 +399,44 @@ export function seatOf(id: string, token: string | undefined): SeatId | null {
 			.get()?.id ?? null
 	);
 }
+export const lastSeq = (id: string): number =>
+	db.select({ seq: t.event.seq }).from(t.event).where(eq(t.event.lobby, id)).orderBy(desc(t.event.seq)).limit(1).get()
+		?.seq ?? 0;
 export const row = (id: string) => db.select().from(t.lobby).where(eq(t.lobby.id, id)).get();
 export const byCode = (code: string) => db.select().from(t.lobby).where(eq(t.lobby.code, code.toUpperCase())).get();
 export const byReadToken = (token: string) => db.select().from(t.lobby).where(eq(t.lobby.readToken, token)).get();
 
+/** Counts a world for the public numbers. Reads it from the database, so that nothing stays in memory. */
+export function count(id: string): { seq: number; tally: Tally | null } {
+	const events = readEvents(id);
+	const from = base(id);
+	const state = replay(
+		from.state,
+		events.filter((e) => e.seq > from.seq)
+	);
+	const gone = voided(events);
+	return {
+		seq: events.at(-1)?.seq ?? 0,
+		tally: tally(
+			state,
+			events.filter((e) => !gone.has(e.seq))
+		)
+	};
+}
+
 export function remove(id: string) {
 	broadcast(id, { t: 'gone' });
-	db.delete(t.lobby).where(eq(t.lobby.id, id)).run();
+	let sums: Sums | undefined;
+	try {
+		if (row(id)?.practice === false) sums = count(id).tally?.sums;
+	} catch (e) {
+		// Deleting must always work, even if a world can no longer be counted.
+		console.error('count', e);
+	}
+	db.transaction((tx) => {
+		bury(sums);
+		tx.delete(t.lobby).where(eq(t.lobby.id, id)).run();
+	});
 	open.delete(id);
 }
 

@@ -113,6 +113,14 @@ Details in [11-personas-objectives.md](11-personas-objectives.md), rules in [tab
 | D-88 | Table rules | In English for now |
 | D-89 | In the app | Two separate options of a world, off by default. Built without a trial round first |
 
+## Public statistics
+
+| ID | Topic | Decision |
+|---|---|---|
+| D-90 | Access | A public page, no admin access |
+| D-91 | Deleted worlds | Count only in the total sums, which never shrink. All other numbers cover existing worlds only |
+| D-92 | Practice worlds | Never count |
+
 Filled in by me, tell me if something is wrong: with 6 to 8 players everyone draws one god, because there are ten per age.
 An ordinary deck of playing cards replaces printed cards. The objective row always holds at least one simple objective. At most one objective per turn.
 

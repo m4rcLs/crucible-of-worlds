@@ -104,6 +104,7 @@ erDiagram
 | `comment` | id, lobby, event, seat, text, time |
 | `push_subscription` | seat, address, keys, selected events |
 | `webhook` | lobby, address (encrypted), selected events |
+| `tally` | lobby, sequence number, what the world adds to the public statistics as JSON |
 | `secret` | lobby, seat (empty for the world), key, value. Never part of the public state, see [secret gods](11-personas-objectives.md#secrecy) |
 
 A snapshot is saved at the end of every round, so loading never has to replay the whole history.
@@ -165,6 +166,19 @@ To be checked before launch; this is not legal advice.
 - Discord: the lobby shows that names and events are sent to Discord when a webhook is active.
 - A player can have their name removed. Their contributions to the world stay, under a neutral name.
 - Automatic deletion according to D-30. The notice appears in the lobby, by push and on Discord 30 days beforehand.
+
+## Public statistics
+
+The page `/statistics` adds up all worlds. It contains counts only: no names, texts, links or anything still secret.
+
+- **Counting:** the engine turns a world and its history into a tally (`tally.ts`). Undone events do not count. The result is stored per world and only counted again after something has happened there.
+- **Refreshing:** at most every ten minutes, when someone opens the page. Other requests are let through between two worlds.
+- **Sums:** when a world is deleted, its sums are added to those of all earlier deleted worlds. The highest sums ever shown are stored too, so taking back a round never lowers them.
+- **Everything else** covers existing worlds only.
+- **Which worlds:** those whose First Age has begun. Practice worlds are marked when they are created and never count.
+- **Gods** count only once they have been revealed.
+
+With very few worlds, the numbers practically describe a single one, although without its name.
 
 ## Hosting
 

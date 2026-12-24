@@ -4,6 +4,7 @@ import * as C from '#lib/engine/catalog.ts';
 import { costKeys, defaults, houseRules, optionalRules } from '#lib/engine/settings.ts';
 import { drills, heroOrders, orderTypes, troopTypes } from '#lib/engine/field.ts';
 import { SIZES } from '#lib/engine/hex.ts';
+import { recordKeys, steps, sums } from '#lib/engine/tally.ts';
 import { goalCards, GODS } from '#lib/engine/index.ts';
 import { DISCORD, NOTICES } from '#lib/shared.ts';
 import { groups, terms } from './glossary.ts';
@@ -118,6 +119,14 @@ describe('texts', () => {
 				)
 			)
 		);
+		add('numbers_sum', sums);
+		add('numbers_record', recordKeys);
+		add('numbers_pace', steps.pace.keys());
+		add('numbers_align', ['land', 'race', 'city', 'avatar']);
+		add('numbers_fate', ['alive', 'returned', 'fallen']);
+		add('numbers_relation', ['war', 'alliance']);
+		add('numbers_battle', ['a', 'd']);
+		add('size', [0, 1, 2, 3, 4]);
 		for (const p of ['waiting', 'palette', 'races', 'lands', 'map']) need.push(`phase_${p}`, `phase_${p}_text`);
 		expect([...new Set(need)].filter((k) => !(k in en))).toEqual([]);
 	});

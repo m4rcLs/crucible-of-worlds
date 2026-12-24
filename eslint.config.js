@@ -4,7 +4,7 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 
 export default ts.config(
-	{ ignores: ['.svelte-kit', 'build', '.tools', 'data', 'src/lib/paraglide', 'docs', 'drizzle'] },
+	{ ignores: ['.svelte-kit', 'build', '.tools', 'data', 'src/lib/paraglide', 'docs', 'drizzle', 'test-results'] },
 	js.configs.recommended,
 	...ts.configs.recommended,
 	...svelte.configs.recommended,

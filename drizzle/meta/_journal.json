@@ -15,6 +15,13 @@
       "when": 1798136515305,
       "tag": "0001_secrets",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798146918467,
+      "tag": "0002_numbers",
+      "breakpoints": true
     }
   ]
 }

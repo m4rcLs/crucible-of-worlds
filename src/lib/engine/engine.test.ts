@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { area, connected, distance, neighbours } from './hex.ts';
-import { alive, cost, explain, generate, newGame, readMap, replay, total } from './index.ts';
+import { alive, cost, explain, generate, newGame, readMap, replay, total, voided } from './index.ts';
 import { COSTS, costKeys, defaults } from './settings.ts';
 import { plan } from './field.ts';
 import { ground } from './war.ts';
+import { tally } from './tally.ts';
 import { Table } from './testing/table.ts';
 
 const race = (hex: number, more = {}) => ({
@@ -528,5 +529,14 @@ describe('random games', () => {
 		expect(done).toBeGreaterThan(60);
 		expect(seen.size).toBeGreaterThan(15);
 		expect(replay(t.start, t.events)).toEqual(t.state);
+		// The public numbers agree with the world, also after much has been taken back.
+		const gone = voided(t.events);
+		const n = tally(
+			t.state,
+			t.events.filter((e) => !gone.has(e.seq))
+		)!;
+		const spent = Object.values(t.state.seats).flatMap((p) => Object.values(p.spent));
+		expect(n.sums.power).toBe(spent.reduce((a, b) => a + b, 0));
+		expect(n.sums.falls - n.sums.returns).toBe(Object.values(t.state.avatars).filter((v) => !v.alive).length);
 	});
 });

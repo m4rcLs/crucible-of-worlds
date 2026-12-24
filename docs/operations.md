@@ -116,6 +116,8 @@ podman cp crucible:/data/backups ./worlds-backups
   podman run --rm -v crucible_worlds:/data localhost/crucible-of-worlds:latest node -e "const d=new (require('better-sqlite3'))('/data/worlds.sqlite');d.pragma('foreign_keys=ON');console.log(d.prepare('delete from lobby where id=?').run('LOBBY'))"
   ```
 
+  Deleted like this, a world does not leave its sums to the [public statistics](planning/06-architecture.md#public-statistics).
+
 - **Deletion:** worlds that never started go after 30 days, others after 12 months without activity, with 30 days' notice.
 - **Web server log:** nginx normally records IP addresses. Keep that log short (a week is common) and make sure the privacy
   notice matches.

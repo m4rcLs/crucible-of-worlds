@@ -14,7 +14,9 @@ export const lobby = sqliteTable(
 		warnedAt: integer('warned_at'),
 		/** When the turn timer runs out, if there is one. */
 		deadline: integer('deadline'),
-		readToken: text('read_token')
+		readToken: text('read_token'),
+		/** Practice worlds never count in the public numbers. */
+		practice: integer('practice', { mode: 'boolean' }).notNull().default(false)
 	},
 	(t) => [index('lobby_activity').on(t.lastActivity), index('lobby_deadline').on(t.deadline)]
 );
@@ -133,6 +135,15 @@ export const report = sqliteTable('report', {
 	seat: text('seat'),
 	reason: text('reason').notNull(),
 	at: integer('at').notNull()
+});
+
+/** What a world adds to the public numbers, as of an event. Goes with the world. */
+export const tally = sqliteTable('tally', {
+	lobby: text('lobby')
+		.primaryKey()
+		.references(() => lobby.id, { onDelete: 'cascade' }),
+	seq: integer('seq').notNull(),
+	body: text('body').notNull()
 });
 
 /** Small values the server creates itself, such as push keys. */

@@ -10,7 +10,7 @@ export const POST: RequestHandler = async (e) => {
 	const lang = b.lang === 'de' ? 'de' : 'en';
 	const name = typeof b.name === 'string' ? b.name.trim().slice(0, 60) : '';
 	if (!name) error(400, 'name');
-	const id = lobbies.create(name, lang);
+	const id = lobbies.create(name, lang, b.practice === true);
 	const { seat, token } = lobbies.addSeat(id, b.playerLang === 'de' ? 'de' : 'en');
 	const r = lobbies.run(id, seat, { do: 'join', name: b.player, color: b.color, symbol: b.symbol });
 	if (!r.ok) {

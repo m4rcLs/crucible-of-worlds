@@ -79,6 +79,7 @@ Release **1.0** is the first public version (after M8). **Later** features have 
 | F-53 | Time slider: view the map as it was in any round | 1.0 |
 | F-54 | Comments on entries | 1.0 |
 | F-55 | World statistics: races, cities, alignment, power spent per player | 1.0 |
+| F-56 | [Public statistics](06-architecture.md#public-statistics) of all worlds together | 1.0 |
 
 ## Help
 

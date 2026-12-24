@@ -31,6 +31,13 @@
 	--bad: #a4281b;
 	--good: #2c6a34;
 	--ring: #0b57c2;
+	/* Alignments in charts, told apart by people with colour blindness too, and the text on them. */
+	--lawful: #2c68a8;
+	--even: #8a8172;
+	--chaotic: #b5452f;
+	--on-lawful: #ffffff;
+	--on-even: #191510;
+	--on-chaotic: #ffffff;
 	/* Light falls from above: a bright upper edge, a dark lower edge and a shadow below. */
 	--edge: rgb(255 255 255 / 0.85);
 	--under: rgb(80 58 20 / 0.16);
@@ -60,6 +67,12 @@
 	--bad: #f0907f;
 	--good: #92cf97;
 	--ring: #82b4ff;
+	--lawful: #5f97d3;
+	--even: #6b6355;
+	--chaotic: #e0745c;
+	--on-lawful: #191510;
+	--on-even: #ffffff;
+	--on-chaotic: #191510;
 	--edge: rgb(255 240 210 / 0.09);
 	--under: rgb(0 0 0 / 0.5);
 	--well: rgb(0 0 0 / 0.42);
@@ -86,6 +99,12 @@
 		--bad: #f0907f;
 		--good: #92cf97;
 		--ring: #82b4ff;
+		--lawful: #5f97d3;
+		--even: #6b6355;
+		--chaotic: #e0745c;
+		--on-lawful: #191510;
+		--on-even: #ffffff;
+		--on-chaotic: #191510;
 		--edge: rgb(255 240 210 / 0.09);
 		--under: rgb(0 0 0 / 0.5);
 		--well: rgb(0 0 0 / 0.42);

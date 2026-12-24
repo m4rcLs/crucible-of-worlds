@@ -20,15 +20,16 @@ async function boot() {
 	vi.resetModules();
 	(globalThis as Shared).__cowDb?.sqlite.close();
 	delete (globalThis as Shared).__cowDb;
-	const [lobbies, data, schema, notify, jobs, crypto] = await Promise.all([
+	const [lobbies, data, schema, notify, jobs, crypto, statistics] = await Promise.all([
 		import('./lobbies.ts'),
 		import('./db.ts'),
 		import('./schema.ts'),
 		import('./notify.ts'),
 		import('./jobs.ts'),
-		import('./crypto.ts')
+		import('./crypto.ts'),
+		import('./statistics.ts')
 	]);
-	return { lobbies, ...data, schema, notify, jobs, crypto };
+	return { lobbies, ...data, schema, notify, jobs, crypto, statistics };
 }
 let app = await boot();
 const fetched = vi.fn();
@@ -170,6 +171,82 @@ describe('automatic deletion', () => {
 		expect(app.db.select().from(app.schema.event).where(eq(app.schema.event.lobby, quiet)).all()).toEqual([]);
 		expect(app.lobbies.row(back)).toBeTruthy();
 		expect(app.lobbies.row(fresh)).toBeTruthy();
+	});
+});
+
+describe('public numbers', () => {
+	const LATER = 11 * 60_000;
+	let now = Date.now();
+	const numbers = () => app.statistics.numbers((now += LATER));
+	const play = (id: string, rounds: number) => {
+		const to = state(id).round + rounds;
+		while (state(id).round < to) run(id, turn(id), { do: 'endTurn' });
+	};
+
+	test('a deleted world leaves only its sums', async () => {
+		const before = await numbers();
+		const { id } = world();
+		play(id, 3);
+		const full = await numbers();
+		expect(full.worlds).toBe(before.worlds + 1);
+		expect(full.sums.worlds).toBe(before.sums.worlds + 1);
+		expect(full.sums.years).toBe(before.sums.years + 1500);
+		app.lobbies.remove(id);
+		const after = await numbers();
+		expect(after.sums).toEqual(full.sums);
+		expect({ ...after, at: 0, sums: 0 }).toEqual({ ...before, at: 0, sums: 0 });
+		expect(app.db.select().from(app.schema.tally).where(eq(app.schema.tally.lobby, id)).all()).toEqual([]);
+	});
+	test('taking back a round never lowers a sum, and it is not counted twice afterwards', async () => {
+		const { id, a } = world();
+		play(id, 2);
+		const high = await numbers();
+		const first = app.lobbies.get(id)!.log.filter((e) => e.type === 'round')[1];
+		run(id, a.seat, { do: 'propose', subject: { k: 'rollback', seq: first.cmd, reason: 'x' } });
+		const vote = Object.values(state(id).votes)[0];
+		if (vote)
+			for (const seat of vote.eligible)
+				if (state(id).votes[vote.id]) run(id, seat, { do: 'vote', vote: vote.id, yes: true });
+		expect(state(id).round).toBe(1);
+		expect((await numbers()).sums).toEqual(high.sums);
+		play(id, 2);
+		expect((await numbers()).sums.rounds).toBe(high.sums.rounds);
+		play(id, 1);
+		expect((await numbers()).sums.rounds).toBe(high.sums.rounds + 1);
+	});
+	test('practice worlds and worlds without a first age never count, not even when deleted', async () => {
+		const before = await numbers();
+		const idle = app.lobbies.create('Idle', 'en');
+		const { id } = world();
+		app.db.update(app.schema.lobby).set({ practice: true }).where(eq(app.schema.lobby.id, id)).run();
+		play(id, 1);
+		expect({ ...(await numbers()), at: 0 }).toEqual({ ...before, at: 0 });
+		app.lobbies.remove(id);
+		app.lobbies.remove(idle);
+		expect({ ...(await numbers()), at: 0 }).toEqual({ ...before, at: 0 });
+	});
+	test('nothing secret or typed in gets out, and many visits count only once', async () => {
+		const { id, a } = world(200, [['rules.gods', true]]);
+		run(id, turn(id), {
+			do: 'act',
+			action: { do: 'shapeLand', terrain: 'forest', hexes: [land(id)], size: 3, story: 'Quietwood grew.' }
+		});
+		const [one, two] = await Promise.all([numbers(), app.statistics.numbers(now)]);
+		expect(two).toBe(one);
+		expect(await app.statistics.numbers(now + 1000)).toBe(one);
+		const all = JSON.stringify(one);
+		expect(all).not.toMatch(/Quietwood|Ann|Ben/);
+		for (const x of [id, a.seat, a.token]) expect(all).not.toContain(x);
+		expect(one.groups.god).toEqual({});
+	});
+	test('deleting works even if a world cannot be counted', () => {
+		const { id } = world();
+		const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+		app.db.delete(app.schema.snapshot).where(eq(app.schema.snapshot.lobby, id)).run();
+		app.db.update(app.schema.event).set({ body: '{broken' }).where(eq(app.schema.event.lobby, id)).run();
+		app.lobbies.remove(id);
+		expect(app.lobbies.row(id)).toBeUndefined();
+		quiet.mockRestore();
 	});
 });
 

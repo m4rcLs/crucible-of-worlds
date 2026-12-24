@@ -227,6 +227,12 @@ Design: [11-personas-objectives.md](11-personas-objectives.md)
 - [x] T-1007 Texts in English and German **S**
 - [ ] T-1008 Printable cards **S**
 
+## Public statistics
+
+- [x] T-1201 Count worlds, sums that only grow, leave out practice worlds **M**
+- [x] T-1202 Public page with charts in English and German **M**
+- [x] T-1203 Privacy notice **S**
+
 ## M11: HellMarch, tactical map
 
 - [ ] T-1101 Detailed plan of its own **M**
