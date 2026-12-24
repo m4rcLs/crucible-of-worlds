@@ -59,6 +59,9 @@ export async function retention(now = Date.now()) {
 		.where(lt(t.lobby.warnedAt, now - 30 * DAY))
 		.all())
 		lobbies.remove(l.id);
+	db.delete(t.report)
+		.where(lt(t.report.at, now - 365 * DAY))
+		.run();
 }
 
 async function hourly() {

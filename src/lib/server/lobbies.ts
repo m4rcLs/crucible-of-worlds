@@ -181,10 +181,58 @@ export function run(id: string, seat: SeatId | null, command: Command, receipt?:
 	lobby.state = state;
 	lobby.seq = events.at(-1)?.seq ?? lobby.seq;
 	lobby.log.push(...events.map(slim));
+	const forgotten = events.find((e) => e.type === 'forget');
+	if (forgotten) {
+		erase(lobby, (command.seat as SeatId) ?? seat!);
+		return { ok: true as const, seq: lobby.seq };
+	}
 	if (back.length) lobby.gone = voided(lobby.log as GameEvent[]);
 	send(lobby, back.length ? { t: 'reload' } : { t: 'events', events: JSON.parse(JSON.stringify(events)) });
 	announce(id, before, state, events);
 	return { ok: true as const, seq: lobby.seq };
+}
+
+/** Takes the names a player ever used out of the stored history as well, not only out of the current state. */
+function erase(lobby: Lobby, seat: SeatId) {
+	const id = lobby.id;
+	const now = lobby.state.seats[seat].name;
+	const events = readEvents(id);
+	const names = new Set<string>();
+	for (const e of events)
+		for (const [path, value] of e.p) {
+			if (path === `seats.${seat}`) names.add((value as { name: string }).name);
+			if (path === `seats.${seat}.name`) names.add(value as string);
+		}
+	names.delete(now);
+	const clean = (v: unknown): unknown => {
+		if (typeof v === 'string') {
+			if (names.has(v)) return now;
+			// Cults created on their own carry the name of their god.
+			for (const n of names)
+				if (v.endsWith(`– Kult von ${n}`) || v.endsWith(`– Cult of ${n}`)) return v.slice(0, -n.length) + now;
+			return v;
+		}
+		if (Array.isArray(v)) return v.map(clean);
+		if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)]));
+		return v;
+	};
+	db.transaction((tx) => {
+		for (const e of events) {
+			const old = JSON.stringify(e);
+			const body = JSON.stringify(clean(e));
+			if (body !== old)
+				tx.update(t.event)
+					.set({ body })
+					.where(and(eq(t.event.lobby, id), eq(t.event.seq, e.seq)))
+					.run();
+		}
+		// Saved states are only a shortcut and are written again after the next round.
+		tx.delete(t.snapshot).where(eq(t.snapshot.lobby, id)).run();
+	});
+	const cleaned = readEvents(id);
+	lobby.state = replay(base(id).state, cleaned);
+	lobby.log = cleaned.map(slim);
+	send(lobby, { t: 'reload' });
 }
 
 function send(lobby: Lobby, m: StreamMessage) {
