@@ -32,7 +32,7 @@ Accounts, matchmaking with strangers, native mobile apps, real-time combat, AI-g
 | [09-terrain.md](09-terrain.md) | Tiles, climate, corruption, alignment, and their optional rules |
 | [10-names.md](10-names.md) | Name suggestions and naming styles |
 | [11-personas-objectives.md](11-personas-objectives.md) | God personas and bonus objectives: reasons, numbers, how the app does it |
-| [12-next-features.md](12-next-features.md) | Proposal for M12 to M18: images, NPC gods, Director, companion for the table, book, exports |
+| [12-next-features.md](12-next-features.md) | M12 to M18: images, NPC gods, Director, companion for the table, book, exports |
 | [table-rules.md](../table-rules.md) | Rules for personas and objectives, playable at the table without the app |
 
 ## Terms

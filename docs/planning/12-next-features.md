@@ -1,6 +1,6 @@
 # Next features
 
-Design for milestones M12 to M18. **Status:** proposal, waiting for your approval. Nothing of it is built.
+Design for milestones M12 to M18. **Status:** approved on 24 December 2026, being built in this order.
 
 What you decided is marked with its number from [01-decisions.md](01-decisions.md). Everything marked **proposal** is my suggestion and easy to change now.
 
@@ -26,22 +26,21 @@ Whoever comes back to a world sees a short card before their turn: what happened
 
 - Order (proposal): things done to your own creations, then votes and wars, then new peoples, cities and avatars, then everything else as a number.
 - At most seven lines, each with "Show on map". Below them a link to the chronicle at the right place.
-- It appears after at least one round or six hours of absence, and never twice for the same events.
+- It appears after at least half an hour of absence, if somebody else did something, and never twice for the same events.
 - The server remembers the last event a seat has seen, so it works on another device too. This is noted in the privacy notice.
 
 ### Story questions
 
 After some actions the app asks one optional question, for example: "Who still sings about this?" The answer becomes the story of the chronicle entry.
 
-- About 60 questions of our own in both languages, matched to action and situation: founding, war, death, catastrophe, artifact, alliance and more.
-- At most one per turn (proposal), never the same one twice in a world, and one click puts it away. Each player can switch them off.
-- The same question can be shown to another player if the action concerned their creation.
+- 70 questions of our own in both languages, matched to action and situation: founding, war, death, catastrophe, artifact, alliance and more.
+- At most one per round about your own deeds and one about what others did to your creations, never the same one twice in a world, and one click puts it away. Each player can switch them off.
 
 ### Web of peoples
 
 A picture of how the world hangs together, as a new tab in the world book.
 
-- Peoples are the nodes, larger with more cities. Lines show descent, alliance, war and orders with members from several peoples.
+- Peoples are the nodes, larger with more cities. Lines show descent, alliance and war. Orders stand beside their people.
 - Lines differ in pattern as well as colour. A list with the same content stands below it, for screen readers and small phones.
 - It follows the time slider: go back an age and see who was allied then.
 
@@ -57,8 +56,19 @@ Players upload pictures for peoples, cities, orders and avatars (D-95). Without 
 | Limits | 200 KB per picture, 100 pictures per world, a limit per address |
 | Storage | In the database, so that the nightly backup includes them. Deleted together with the world |
 | Access | Members of the world and holders of the read-only link, nobody else |
-| Rights | Before the first upload, the player confirms that they may use the picture |
+| Notice | Shown before the first upload, see below (D-101) |
 | Reports | The existing report function also covers pictures |
+
+**Notice before the first upload (D-101).** Every player confirms it once per world, and the server refuses pictures without it:
+
+- Upload only pictures you made yourself or may use. Pictures found on the internet usually belong to somebody.
+- No photos of people who have not agreed, and nothing illegal, hateful or sexual.
+- Everyone in this world sees the picture, and so does everyone who has the read-only link.
+- The lead and the operator may remove pictures. Everyone can report one.
+
+The server stores who confirmed which version of the notice, and when. The notice makes the rules clear, but it does not take all responsibility
+from the operator: once a report comes in, the picture has to be looked at and removed if necessary. That worlds are private keeps the risk small.
+This is an assessment for planning, not legal advice.
 
 On the map, an avatar with a picture becomes a round token with its owner's colour as a ring. Cities, orders and peoples show theirs from a
 certain zoom level, so that the map stays readable. Every player can switch pictures on the map off.
@@ -200,8 +210,7 @@ and contain pictures and map. Works in every program that reads Markdown.
 A ZIP file with the map without labels, hexes that fit Foundry's grid, journal entries for all lore pages, map pins for cities and places,
 and avatars as pictures for tokens.
 
-**Open point:** Foundry's format has to be read up on when building, and I have no licence to try it. You would have to test the import, or
-tell me which version you use. The Obsidian export does not have this problem.
+The target is the newest version, as it runs on your own server (D-102). You try the import there, because it needs your login.
 
 ## Tasks
 
@@ -209,7 +218,7 @@ tell me which version you use. The Obsidian export does not have this problem.
 |---|---|
 | T-1300 Player list in the game header on narrow phones | S |
 | T-1301 While you were away | S |
-| T-1302 Story questions, 60 texts in two languages | M |
+| T-1302 Story questions, 70 texts in two languages | M |
 | T-1303 Web of peoples | M |
 | T-1304 Images: upload, checks, storage, removal, privacy | L |
 | T-1305 Images as tokens on the map and in lists | M |

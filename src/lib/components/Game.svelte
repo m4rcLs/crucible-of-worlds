@@ -25,6 +25,8 @@
 	import Intro from './Intro.svelte';
 	import MapBox from './MapBox.svelte';
 	import RoundCard from './RoundCard.svelte';
+	import Away from './Away.svelte';
+	import StoryQuestion from './StoryQuestion.svelte';
 	import TurnBanner from './TurnBanner.svelte';
 	import TurnBar from './TurnBar.svelte';
 	import Votes from './Votes.svelte';
@@ -110,6 +112,11 @@
 		side = 'place';
 		if (matchMedia('(max-width: 1023px)').matches) part = 'side';
 	}
+	function place(h: number) {
+		selected = h;
+		view?.centre(h);
+		if (matchMedia('(max-width: 639px)').matches) part = 'map';
+	}
 	const marks = $derived({
 		selected: tool.key ? -1 : selected,
 		area: tool.key ? (tool.hexes.length ? tool.hexes : tool.brush) : [],
@@ -130,15 +137,20 @@
 <svelte:window onkeydown={key} />
 
 <div class="flex h-dvh flex-col overflow-hidden {enter ? 'enter' : ''}">
-	<header class="cloth top border-line flex items-center gap-3 border-b px-3 py-1.5">
+	<header class="cloth top border-line flex items-center gap-1.5 border-b px-3 py-1.5 sm:gap-3">
 		<div class="min-w-0">
 			<h1 class="truncate text-lg leading-tight sm:text-xl">{s.name}</h1>
 			<p class="hint truncate leading-tight">
-				{t(`age_${s.age}`)} · {t('round_n', { n: s.round })} · {t('year_n', { n: s.year.toLocaleString(locale()) })}
+				<span class="sm:hidden">{t('age_short', { n: s.age + 1 })}</span><span class="max-sm:hidden">
+					{t(`age_${s.age}`)}
+				</span>
+				· {t('round_n', { n: s.round })}<span class="max-sm:hidden">
+					· {t('year_n', { n: s.year.toLocaleString(locale()) })}
+				</span>
 			</p>
 		</div>
 		<ul
-			class="glide flex flex-1 items-center gap-1.5 overflow-x-auto py-1"
+			class="glide flex min-w-20 flex-1 items-center gap-1.5 overflow-x-auto py-1"
 			style:--round="99px"
 			aria-label={t('players')}
 			{@attach glide}
@@ -227,6 +239,7 @@
 					</div>
 				{/if}
 				<TurnBanner />
+				<StoryQuestion />
 			</MapBox>
 		</main>
 		<aside
@@ -264,14 +277,7 @@
 			<div class="min-h-0 flex-1 overflow-y-auto">
 				{#key side}<div class="appear h-full">
 						{#if side === 'place'}<HexPanel hex={selected} />
-						{:else if side === 'chronicle'}<Chronicle
-								short
-								onplace={(h) => (
-									(selected = h),
-									view?.centre(h),
-									(part = matchMedia('(max-width: 639px)').matches ? 'map' : part)
-								)}
-							/>
+						{:else if side === 'chronicle'}<Chronicle short onplace={place} />
 						{:else if side === 'gods'}<GodPanel />
 						{:else}<Chat />{/if}
 					</div>{/key}
@@ -302,10 +308,10 @@
 </div>
 {#if menu}<WorldMenu bind:open={menu} />{/if}
 {#if battle && s.battles[battle]}<BattleDialog id={battle} onclose={() => (battle = null)} />{/if}
-{#if intro}<Intro onclose={() => ((intro = false), prefs.done('intro'))} />{:else if age >= 0}<AgeDialog
-		{age}
-		onclose={() => (age = -1)}
-	/>{:else if end}
+{#if intro}<Intro onclose={() => ((intro = false), prefs.done('intro'))} />{:else if lobby.away}<Away
+		onplace={place}
+		onmore={() => ((side = 'chronicle'), (part = part === 'map' ? 'side' : part))}
+	/>{:else if age >= 0}<AgeDialog {age} onclose={() => (age = -1)} />{:else if end}
 	<Modal title={t('reveal_title')} onclose={() => (end = false)}>
 		<Reveal of={lobby.log.findLast((e) => e.type === 'gods')!} />
 		<p class="mt-4">{t('epilogue_text')}</p>

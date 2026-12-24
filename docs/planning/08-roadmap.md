@@ -235,7 +235,7 @@ Design: [11-personas-objectives.md](11-personas-objectives.md)
 
 ## M12 to M18: next features
 
-Waiting for approval. Design and tasks: [12-next-features.md](12-next-features.md). They come before M11.
+Approved on 24 December 2026. Design and tasks: [12-next-features.md](12-next-features.md). They come before M11.
 
 ## M11: HellMarch, tactical map
 

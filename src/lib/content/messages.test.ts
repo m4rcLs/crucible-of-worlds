@@ -8,6 +8,7 @@ import { recordKeys, steps, sums } from '#lib/engine/tally.ts';
 import { goalCards, GODS } from '#lib/engine/index.ts';
 import { DISCORD, NOTICES } from '#lib/shared.ts';
 import { groups, terms } from './glossary.ts';
+import { TOPICS } from './questions.ts';
 
 const read = (l: string) => JSON.parse(readFileSync(`messages/${l}.json`, 'utf8')) as Record<string, string>;
 const en = read('en');
@@ -54,6 +55,11 @@ describe('texts', () => {
 			for (const x of list) need.push(`${prefix}_${x}${end}`);
 		};
 		add('terrain', C.terrains);
+		for (const [k, n] of Object.entries(TOPICS))
+			add(
+				`ask_${k}`,
+				Array.from({ length: n }, (_, i) => i + 1)
+			);
 		add('trait', new Set(Object.values(C.TERRAINS).flat()));
 		add('climate', C.climates);
 		add('kind', C.kinds);

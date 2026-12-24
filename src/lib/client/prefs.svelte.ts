@@ -11,6 +11,9 @@ interface Saved {
 	seen: string[];
 	name: string;
 	worlds: { id: string; name: string; at: number }[];
+	/** Story questions: whether they appear, and which ones this browser has already asked. */
+	questions: boolean;
+	asked: string[];
 }
 const KEY = 'crucible';
 
@@ -22,7 +25,9 @@ function read(): Saved {
 		layers: { ...allLayers },
 		seen: [],
 		name: '',
-		worlds: []
+		worlds: [],
+		questions: true,
+		asked: []
 	};
 	if (!browser) return base;
 	try {
@@ -41,6 +46,8 @@ class Prefs {
 	seen = $state<string[]>([]);
 	name = $state('');
 	worlds = $state<Saved['worlds']>([]);
+	questions = $state(true);
+	asked = $state<string[]>([]);
 	theme = $state<Theme>('auto');
 	constructor() {
 		Object.assign(this, read());
@@ -50,14 +57,14 @@ class Prefs {
 	}
 	save() {
 		if (!browser) return;
-		const { look, motion, layers, seen, name, worlds } = this;
+		const { look, motion, layers, seen, name, worlds, questions, asked } = this;
 		// The server needs to know as well, so that a page is already still when it arrives.
 		if (document.documentElement.dataset.motion !== motion) {
 			document.documentElement.dataset.motion = motion;
 			document.cookie = `motion=${motion}; path=/; max-age=31536000; samesite=lax`;
 		}
 		try {
-			localStorage.setItem(KEY, JSON.stringify({ look, motion, layers, seen, name, worlds }));
+			localStorage.setItem(KEY, JSON.stringify({ look, motion, layers, seen, name, worlds, questions, asked }));
 		} catch {
 			/* Private windows may forbid it. */
 		}
@@ -81,6 +88,11 @@ class Prefs {
 	}
 	forget(id: string) {
 		this.worlds = this.worlds.filter((w) => w.id !== id);
+		this.save();
+	}
+	/** Remembers a story question, so that a world never hears it twice. */
+	ask(key: string) {
+		this.asked = [...this.asked, key].slice(-500);
 		this.save();
 	}
 	done(what: string) {

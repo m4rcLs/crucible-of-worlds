@@ -318,6 +318,10 @@ export function visited(id: string, now = Date.now()) {
 		.where(and(eq(t.lobby.id, id), lt(t.lobby.lastActivity, now - 86_400_000)))
 		.run();
 }
+/** Whoever is connected sees everything as it happens. */
+function saw(seat: SeatId, seq: number) {
+	db.update(t.seat).set({ seen: seq, seenAt: Date.now() }).where(eq(t.seat.id, seat)).run();
+}
 export function listen(id: string, seat: SeatId | null, since: number, fn: Listener): () => void {
 	const lobby = get(id)!;
 	lobby.listeners.set(fn, seat);
@@ -325,10 +329,13 @@ export function listen(id: string, seat: SeatId | null, since: number, fn: Liste
 		const missed = readEvents(id, since);
 		fn(missed.some((e) => e.type === 'undo') ? { t: 'reload' } : { t: 'events', events: missed });
 	}
-	if (seat) fn({ t: 'own', own: own(lobby, seat) });
+	if (seat) {
+		fn({ t: 'own', own: own(lobby, seat) });
+		saw(seat, lobby.seq);
+	}
 	send(lobby, { t: 'presence', seats: present(id) });
 	return () => {
-		lobby.listeners.delete(fn);
+		if (lobby.listeners.delete(fn) && seat) saw(seat, lobby.seq);
 		lobby.used = Date.now();
 		send(lobby, { t: 'presence', seats: present(id) });
 	};
@@ -345,7 +352,9 @@ export function view(id: string, seat: SeatId | null) {
 		.limit(1500)
 		.all()
 		.reverse();
+	const last = seat ? db.select().from(t.seat).where(eq(t.seat.id, seat)).get() : undefined;
 	return {
+		seen: last?.seenAt ? { seq: last.seen, at: last.seenAt } : null,
 		state: lobby.state,
 		seq: lobby.seq,
 		log: lobby.log.filter((e) => !lobby.gone.has(e.seq) && e.type !== 'undo' && (!e.data.quiet || e.type === 'story')),

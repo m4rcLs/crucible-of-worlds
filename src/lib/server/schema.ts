@@ -30,7 +30,10 @@ export const seat = sqliteTable(
 			.references(() => lobby.id, { onDelete: 'cascade' }),
 		tokenHash: text('token_hash').notNull(),
 		language: text('language').notNull().default('en'),
-		createdAt: integer('created_at').notNull()
+		createdAt: integer('created_at').notNull(),
+		/** The last event this player has been shown, and when, for "While you were away". */
+		seen: integer('seen').notNull().default(0),
+		seenAt: integer('seen_at')
 	},
 	(t) => [index('seat_lobby').on(t.lobby), index('seat_token').on(t.tokenHash)]
 );

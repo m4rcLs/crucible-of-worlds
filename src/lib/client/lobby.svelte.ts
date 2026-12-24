@@ -25,7 +25,11 @@ export interface Snapshot {
 	code: string | null;
 	warned: number | null;
 	own: Own | null;
+	/** What this player saw last, and when. */
+	seen: { seq: number; at: number } | null;
 }
+/** Half an hour. Whoever only reloads the page has missed nothing. */
+const AWAY = 1_800_000;
 type Result = { ok: true } | { ok: false; code: string };
 
 export async function api(path: string, method: 'GET' | 'POST' | 'DELETE' = 'GET', data?: unknown): Promise<any> {
@@ -51,6 +55,8 @@ export class Lobby {
 	warned = $state<number | null>(null);
 	/** Only for this player: the god drawn in this age. */
 	own = $state.raw<Own | null>(null);
+	/** Set when the player comes back after a while. */
+	away = $state.raw<{ seq: number; at: number } | null>(null);
 	online = $state(true);
 	gone = $state(false);
 	busy = $state(false);
@@ -80,6 +86,7 @@ export class Lobby {
 		this.code = x.code;
 		this.warned = x.warned;
 		this.own = x.own;
+		if (x.seen && Date.now() - x.seen.at > AWAY && x.seen.seq < x.seq) this.away = x.seen;
 		prefs.visit(this.id, x.state.name);
 	}
 	private url = (p: string) => `/api/l/${this.id}/${p}`;

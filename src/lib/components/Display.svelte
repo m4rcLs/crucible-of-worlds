@@ -61,5 +61,14 @@
 		],
 		(v) => ((prefs.motion = v as 'full'), prefs.save())
 	)}
+	{@render choice(
+		t('questions'),
+		prefs.questions ? 'on' : 'off',
+		[
+			['on', t('on')],
+			['off', t('off')]
+		],
+		(v) => ((prefs.questions = v === 'on'), prefs.save())
+	)}
 	<p class="hint">{t('display_note')}</p>
 </Modal>

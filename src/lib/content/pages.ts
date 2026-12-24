@@ -50,6 +50,7 @@ export const privacy: Both = {
 					'The name, colour and symbol you choose for a world. Please do not use your real name if you do not want others to see it.',
 					'Everything that happens in the world: actions, dice, votes, texts and chat messages, each with the time.',
 					'A random key that proves your seat is yours. The server only keeps a check value of it.',
+					'When you last had a world open and what you had seen of it, so that it can tell you what happened in the meantime.',
 					'If you turn on notifications: the address your browser provides for them, and which messages you want.',
 					'If you report content: your message and the world it is about.'
 				],
@@ -117,6 +118,7 @@ export const privacy: Both = {
 					'Name, Farbe und Zeichen, die du für eine Welt wählst. Nimm bitte nicht deinen echten Namen, wenn andere ihn nicht sehen sollen.',
 					'Alles, was in der Welt geschieht: Aktionen, Würfe, Abstimmungen, Texte und Chatnachrichten, jeweils mit der Uhrzeit.',
 					'Ein zufälliger Schlüssel, der beweist, dass dein Platz dir gehört. Der Server behält davon nur einen Prüfwert.',
+					'Wann du eine Welt zuletzt offen hattest und was du davon gesehen hast, damit sie dir erzählen kann, was inzwischen geschehen ist.',
 					'Wenn du Benachrichtigungen einschaltest: die Adresse, die dein Browser dafür bereitstellt, und welche Nachrichten du möchtest.',
 					'Wenn du Inhalte meldest: deine Nachricht und die Welt, um die es geht.'
 				],

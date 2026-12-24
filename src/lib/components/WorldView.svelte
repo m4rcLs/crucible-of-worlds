@@ -18,13 +18,14 @@
 	import NameField from './NameField.svelte';
 	import PaletteLists from './PaletteLists.svelte';
 	import Stats from './Stats.svelte';
+	import Ties from './Ties.svelte';
 	import { glide } from '#lib/client/motion.ts';
 	import { ui } from '#lib/client/ui.svelte.ts';
 
 	/** The world to read: chronicle, lore pages, statistics and the map through time. */
 	const lobby = getLobby();
 	const s = $derived(lobby.s);
-	const all = ['chronicle', 'lore', 'epilogue', 'time', 'stats', 'export'] as const;
+	const all = ['chronicle', 'lore', 'ties', 'epilogue', 'time', 'stats', 'export'] as const;
 	const tabs = $derived(
 		all.filter((x) => x !== 'epilogue' || s.epilogue || lobby.log.some((e) => e.type === 'epilogue'))
 	);
@@ -111,7 +112,7 @@
 		}
 	}
 	$effect(() => {
-		if (tab === 'time') void history();
+		if (tab === 'time' || tab === 'ties') void history();
 		else playing = false;
 	});
 	$effect(() => {
@@ -122,7 +123,7 @@
 		}, 1300);
 		return () => clearInterval(timer);
 	});
-	const moment = $derived(tab === 'time' && past ? past[at] : null);
+	const moment = $derived((tab === 'time' || tab === 'ties') && past ? past[at] : null);
 	const game = $derived(moment ? moment.state : s);
 
 	async function png() {
@@ -149,6 +150,39 @@
 			})
 		);
 </script>
+
+{#snippet slider()}
+	<div class="flex items-center gap-2">
+		<button type="button" class="btn icon" aria-label={t('time_back')} disabled={!at} onclick={() => at--}>
+			<Icon name="left" />
+		</button>
+		<input
+			type="range"
+			class="accent-accent flex-1"
+			min="0"
+			max={past!.length - 1}
+			bind:value={at}
+			aria-label={t('tab_time')}
+			aria-valuetext={moment ? t('round_n', { n: moment.round }) : ''}
+		/>
+		<button
+			type="button"
+			class="btn icon"
+			aria-label={t('time_next')}
+			disabled={at >= past!.length - 1}
+			onclick={() => at++}
+		>
+			<Icon name="right" />
+		</button>
+		<button
+			type="button"
+			class="btn small"
+			onclick={() => (!playing && at >= past!.length - 1 && (at = 0), (playing = !playing))}
+		>
+			{t(playing ? 'time_stop' : 'time_play')}
+		</button>
+	</div>
+{/snippet}
 
 <svelte:window onhashchange={follow} />
 <div class="flex h-dvh flex-col">
@@ -331,42 +365,7 @@
 							{#if loading}<p class="hint">{t('loading')}</p>
 							{:else if !past?.length}<p class="hint">{t('chronicle_empty')}</p>
 							{:else}
-								<div class="flex items-center gap-2">
-									<button
-										type="button"
-										class="btn icon"
-										aria-label={t('time_back')}
-										disabled={!at}
-										onclick={() => at--}
-									>
-										<Icon name="left" />
-									</button>
-									<input
-										type="range"
-										class="accent-accent flex-1"
-										min="0"
-										max={past.length - 1}
-										bind:value={at}
-										aria-label={t('tab_time')}
-										aria-valuetext={moment ? t('round_n', { n: moment.round }) : ''}
-									/>
-									<button
-										type="button"
-										class="btn icon"
-										aria-label={t('time_next')}
-										disabled={at >= past.length - 1}
-										onclick={() => at++}
-									>
-										<Icon name="right" />
-									</button>
-									<button
-										type="button"
-										class="btn small"
-										onclick={() => (!playing && at >= past!.length - 1 && (at = 0), (playing = !playing))}
-									>
-										{t(playing ? 'time_stop' : 'time_play')}
-									</button>
-								</div>
+								{@render slider()}
 								{#if moment}
 									<h2 class="mt-4">{t(`age_${moment.age}`)} · {t('round_n', { n: moment.round })}</h2>
 									<p class="hint">{t('year_n', { n: moment.year.toLocaleString(locale()) })}</p>
@@ -380,6 +379,16 @@
 								{/if}
 							{/if}
 						</div>
+					{:else if tab === 'ties'}
+						{#if past && past.length > 1}
+							<div class="px-4 pt-4">
+								{@render slider()}
+								{#if moment}<p class="hint mt-1">
+										{t(`age_${moment.age}`)} · {t('round_n', { n: moment.round })}
+									</p>{/if}
+							</div>
+						{/if}
+						<Ties {game} />
 					{:else if tab === 'stats'}<Stats />
 					{:else}
 						<div class="space-y-6 p-4">
