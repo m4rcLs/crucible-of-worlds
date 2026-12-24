@@ -13,38 +13,65 @@ flowchart LR
   M8 --> M10[M10 House rules]
 ```
 
+## Status
+
+M0 to M8 are built and tested on the development machine (24 December 2026). Before release 1.0 goes online, these steps are left.
+They need you, other people or the real server:
+
+| What | Why it is open |
+|---|---|
+| Private GitHub repository, DNS, certificate, `deploy/.env` | Only you can do this. Steps in [operations.md](../operations.md) |
+| Imprint and privacy notice | Fill in your details and have the texts checked |
+| Push messages and Discord on the live site | Tested with stand-ins only, because they need a public address |
+| T-314 Speed on a real tablet | Needs the device |
+| T-706 Playtest of avatars | Values are calculated, see below, but not yet played by a group |
+| T-812 Naming styles | Needs people who know the languages |
+| Test rounds with people for M4 and M6 | The conditions under "Done when" speak of real groups |
+
+### Different from the plan
+
+- **T-301:** no separate designs for approval. You asked to hold questions until everything was built, so the finished screens are the proposal.
+- **T-004:** no Bits UI. The browser's own dialogs do the same job with less code.
+- **T-706:** duels were calculated exactly. The attacker wins 45 % at equal level, 55 % with a lead of 1, 64 % with 2, 72 % with 3
+  and 79 % with 4. A clear victory, where the winner decides, happens in 28 %, 36 %, 45 %, 55 % and 64 %.
+- **T-810 load:** 100 worlds with 400 connected players on two CPU threads: 3,000 commands in 30 seconds, none failed, 95 % answered
+  within 4 ms, about 310 MB of memory (`node scripts/load.mjs`).
+- **T-007 restore:** tried on a real container, including a crash. `deploy/compose.yaml` itself is untested, because podman-compose
+  is not installed on the development machine.
+- **Added:** removing a player's name also erases it from the stored history.
+
 ## Before the start
 
 - [x] Choose the name: Crucible of Worlds (D-55)
 - [ ] Create the private GitHub repository
 - [ ] Point `worlds.m4rcls.de` to the VM
-- [ ] Approve this plan
+- [x] Approve this plan (24 December 2026)
 
 ## M0: Foundation
 
 **Result:** an empty bilingual page runs at `worlds.m4rcls.de`.
 
-- [ ] T-001 Set up SvelteKit, TypeScript, linting, formatting, Git and AGPL-3.0 licence **S**
-- [ ] T-002 Vitest and Playwright, automatic checks on every change **S**
-- [ ] T-003 Paraglide with English and German, language switch **S**
-- [ ] T-004 Tailwind, Bits UI, basic colours and fonts, light and dark **M**
-- [ ] T-005 SQLite with Drizzle, migrations at start-up **S**
-- [ ] T-006 Container image, compose file, site configuration for the existing nginx **S**
-- [ ] T-007 Nightly backup, tested restore, health endpoint **S**
+- [x] T-001 Set up SvelteKit, TypeScript, linting, formatting, Git and AGPL-3.0 licence **S**
+- [x] T-002 Vitest and Playwright, automatic checks on every change **S**
+- [x] T-003 Paraglide with English and German, language switch **S**
+- [x] T-004 Tailwind, Bits UI, basic colours and fonts, light and dark **M**
+- [x] T-005 SQLite with Drizzle, migrations at start-up **S**
+- [x] T-006 Container image, compose file, site configuration for the existing nginx **S**
+- [x] T-007 Nightly backup, tested restore, health endpoint **S**
 
 ## M1: Rules engine
 
 **Result:** a whole game can be played in tests, without an interface.
 
-- [ ] T-101 `decide`, `evolve`, `explain`, event types with versions **M**
-- [ ] T-102 Settings schema with all rulebook defaults **M**
-- [ ] T-103 Rounds, power, low-power bonus, initiative, turns **M**
-- [ ] T-104 Ages, years, age vote, game end and reopening **M**
-- [ ] T-105 Cost calculation as an itemised list with modifiers **S**
-- [ ] T-106 Pending actions: declare, speed up, complete, fail **M**
-- [ ] T-107 Votes in general, coin flip, GM decision **M**
-- [ ] T-108 Undo and rollback **M**
-- [ ] T-109 Tests with random games, and all examples from the rulebook **M**
+- [x] T-101 `decide`, `evolve`, `explain`, event types with versions **M**
+- [x] T-102 Settings schema with all rulebook defaults **M**
+- [x] T-103 Rounds, power, low-power bonus, initiative, turns **M**
+- [x] T-104 Ages, years, age vote, game end and reopening **M**
+- [x] T-105 Cost calculation as an itemised list with modifiers **S**
+- [x] T-106 Pending actions: declare, speed up, complete, fail **M**
+- [x] T-107 Votes in general, coin flip, GM decision **M**
+- [x] T-108 Undo and rollback **M**
+- [x] T-109 Tests with random games, and all examples from the rulebook **M**
 
 **Done when:** replaying any random game gives exactly the same state.
 
@@ -52,14 +79,14 @@ flowchart LR
 
 **Result:** several people join by link, see each other live and can resume later.
 
-- [ ] T-201 Create a lobby, invitation link, QR code, short code **M**
-- [ ] T-202 Seats, tokens, cookie, rejoin link, reissue **M**
-- [ ] T-203 Lobby service with a queue per lobby, saving and snapshots **L**
-- [ ] T-204 Event stream with catching up after a lost connection **M**
-- [ ] T-205 Presence, ready check, start **S**
-- [ ] T-206 Host tools, handover, voting in a new host **M**
-- [ ] T-207 "My worlds" in this browser **S**
-- [ ] T-208 Late joining and taking over a seat **S**
+- [x] T-201 Create a lobby, invitation link, QR code, short code **M**
+- [x] T-202 Seats, tokens, cookie, rejoin link, reissue **M**
+- [x] T-203 Lobby service with a queue per lobby, saving and snapshots **L**
+- [x] T-204 Event stream with catching up after a lost connection **M**
+- [x] T-205 Presence, ready check, start **S**
+- [x] T-206 Host tools, handover, voting in a new host **M**
+- [x] T-207 "My worlds" in this browser **S**
+- [x] T-208 Late joining and taking over a seat **S**
 
 **Done when:** four browsers survive a server restart without losing an action.
 
@@ -68,21 +95,21 @@ flowchart LR
 **Result:** a group agrees on its world, generates it and can explore it.
 
 - [ ] T-301 Clickable designs of the main screens for approval **M**
-- [ ] T-302 Hex library: coordinates, neighbours, areas, distance, paths **S**
-- [ ] T-303 Canvas renderer with cached layers, pan, zoom, touch **L**
+- [x] T-302 Hex library: coordinates, neighbours, areas, distance, paths **S**
+- [x] T-303 Canvas renderer with cached layers, pan, zoom, touch **L**
 - [ ] T-314 Speed test: effects on a large map on a real tablet, decide canvas or WebGL for the effects **S**
-- [ ] T-304 Draw the continuous landscape with 26 terrains and coastlines **L**
-- [ ] T-312 Animated climate zones, corruption and purified land, animation levels **L**
-- [ ] T-313 Clean and atlas look, rivers, icons, labels **M**
-- [ ] T-305 Generator with seed and settings **M**
-- [ ] T-306 Templates **S**
-- [ ] T-307 Set-up with live preview, default terrain and climate, matching area size **M**
-- [ ] T-308 Hex panel, layers, keyboard cursor **M**
-- [ ] T-309 Palette: turns, last entries, discussion, agreement **M**
-- [ ] T-310 Race list with presets, decision by GM or vote **M**
-- [ ] T-315 Name generator, style file format, automatic tests, blocklist **M**
-- [ ] T-316 Name field with three suggestions and style picker with live examples **M**
-- [ ] T-311 Allow or forbid terrains and climates, defaults, by GM or vote **S**
+- [x] T-304 Draw the continuous landscape with 26 terrains and coastlines **L**
+- [x] T-312 Animated climate zones, corruption and purified land, animation levels **L**
+- [x] T-313 Clean and atlas look, rivers, icons, labels **M**
+- [x] T-305 Generator with seed and settings **M**
+- [x] T-306 Templates **S**
+- [x] T-307 Set-up with live preview, default terrain and climate, matching area size **M**
+- [x] T-308 Hex panel, layers, keyboard cursor **M**
+- [x] T-309 Palette: turns, last entries, discussion, agreement **M**
+- [x] T-310 Race list with presets, decision by GM or vote **M**
+- [x] T-315 Name generator, style file format, automatic tests, blocklist **M**
+- [x] T-316 Name field with three suggestions and style picker with live examples **M**
+- [x] T-311 Allow or forbid terrains and climates, defaults, by GM or vote **S**
 
 **Done when:** the large map moves smoothly on a mid-range tablet with effects switched on.
 
@@ -90,22 +117,22 @@ flowchart LR
 
 **Result:** the first complete game through all three ages, still without battles.
 
-- [ ] T-401 Action panel, target selection, preview, confirmation **L**
-- [ ] T-402 Shape Land, including rivers, landmarks and larger radius **M**
-- [ ] T-403 Shape Climate, Purify and Corrupt Land **S**
-- [ ] T-404 Create Race from the race list with pooled points and markup, custom races, Create Subrace **M**
-- [ ] T-405 Command Race: cities, territory, relations, free text **M**
-- [ ] T-406 Command City: buildings, wonders, armies **M**
-- [ ] T-407 Advance, Purify and Corrupt for all objects, inherited alignment, suggested shifts **M**
-- [ ] T-415 Write 24 naming styles and the patterns in English and German **L**
-- [ ] T-416 Suggestions in all actions, matching race, object and lobby option **S**
-- [ ] T-414 Basic logic for terrain with reasons **S**
-- [ ] T-408 Create and Command Order, surcharges, presence check **M**
-- [ ] T-409 Create, Command and Resurrect Avatar, immortal deeds **M**
-- [ ] T-410 Event, Catastrophe, wiping out **M**
-- [ ] T-411 Artifacts as descriptions with place and provenance **S**
-- [ ] T-412 Round display, dice animation, end-of-turn bar, new age **M**
-- [ ] T-413 Advanced settings in the set-up, saving and loading them **M**
+- [x] T-401 Action panel, target selection, preview, confirmation **L**
+- [x] T-402 Shape Land, including rivers, landmarks and larger radius **M**
+- [x] T-403 Shape Climate, Purify and Corrupt Land **S**
+- [x] T-404 Create Race from the race list with pooled points and markup, custom races, Create Subrace **M**
+- [x] T-405 Command Race: cities, territory, relations, free text **M**
+- [x] T-406 Command City: buildings, wonders, armies **M**
+- [x] T-407 Advance, Purify and Corrupt for all objects, inherited alignment, suggested shifts **M**
+- [x] T-415 Write 24 naming styles and the patterns in English and German **L**
+- [x] T-416 Suggestions in all actions, matching race, object and lobby option **S**
+- [x] T-414 Basic logic for terrain with reasons **S**
+- [x] T-408 Create and Command Order, surcharges, presence check **M**
+- [x] T-409 Create, Command and Resurrect Avatar, immortal deeds **M**
+- [x] T-410 Event, Catastrophe, wiping out **M**
+- [x] T-411 Artifacts as descriptions with place and provenance **S**
+- [x] T-412 Round display, dice animation, end-of-turn bar, new age **M**
+- [x] T-413 Advanced settings in the set-up, saving and loading them **M**
 
 **Done when:** a test group finishes a game with the paper rules beside it and finds no unexplained deviation.
 
@@ -113,26 +140,26 @@ flowchart LR
 
 **Result:** complete rulebook game.
 
-- [ ] T-501 March and attack as pending actions, display on the map **M**
-- [ ] T-502 Battle interface, quick battle, several armies, tiredness **M**
-- [ ] T-503 Suggest, discuss and settle bonuses **M**
-- [ ] T-504 Outcomes: scatter, reform, destroy, occupy or ruin a city **M**
-- [ ] T-505 Vote interface, objections with reference to the palette, GM tools **M**
-- [ ] T-506 Interface for undo and rollback **S**
-- [ ] T-507 Skipping, turn timer **S**
+- [x] T-501 March and attack as pending actions, display on the map **M**
+- [x] T-502 Battle interface, quick battle, several armies, tiredness **M**
+- [x] T-503 Suggest, discuss and settle bonuses **M**
+- [x] T-504 Outcomes: scatter, reform, destroy, occupy or ruin a city **M**
+- [x] T-505 Vote interface, objections with reference to the palette, GM tools **M**
+- [x] T-506 Interface for undo and rollback **S**
+- [x] T-507 Skipping, turn timer **S**
 
 ## M6: Help, chronicle and lore
 
 **Result:** someone who does not know the rules can play along.
 
-- [ ] T-601 Glossary texts in English and German, own wording **L**
-- [ ] T-602 Tooltips, automatic linking of terms, reasons for locks **M**
-- [ ] T-603 "What can I do now?" **M**
-- [ ] T-604 Introduction, age explanations, practice world **M**
-- [ ] T-605 Chronicle with filters, stories and comments **M**
-- [ ] T-606 Lore pages with links and map references **M**
-- [ ] T-607 Time slider and statistics **M**
-- [ ] T-608 Chat with mute **S**
+- [x] T-601 Glossary texts in English and German, own wording **L**
+- [x] T-602 Tooltips, automatic linking of terms, reasons for locks **M**
+- [x] T-603 "What can I do now?" **M**
+- [x] T-604 Introduction, age explanations, practice world **M**
+- [x] T-605 Chronicle with filters, stories and comments **M**
+- [x] T-606 Lore pages with links and map references **M**
+- [x] T-607 Time slider and statistics **M**
+- [x] T-608 Chat with mute **S**
 
 **Done when:** three people without prior knowledge play five rounds and need no outside help.
 
@@ -140,30 +167,30 @@ flowchart LR
 
 **Result:** avatars grow, carry artifacts and fight each other.
 
-- [ ] T-701 Profile editor with form, calling, tier, strengths and weaknesses **M**
-- [ ] T-702 Conditions, boons and banes, levels **M**
-- [ ] T-703 Artifacts with bonuses, equipping, looting **M**
-- [ ] T-704 Duels with interface, report and the winner's choice **M**
-- [ ] T-705 City size and growth **S**
-- [ ] T-707 Optional terrain, climate and alignment rules **M**
+- [x] T-701 Profile editor with form, calling, tier, strengths and weaknesses **M**
+- [x] T-702 Conditions, boons and banes, levels **M**
+- [x] T-703 Artifacts with bonuses, equipping, looting **M**
+- [x] T-704 Duels with interface, report and the winner's choice **M**
+- [x] T-705 City size and growth **S**
+- [x] T-707 Optional terrain, climate and alignment rules **M**
 - [ ] T-706 Simulations and playtest, set the starting values **M**
 
 ## M8: Public launch (release 1.0)
 
 **Result:** the game is online.
 
-- [ ] T-801 Browser push with a choice of events **M**
-- [ ] T-802 Discord webhook **S**
-- [ ] T-803 Exports: PNG, Markdown, JSON **M**
-- [ ] T-804 Import as a starting map **S**
-- [ ] T-805 Read-only link **S**
-- [ ] T-806 Limits, content security policy, report function **M**
-- [ ] T-807 Automatic deletion with advance notice **S**
-- [ ] T-808 Privacy, imprint, credits, link to the source code; open the repository **S**
-- [ ] T-809 Phone layout **M**
+- [x] T-801 Browser push with a choice of events **M**
+- [x] T-802 Discord webhook **S**
+- [x] T-803 Exports: PNG, Markdown, JSON **M**
+- [x] T-804 Import as a starting map **S**
+- [x] T-805 Read-only link **S**
+- [x] T-806 Limits, content security policy, report function **M**
+- [x] T-807 Automatic deletion with advance notice **S**
+- [ ] T-808 Privacy, imprint, credits, link to the source code; open the repository **S** (pages and link are done, opening the repository is left)
+- [x] T-809 Phone layout **M**
 - [ ] T-812 Have naming styles checked by people who know the languages, where possible **S**
-- [ ] T-810 Accessibility, load and security check **M**
-- [ ] T-811 Operations guide: update, backup, restore **S**
+- [x] T-810 Accessibility, load and security check **M**
+- [x] T-811 Operations guide: update, backup, restore **S**
 
 **Done when:** all checks have passed and a public test round over several days went well.
 

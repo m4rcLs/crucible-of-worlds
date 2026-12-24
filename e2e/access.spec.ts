@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { begin, command, create, expect, join, myTurn, person, power, test } from './fixtures.ts';
+import { begin, command, create, expect, myTurn, person, power, test, visitor } from './fixtures.ts';
 
 test('a private link continues on another device', async ({ browser, server, watch }) => {
 	const desk = await person(browser, server);
@@ -47,7 +47,7 @@ test('strangers and other sites get nothing', async ({ browser, server }) => {
 	const ann = await person(browser, server);
 	const url = await create(ann, 'Aldermoor', 'Ann');
 	const id = url.split('/').pop()!;
-	const stranger = await browser.newContext({ baseURL: server.url });
+	const stranger = await browser.newContext(visitor(server));
 	for (const path of ['state', 'history', 'stream', 'link', 'push', 'webhook'])
 		expect((await stranger.request.get(`/api/l/${id}/${path}`)).status(), path).toBe(403);
 	for (const path of ['cmd', 'chat', 'report', 'webhook', 'push', 'rejoin'])
@@ -76,6 +76,21 @@ test('strangers and other sites get nothing', async ({ browser, server }) => {
 	const head = (await ann.context().request.get('/')).headers();
 	expect(head['content-security-policy']).toContain("frame-ancestors 'none'");
 	expect(head['x-content-type-options']).toBe('nosniff');
+});
+
+test('one address cannot flood the server with worlds, and is told so', async ({ browser, server }) => {
+	const page = await person(browser, server);
+	const make = () => page.context().request.post('/api/lobbies', { data: { name: 'Flood', player: 'Ann' } });
+	for (let i = 0; i < 12; i++) expect((await make()).status(), `world ${i + 1}`).toBeLessThan(300);
+	expect((await make()).status()).toBe(429);
+	await page.goto('/');
+	await page.getByLabel('Name of the world').fill('One more');
+	await page.getByLabel('Your name').fill('Ann');
+	await page.getByRole('button', { name: 'Create world' }).click();
+	await expect(page.getByText('That was a bit fast')).toBeVisible();
+	await expect(page.getByLabel('Name of the world')).toHaveValue('One more');
+	// Others are not affected.
+	await create(await person(browser, server), 'Aldermoor', 'Ben');
 });
 
 test('a full game can be played on a phone', async ({ browser, server, watch, browserName }) => {

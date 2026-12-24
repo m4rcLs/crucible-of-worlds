@@ -10,7 +10,12 @@ export default defineConfig({
 	expect: { timeout: 8_000 },
 	forbidOnly: !!process.env.CI,
 	reporter: [['line']],
-	use: { locale: 'en-GB', actionTimeout: 8_000, contextOptions: { reducedMotion: 'reduce' }, trace: 'retain-on-failure' },
+	use: {
+		locale: 'en-GB',
+		actionTimeout: 8_000,
+		contextOptions: { reducedMotion: 'reduce' },
+		trace: 'retain-on-failure'
+	},
 	projects: [
 		{ name: 'chromium', use: { ...devices['Desktop Chrome'] } },
 		{ name: 'firefox', use: { ...devices['Desktop Firefox'] } }

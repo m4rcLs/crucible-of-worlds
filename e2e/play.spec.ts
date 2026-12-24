@@ -1,4 +1,4 @@
-import { active, begin, clickMap, command, create, expect, join, myTurn, person, power, test } from './fixtures.ts';
+import { active, begin, clickMap, create, expect, join, myTurn, person, power, test, visitor } from './fixtures.ts';
 
 test('two players set up a world together, step by step', async ({ browser, server, watch }) => {
 	const ann = await person(browser, server);
@@ -84,7 +84,7 @@ test('chat reaches the others and text is never run as code', async ({ browser, 
 });
 
 test('practice with the introduction, and everything by keyboard', async ({ browser, server, watch }) => {
-	const context = await browser.newContext({ baseURL: server.url });
+	const context = await browser.newContext(visitor(server));
 	const page = await context.newPage();
 	watch(page);
 	await page.goto('/');

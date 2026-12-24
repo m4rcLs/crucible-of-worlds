@@ -66,7 +66,9 @@ test('a duel, and an action taken back by vote', async ({ browser, server, watch
 		.first();
 	await entry.getByRole('button', { name: 'Details' }).click();
 	await other.getByRole('button', { name: 'Object', exact: true }).click();
-	await now.getByRole('button', { name: 'Yes', exact: true }).click();
+	// Mercy or cruelty in the duel can open a second vote, about the alignment of the avatar.
+	const vote = now.getByRole('listitem').filter({ hasText: 'Take back an action' });
+	await vote.getByRole('button', { name: 'Yes', exact: true }).click();
 	await expect.poll(async () => (await game()).map.terrain).toEqual(before);
 });
 

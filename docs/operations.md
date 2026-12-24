@@ -72,7 +72,7 @@ unreadable; everything else works.
 Backup right now:
 
 ```bash
-podman exec crucible node -e "new (require('better-sqlite3'))('/data/worlds.sqlite').backup('/data/backups/manual.sqlite').then(()=>console.log('done'))"
+podman exec crucible node -e "require('fs').mkdirSync('/data/backups',{recursive:true});new (require('better-sqlite3'))('/data/worlds.sqlite').backup('/data/backups/manual.sqlite').then(()=>console.log('done'))"
 ```
 
 Copy to the current folder:

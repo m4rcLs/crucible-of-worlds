@@ -4,13 +4,7 @@
 		{
 			"name": "dev",
 			"runtimeExecutable": ".tools/pn",
-			"runtimeArgs": [
-				"exec",
-				"vite",
-				"dev",
-				"--port",
-				"5173"
-			],
+			"runtimeArgs": ["exec", "vite", "dev", "--port", "5173"],
 			"port": 5173
 		},
 		{

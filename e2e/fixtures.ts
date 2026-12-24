@@ -14,7 +14,14 @@ export class Server {
 		this.url = `http://localhost:${port}`;
 	}
 	async start() {
-		const env = { ...process.env, PORT: String(this.port), ORIGIN: this.url, DATA_DIR: this.dir };
+		const env = {
+			...process.env,
+			PORT: String(this.port),
+			ORIGIN: this.url,
+			DATA_DIR: this.dir,
+			ADDRESS_HEADER: 'x-forwarded-for',
+			XFF_DEPTH: '1'
+		};
 		this.child = spawn('node', ['build'], { env, stdio: ['ignore', 'ignore', 'inherit'] });
 		for (let i = 0; i < 100; i++) {
 			if (
@@ -69,8 +76,15 @@ export const test = base.extend<{ watch: (page: Page) => void }, { server: Serve
 });
 export { expect };
 
+let visitors = 0;
+/** Every visitor comes from an own address, as in real life. The server limits what one address may do. */
+export const visitor = (server: Server): BrowserContextOptions => ({
+	baseURL: server.url,
+	extraHTTPHeaders: { 'x-forwarded-for': `10.1.${++visitors >> 8}.${visitors & 255}` }
+});
+
 export async function person(browser: Browser, server: Server, options: BrowserContextOptions = {}) {
-	const context = await browser.newContext({ baseURL: server.url, reducedMotion: 'reduce', ...options });
+	const context = await browser.newContext({ ...visitor(server), reducedMotion: 'reduce', ...options });
 	// The introduction has its own test.
 	await context.addInitScript(() => {
 		if (!localStorage.getItem('crucible')) localStorage.setItem('crucible', JSON.stringify({ seen: ['intro'] }));

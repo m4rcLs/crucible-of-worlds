@@ -32,7 +32,9 @@
 	);
 	const key = (k: string, x: string) => (types.length > 1 ? `${k}:${x}` : x);
 	const all = $derived(lists.flatMap((l) => l.list.map((x) => key(l.t, x.id))));
-	const mine = $derived(types.length === 1 ? lists[0].list.filter((x) => x.by === lobby.me || x.creators?.includes(lobby.me)) : []);
+	const mine = $derived(
+		types.length === 1 ? lists[0].list.filter((x) => x.by === lobby.me || x.creators?.includes(lobby.me)) : []
+	);
 	// With only one possibility, or only one of their own, there is nothing to choose.
 	$effect(() => {
 		if (value && !all.includes(value)) value = '';
