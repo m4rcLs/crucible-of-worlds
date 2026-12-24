@@ -55,6 +55,8 @@ describe('texts', () => {
 			for (const x of list) need.push(`${prefix}_${x}${end}`);
 		};
 		add('terrain', C.terrains);
+		add('picture_rule', ['own', 'people', 'law', 'seen', 'removed']);
+		add('picture_no', ['off', 'full', 'file', 'size', 'rights']);
 		for (const [k, n] of Object.entries(TOPICS))
 			add(
 				`ask_${k}`,

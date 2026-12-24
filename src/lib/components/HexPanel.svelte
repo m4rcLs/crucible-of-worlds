@@ -8,7 +8,7 @@
 	import { touches } from '#lib/content/lore.ts';
 	import { has, TERRAINS } from '#lib/engine/catalog.ts';
 	import { zone } from '#lib/engine/hex.ts';
-	import { alive, carried, livingAvatars, refill, troopsOf } from '#lib/engine/index.ts';
+	import { alive, carried, livingAvatars, refill, troopsOf, type Ref } from '#lib/engine/index.ts';
 	import { troopList } from '#lib/content/war.ts';
 	import { t } from '#lib/i18n.ts';
 	import { raceColor } from '#lib/colors.ts';
@@ -17,6 +17,7 @@
 	import Icon from './Icon.svelte';
 	import Modal from './Modal.svelte';
 	import NameField from './NameField.svelte';
+	import Picture from './Picture.svelte';
 	import Term from './Term.svelte';
 
 	/** Everything about one hex as text, and what can be done here. */
@@ -81,12 +82,17 @@
 		if ((await lobby.run({ do: 'place', id, river, hexes, name })).ok) naming = null;
 	}
 	const start = (key: string, a: Record<string, any>, target = '') => tool.start(key, a, target);
+	const ref = (link: string) => {
+		const [t, id] = link.split('#')[1].split(':');
+		return { t, id } as Ref;
+	};
 	const lore = (k: string, id: string) => `/l/${lobby.id}/world#${k}:${id}`;
 </script>
 
 {#snippet head(icon: string, by: string | null, name: string, link: string, sub: string)}
 	<div class="flex items-start gap-2">
 		{#if by}<Badge seat={s.seats[by]} size={22} />{/if}
+		<Picture of={ref(link)} {name} size={48} quiet />
 		<div class="min-w-0 flex-1">
 			<a class="font-serif text-lg leading-tight font-semibold break-words" href={link}>{name}</a>
 			<p class="hint flex items-center gap-1"><Icon name={icon} size={14} />{sub}</p>

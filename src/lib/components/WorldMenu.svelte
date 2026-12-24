@@ -271,6 +271,19 @@
 					<Icon name="trash" />{t('delete_world')}
 				</button>{/if}
 		</div>
+		{#if lobby.isLead && lobby.pictures.site}
+			<label class="mt-5 flex items-center gap-2.5">
+				<input
+					type="checkbox"
+					class="accent-accent size-5"
+					checked={lobby.pictures.on}
+					onchange={(e) =>
+						api(`/api/l/${lobby.id}/pictures`, 'POST', { on: e.currentTarget.checked }).catch(() =>
+							toast(t('offline'), true)
+						)}
+				/>{t('pictures_allow')}
+			</label>
+		{/if}
 		<p class="hint mt-3">{t('retention_note')}</p>
 		<details class="border-line mt-6 border-t pt-3">
 			<summary>{t('report')}</summary>

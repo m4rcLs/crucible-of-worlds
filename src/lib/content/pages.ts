@@ -52,7 +52,8 @@ export const privacy: Both = {
 					'A random key that proves your seat is yours. The server only keeps a check value of it.',
 					'When you last had a world open and what you had seen of it, so that it can tell you what happened in the meantime.',
 					'If you turn on notifications: the address your browser provides for them, and which messages you want.',
-					'If you report content: your message and the world it is about.'
+					'If you upload pictures: the picture, who uploaded it and when, and that you confirmed the rules for pictures. Your browser draws every picture anew first, so that hidden details such as the place of a photo never reach us.',
+					'If you report content: your message, the world and, if it is about one, the picture.'
 				],
 				'Everyone with the link to a world can join it and then sees all of this except keys, notification addresses and reports. Read-only links show the world, but not the private links of the players.'
 			]
@@ -98,7 +99,7 @@ export const privacy: Both = {
 		{
 			title: 'Your rights',
 			text: [
-				'In the menu of a world you can remove your name. It is then replaced everywhere, also in the history. Names that someone typed into a text or chat message stay. The host can delete the whole world.',
+				'In the menu of a world you can remove your name. It is then replaced everywhere, also in the history. The pictures you uploaded are deleted. Names that someone typed into a text or chat message stay. The host can delete the whole world.',
 				'You have the right to information, correction, deletion, restriction, data portability and objection, and you can withdraw consent to notifications at any time. For this, write to the address below. You can also complain to a data protection authority.',
 				'Legal bases under the GDPR: running the game you asked for (Art. 6(1)(b)), protection against abuse (Art. 6(1)(f)) and, for notifications, your consent (Art. 6(1)(a)).'
 			]
@@ -120,7 +121,8 @@ export const privacy: Both = {
 					'Ein zufälliger Schlüssel, der beweist, dass dein Platz dir gehört. Der Server behält davon nur einen Prüfwert.',
 					'Wann du eine Welt zuletzt offen hattest und was du davon gesehen hast, damit sie dir erzählen kann, was inzwischen geschehen ist.',
 					'Wenn du Benachrichtigungen einschaltest: die Adresse, die dein Browser dafür bereitstellt, und welche Nachrichten du möchtest.',
-					'Wenn du Inhalte meldest: deine Nachricht und die Welt, um die es geht.'
+					'Wenn du Bilder hochlädst: das Bild, von wem und wann es kam, und dass du die Regeln für Bilder bestätigt hast. Dein Browser zeichnet jedes Bild vorher neu, damit verborgene Angaben wie der Ort eines Fotos nie bei uns ankommen.',
+					'Wenn du Inhalte meldest: deine Nachricht, die Welt und gegebenenfalls das Bild, um das es geht.'
 				],
 				'Wer den Link zu einer Welt hat, kann ihr beitreten und sieht dann all das, außer Schlüsseln, Adressen für Benachrichtigungen und Meldungen. Links nur zum Ansehen zeigen die Welt, aber nicht die privaten Links der Spieler.'
 			]
@@ -166,7 +168,7 @@ export const privacy: Both = {
 		{
 			title: 'Deine Rechte',
 			text: [
-				'Im Menü einer Welt kannst du deinen Namen entfernen. Er wird dann überall ersetzt, auch in der Geschichte. Namen, die jemand in einen Text oder eine Chatnachricht geschrieben hat, bleiben stehen. Der Host kann die ganze Welt löschen.',
+				'Im Menü einer Welt kannst du deinen Namen entfernen. Er wird dann überall ersetzt, auch in der Geschichte. Die Bilder, die du hochgeladen hast, werden gelöscht. Namen, die jemand in einen Text oder eine Chatnachricht geschrieben hat, bleiben stehen. Der Host kann die ganze Welt löschen.',
 				'Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch. Eine Einwilligung in Benachrichtigungen kannst du jederzeit widerrufen. Schreib dafür an die Adresse unten. Du kannst dich auch bei einer Datenschutzbehörde beschweren.',
 				'Rechtsgrundlagen nach der DSGVO: der Betrieb des Spiels, das du nutzen möchtest (Art. 6 Abs. 1 lit. b), der Schutz vor Missbrauch (Art. 6 Abs. 1 lit. f) und bei Benachrichtigungen deine Einwilligung (Art. 6 Abs. 1 lit. a).'
 			]

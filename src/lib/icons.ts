@@ -68,6 +68,7 @@ export const ICONS: Record<string, string> = {
 	history: 'M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3.5 8.3M3.5 3.5v5h5M12 7.5V12l3 2',
 	refresh: 'M20 11.5A8 8 0 0 0 5.6 7.3L3.5 9.5M3.5 4.5v5h5M4 12.5a8 8 0 0 0 14.4 4.2l2.1-2.2M20.5 19.5v-5h-5',
 	flag: 'M5 22V3M5 4h14v9H5',
+	picture: 'M3.5 5h17v14h-17zM3.5 16l5-5 4.5 4.5 3-3 4.5 4M15.5 9.3a1.2 1.2 0 1 0 .01 0',
 	trash: 'M4 6.5h16M9 6V3.5h6V6M6 6.5l1 14h10l1-14M10 10.5v6M14 10.5v6',
 	pen: 'M4 20l1-4.5L16.5 4 20 7.5 8.5 19z',
 	mute: 'M4 9.5v5h4l5 4.5V5L8 9.5zM17 9.5l5 5M22 9.5l-5 5',

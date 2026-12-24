@@ -6,11 +6,12 @@ import {
 	type Command,
 	type Game,
 	type GameEvent,
+	type Ref,
 	type SeatId
 } from '#lib/engine/index.ts';
 import { reject } from '#lib/content/chronicle.ts';
 import { t } from '#lib/i18n.ts';
-import type { ChatLine, LogEntry, Own, StreamMessage } from '#lib/shared.ts';
+import type { ChatLine, LogEntry, Own, Pictures, StreamMessage } from '#lib/shared.ts';
 import { prefs } from './prefs.svelte.ts';
 import { refusal } from './points.ts';
 import { toast } from './toast.svelte.ts';
@@ -27,6 +28,7 @@ export interface Snapshot {
 	own: Own | null;
 	/** What this player saw last, and when. */
 	seen: { seq: number; at: number } | null;
+	pictures: Pictures;
 }
 /** Half an hour. Whoever only reloads the page has missed nothing. */
 const AWAY = 1_800_000;
@@ -57,6 +59,7 @@ export class Lobby {
 	own = $state.raw<Own | null>(null);
 	/** Set when the player comes back after a while. */
 	away = $state.raw<{ seq: number; at: number } | null>(null);
+	pictures = $state.raw<Pictures>({ on: false, site: false, list: {}, agreed: false });
 	online = $state(true);
 	gone = $state(false);
 	busy = $state(false);
@@ -86,9 +89,19 @@ export class Lobby {
 		this.code = x.code;
 		this.warned = x.warned;
 		this.own = x.own;
+		this.pictures = x.pictures;
 		if (x.seen && Date.now() - x.seen.at > AWAY && x.seen.seq < x.seq) this.away = x.seen;
 		prefs.visit(this.id, x.state.name);
 	}
+	/** Address of the picture of a creation. It changes with the picture. */
+	picture(ref: Ref): string | undefined {
+		const v = this.pictures.list[`${ref.t}:${ref.id}`];
+		return v && this.url(`picture/${ref.t}:${ref.id}?v=${v}`);
+	}
+	/** All of them, by creation. */
+	album = $derived(
+		Object.fromEntries(Object.entries(this.pictures.list).map(([k, v]) => [k, `/api/l/${this.id}/picture/${k}?v=${v}`]))
+	);
 	private url = (p: string) => `/api/l/${this.id}/${p}`;
 
 	connect() {
@@ -138,6 +151,9 @@ export class Lobby {
 			}
 			case 'own':
 				this.own = m.own;
+				return;
+			case 'pictures':
+				this.pictures = { ...this.pictures, on: m.on, site: m.site, list: m.list };
 				return;
 			case 'reload':
 				return void this.reload();

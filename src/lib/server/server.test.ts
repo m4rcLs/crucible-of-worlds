@@ -20,16 +20,17 @@ async function boot() {
 	vi.resetModules();
 	(globalThis as Shared).__cowDb?.sqlite.close();
 	delete (globalThis as Shared).__cowDb;
-	const [lobbies, data, schema, notify, jobs, crypto, statistics] = await Promise.all([
+	const [lobbies, data, schema, notify, jobs, crypto, statistics, pictures] = await Promise.all([
 		import('./lobbies.ts'),
 		import('./db.ts'),
 		import('./schema.ts'),
 		import('./notify.ts'),
 		import('./jobs.ts'),
 		import('./crypto.ts'),
-		import('./statistics.ts')
+		import('./statistics.ts'),
+		import('./pictures.ts')
 	]);
-	return { lobbies, ...data, schema, notify, jobs, crypto, statistics };
+	return { lobbies, ...data, schema, notify, jobs, crypto, statistics, pictures };
 }
 let app = await boot();
 const fetched = vi.fn();
@@ -143,6 +144,78 @@ describe('lobbies', () => {
 		expect(app.lobbies.seatOf(id, a.token)).toBeNull();
 		expect(app.lobbies.seatOf(id, token)).toBe(a.seat);
 		expect(JSON.stringify(app.db.select().from(app.schema.seat).all())).not.toContain(token);
+	});
+});
+
+describe('pictures', () => {
+	const file = new Uint8Array(
+		Buffer.from('UklGRjgAAABXRUJQVlA4ICwAAACQAQCdASoIAAgAA4BaJbACdLoAA5gA/teV/Qo2UTXj/4IMADy9MPLljAAAAA==', 'base64')
+	);
+	const race = (id: string, seat: string, name = 'Ilvanora') => {
+		run(id, seat, { do: 'act', action: { do: 'createRace', kind: 'elf', name, hex: land(id) } });
+		return Object.keys(app.lobbies.get(id)!.state.races).at(-1)!;
+	};
+	test('need the notice, belong to the creator and go with the world', () => {
+		const { id, a, b } = world();
+		const p = app.pictures;
+		const first = turn(id);
+		const key = `race:${race(id, first)}`;
+		expect(p.put(id, first, key, file)).toBe('notice');
+		p.agree(first);
+		expect(p.put(id, first, key, new Uint8Array(300_000))).toBe('size');
+		expect(p.put(id, first, key, new Uint8Array(30))).toBe('file');
+		expect(p.put(id, first, key, file)).toBeNull();
+		expect(app.lobbies.view(id, null).pictures).toMatchObject({
+			on: true,
+			agreed: false,
+			list: { [key]: expect.any(String) }
+		});
+		expect(p.may(app.lobbies.get(id)!.state, a.seat, key)).toBe(true);
+		expect(p.may(app.lobbies.get(id)!.state, first === b.seat ? 'nobody' : b.seat, key)).toBe(false);
+		expect(p.may(app.lobbies.get(id)!.state, a.seat, 'army:m1')).toBe(false);
+		p.allow(id, false);
+		expect(p.put(id, first, key, file)).toBe('off');
+		process.env.PICTURES = 'off';
+		expect(p.read(id, key)).toBeUndefined();
+		expect(p.pictures(id, first).list).toEqual({});
+		delete process.env.PICTURES;
+		expect(p.read(id, key)?.mime).toBe('image/webp');
+		app.lobbies.remove(id);
+		expect(p.read(id, key)).toBeUndefined();
+	});
+	test('do not pass to the next creation when something is taken back', () => {
+		const { id } = world();
+		const seat = turn(id);
+		const key = `race:${race(id, seat)}`;
+		app.pictures.agree(seat);
+		expect(app.pictures.put(id, seat, key, file)).toBeNull();
+		run(id, seat, { do: 'undo' });
+		expect(app.pictures.read(id, key)).toBeUndefined();
+	});
+	test('go when a player wants to be forgotten', () => {
+		const { id } = world();
+		const seat = turn(id);
+		const key = `race:${race(id, seat)}`;
+		app.pictures.agree(seat);
+		app.pictures.put(id, seat, key, file);
+		run(id, seat, { do: 'forget' });
+		expect(app.pictures.read(id, key)).toBeUndefined();
+	});
+});
+
+describe('while away', () => {
+	test('the server remembers what a player has seen', () => {
+		const { id, a } = world();
+		expect(app.lobbies.view(id, a.seat).seen).toBeNull();
+		const stop = app.lobbies.listen(id, a.seat, 0, () => {});
+		const seq = app.lobbies.get(id)!.seq;
+		expect(app.lobbies.view(id, a.seat).seen?.seq).toBe(seq);
+		run(id, turn(id), { do: 'endTurn' });
+		stop();
+		expect(app.lobbies.view(id, a.seat).seen?.seq).toBe(app.lobbies.get(id)!.seq);
+		run(id, turn(id), { do: 'endTurn' });
+		expect(app.lobbies.view(id, a.seat).seen!.seq).toBeLessThan(app.lobbies.get(id)!.seq);
+		expect(app.lobbies.view(id, null).seen).toBeNull();
 	});
 });
 

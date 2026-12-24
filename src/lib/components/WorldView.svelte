@@ -17,7 +17,10 @@
 	import MapBox from './MapBox.svelte';
 	import NameField from './NameField.svelte';
 	import PaletteLists from './PaletteLists.svelte';
+	import Picture from './Picture.svelte';
+	import PictureTools from './PictureTools.svelte';
 	import Stats from './Stats.svelte';
+	import { pictured } from '#lib/client/pictures.svelte.ts';
 	import Ties from './Ties.svelte';
 	import { glide } from '#lib/client/motion.ts';
 	import { ui } from '#lib/client/ui.svelte.ts';
@@ -133,7 +136,24 @@
 			toast(t('export_failed'), true);
 		}
 	}
-	const world = () =>
+	/** The world file also carries the pictures, written as text. */
+	async function album() {
+		const out: Record<string, string> = {};
+		for (const [k, src] of Object.entries(lobby.album)) {
+			const b = await fetch(src).then((r) => (r.ok ? r.blob() : null));
+			if (!b) continue;
+			out[k] = await new Promise((ok, no) => {
+				const f = new FileReader();
+				f.onload = () => ok(f.result as string);
+				f.onerror = no;
+				f.readAsDataURL(b);
+			});
+		}
+		return out;
+	}
+	async function world() {
+		const pictures = await album().catch(() => null);
+		if (!pictures) return toast(t('export_failed'), true);
 		download(
 			`${s.name}.json`,
 			JSON.stringify({
@@ -144,11 +164,13 @@
 				settings: s.settings,
 				map: s.map,
 				state: s,
+				pictures,
 				chronicle: lobby.log
 					.filter((e) => e.type === 'story' || !e.data.quiet)
 					.map((e) => ({ ...e, text: e.type === 'story' ? e.data.text : sentence(e, s) }))
 			})
 		);
+	}
 </script>
 
 {#snippet slider()}
@@ -240,12 +262,17 @@
 								<button type="button" class="btn small mb-3" onclick={() => ((ref = null), (location.hash = ''))}>
 									<Icon name="left" size={16} />{t('tab_lore')}
 								</button>
-								<h2 class="text-3xl">
-									{thing.name}{#if thing.epithet}<span class="text-muted">, {thing.epithet}</span>{/if}
-								</h2>
-								<p class="hint">
-									{t(ref.t)} · {t('since_round', { n: thing.since })}{thing.gone ? ` · ${t('gone')}` : ''}
-								</p>
+								<div class="flex flex-wrap items-start gap-x-4 gap-y-2">
+									<Picture of={ref} name={thing.name} size={128} />
+									<div class="min-w-48 flex-1">
+										<h2 class="text-3xl">
+											{thing.name}{#if thing.epithet}<span class="text-muted">, {thing.epithet}</span>{/if}
+										</h2>
+										<p class="hint">
+											{t(ref.t)} · {t('since_round', { n: thing.since })}{thing.gone ? ` · ${t('gone')}` : ''}
+										</p>
+									</div>
+								</div>
 								{#if edit}
 									<div class="mt-4 space-y-3">
 										<NameField
@@ -290,7 +317,7 @@
 										</p>{:else if mine}<p class="hint mt-3">
 											{t('no_description')}
 										</p>{/if}
-									<div class="mt-3 flex gap-2">
+									<div class="mt-3 flex flex-wrap gap-2">
 										{#if mine}<button type="button" class="btn small" onclick={begin}>
 												<Icon name="pen" size={16} />{t('describe')}
 											</button>{/if}
@@ -301,6 +328,7 @@
 											>
 												<Icon name="place" size={16} />{t('show_place')}
 											</button>{/if}
+										{#if pictured(ref)}<PictureTools of={ref} {mine} />{/if}
 									</div>
 								{/if}
 								<dl class="mt-5 grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5">
@@ -333,7 +361,12 @@
 														class="card lift flex items-center gap-2 p-2.5 no-underline"
 														class:opacity-60={x.gone}
 													>
-														<Badge seat={s.seats[x.by ?? x.creators?.[0]]} size={22} /><span class="min-w-0">
+														<Badge seat={s.seats[x.by ?? x.creators?.[0]]} size={22} /><Picture
+															of={{ t: k.t, id: x.id }}
+															name={x.name}
+															size={40}
+															quiet
+														/><span class="min-w-0">
 															<span class="block truncate font-semibold">{x.name}</span>{#if x.epithet || x.gone}<span
 																	class="hint block truncate"
 																>

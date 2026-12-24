@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { rise } from '#lib/client/motion.ts';
+	import { getLobby } from '#lib/client/lobby.svelte.ts';
 	import { prefs } from '#lib/client/prefs.svelte.ts';
 	import { hexLine } from '#lib/content/hex.ts';
 	import type { Game, WorldMap } from '#lib/engine/index.ts';
@@ -30,6 +31,7 @@
 		children?: Snippet;
 	} = $props();
 
+	const lobby = getLobby();
 	let box: HTMLElement;
 	let low: HTMLCanvasElement;
 	let top: HTMLCanvasElement;
@@ -38,7 +40,7 @@
 	let width = $state(0);
 	let choose = $state(false);
 	const shown = $derived(map ?? game.map);
-	const names: (keyof Layers)[] = ['climate', 'align', 'territory', 'shaped', 'tokens', 'labels', 'grid'];
+	const names: (keyof Layers)[] = ['climate', 'align', 'territory', 'shaped', 'tokens', 'pictures', 'labels', 'grid'];
 
 	onMount(() => {
 		const v = new MapView(box, low, top, {
@@ -69,6 +71,7 @@
 		view?.set({ backdrop: getComputedStyle(box).backgroundColor });
 	});
 	$effect(() => view?.set({ look: prefs.look, motion: prefs.motion }));
+	$effect(() => view?.set({ pictures: lobby.album }));
 	$effect(() => view?.set({ layers: layers ?? { ...prefs.layers } }));
 	$effect(() => view?.set({ game: map ? { ...game, map } : game }));
 	$effect(() =>

@@ -8,6 +8,7 @@ import { d6, hash, newCode, newId, newToken, random, shuffled } from './crypto.t
 import { db } from './db.ts';
 import { announce } from './notify.ts';
 import { bury } from './numbers.ts';
+import * as pictures from './pictures.ts';
 import * as t from './schema.ts';
 
 type Listener = (m: StreamMessage) => void;
@@ -249,7 +250,10 @@ export function run(id: string, seat: SeatId | null, command: Command, receipt?:
 		erase(lobby, (command.seat as SeatId) ?? seat!);
 		return { ok: true as const, seq: lobby.seq };
 	}
-	if (back.length) lobby.gone = voided(lobby.log as GameEvent[]);
+	if (back.length) {
+		lobby.gone = voided(lobby.log as GameEvent[]);
+		pictures.prune(id, state);
+	}
 	send(lobby, back.length ? { t: 'reload' } : { t: 'events', events: JSON.parse(JSON.stringify(events)) });
 	if (events.some((e) => ['deal', 'godKept', 'round', 'gods', 'orders', 'field', 'bonuses'].includes(e.type)))
 		for (const [l, who] of lobby.listeners) if (who) l({ t: 'own', own: own(lobby, who) });
@@ -294,6 +298,7 @@ function erase(lobby: Lobby, seat: SeatId) {
 		// Saved states are only a shortcut and are written again after the next round.
 		tx.delete(t.snapshot).where(eq(t.snapshot.lobby, id)).run();
 	});
+	pictures.dropOf(id, seat);
 	const cleaned = readEvents(id);
 	lobby.state = replay(base(id).state, cleaned);
 	lobby.log = cleaned.map(slim);
@@ -306,6 +311,11 @@ function send(lobby: Lobby, m: StreamMessage) {
 export function broadcast(id: string, m: StreamMessage) {
 	const l = open.get(id);
 	if (l) send(l, m);
+}
+/** Tells everyone which pictures there are now. */
+export function showPictures(id: string) {
+	const { on, site, list } = pictures.pictures(id, null);
+	broadcast(id, { t: 'pictures', on, site, list });
 }
 export const present = (id: string): SeatId[] => [
 	...new Set([...(open.get(id)?.listeners.values() ?? [])].filter((x): x is string => !!x))
@@ -360,7 +370,8 @@ export function view(id: string, seat: SeatId | null) {
 		log: lobby.log.filter((e) => !lobby.gone.has(e.seq) && e.type !== 'undo' && (!e.data.quiet || e.type === 'story')),
 		chat: lines.filter((x) => !x.hidden).map(line),
 		present: present(id),
-		own: own(lobby, seat)
+		own: own(lobby, seat),
+		pictures: pictures.pictures(id, seat)
 	};
 }
 export const line = (x: typeof t.chat.$inferSelect): ChatLine => ({

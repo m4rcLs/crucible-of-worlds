@@ -5,7 +5,7 @@ import { Ground } from './ground.ts';
 import { type Ctx, type Look, R, sheet, THEMES } from './ink.ts';
 import { Layout } from './layout.ts';
 import leather from '../../textures/leather.webp';
-import { drawToken, slot, type Token, tokensOf } from './tokens.ts';
+import { drawToken, medal, slot, type Token, tokensOf } from './tokens.ts';
 
 export interface Layers {
 	climate: boolean;
@@ -15,6 +15,7 @@ export interface Layers {
 	labels: boolean;
 	grid: boolean;
 	tokens: boolean;
+	pictures: boolean;
 }
 export const allLayers: Layers = {
 	climate: true,
@@ -23,7 +24,8 @@ export const allLayers: Layers = {
 	shaped: false,
 	labels: true,
 	grid: true,
-	tokens: true
+	tokens: true,
+	pictures: true
 };
 export type Motion = 'full' | 'reduced' | 'still';
 
@@ -66,6 +68,8 @@ export class MapView {
 	private map: WorldMap | null = null;
 	private game: Game | null = null;
 	private tokens: Token[] = [];
+	/** Pictures by creation, such as "avatar:v3". */
+	private album = new Map<string, HTMLImageElement>();
 	private look: Look = 'clean';
 	private layers: Layers = allLayers;
 	private motion: Motion = 'full';
@@ -163,7 +167,24 @@ export class MapView {
 		motion?: Motion;
 		marks?: Marks;
 		backdrop?: string;
+		/** Addresses of pictures by creation. */
+		pictures?: Record<string, string>;
 	}) {
+		if (p.pictures) {
+			const old = this.album;
+			this.album = new Map(
+				Object.entries(p.pictures).map(([k, src]) => {
+					const known = old.get(k);
+					if (known?.dataset.src === src) return [k, known];
+					const im = new Image();
+					im.dataset.src = src;
+					im.onload = () => (this.overlay = true);
+					im.src = src;
+					return [k, im];
+				})
+			);
+			this.overlay = true;
+		}
 		if (p.look && p.look !== this.look) {
 			this.look = p.look;
 			this.ground?.setLook(p.look, this.layers.grid);
@@ -656,6 +677,11 @@ export class MapView {
 		}
 		g.globalAlpha = 1;
 	}
+	/** The picture of a creation, once it has arrived. */
+	private pictureOf(key: string): HTMLImageElement | undefined {
+		const im = this.layers.pictures ? this.album.get(key) : undefined;
+		return im?.complete && im.naturalWidth ? im : undefined;
+	}
 	private size(zoom: number) {
 		// Symbols shrink more slowly than the map, so that they stay readable.
 		return Math.min(1.15, Math.max(zoom, 0.52 + zoom * 0.35)) / zoom;
@@ -705,6 +731,8 @@ export class MapView {
 			const i = n.get(key) ?? 0;
 			n.set(key, i + 1);
 			const [dx, dy] = slot(t, Math.min(i, 3));
+			// Avatars always show theirs, the others only when there is room.
+			const im = t.t === 'avatar' || zoom > 0.7 ? this.pictureOf(`${t.t}:${t.id}`) : undefined;
 			let [x, y, size] = [L.x[t.hex], L.y[t.hex], 1];
 			const m = live ? this.moves.get(t.t + t.id) : undefined;
 			if (m) {
@@ -722,7 +750,7 @@ export class MapView {
 					size = 1 + Math.sin(Math.PI * p) * 0.16;
 				}
 			}
-			drawToken(g, t, x + dx, y + dy, k * size * (t.t === 'city' ? 1.05 : 0.86));
+			drawToken(g, t, x + dx, y + dy, k * size * (t.t === 'city' ? 1.05 : 0.86), im);
 		}
 		for (const b of Object.values(s.battles))
 			if (seen(b.hex)) this.badge(g, L.x[b.hex], L.y[b.hex] - 30, '⚔', '#a51d12', k * 1.25);
@@ -809,6 +837,8 @@ export class MapView {
 					color: raceColor(s, r),
 					weight: 700
 				});
+				const im = zoom > 0.45 ? this.pictureOf(`race:${r}`) : undefined;
+				if (im) medal(g, im, x, y - 34 - 27 * k, 16 * k, raceColor(s, r));
 			}
 		if (zoom > 0.35)
 			for (const r of Object.values(map!.rivers)) {

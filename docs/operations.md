@@ -118,6 +118,25 @@ podman cp crucible:/data/backups ./worlds-backups
 
   Deleted like this, a world does not leave its sums to the [public statistics](planning/06-architecture.md#public-statistics).
 
+- **Pictures:** a report about a picture starts with `[picture avatar:v3]`. To look at it, write it to a file (put in the world from the
+  report and the key of the picture):
+
+  ```bash
+  podman exec crucible node -e "const [w,k]=process.argv.slice(1);const p=new (require('better-sqlite3'))('/data/worlds.sqlite',{readonly:true}).prepare('select body from picture where lobby=? and key=?').get(w,k);require('fs').writeFileSync('/tmp/reported',p.body)" WORLD avatar:v3
+  ```
+
+  ```bash
+  podman cp crucible:/tmp/reported ./reported
+  ```
+
+  To remove it for good:
+
+  ```bash
+  podman exec crucible node -e "const [w,k]=process.argv.slice(1);console.log(new (require('better-sqlite3'))('/data/worlds.sqlite').prepare('delete from picture where lobby=? and key=?').run(w,k).changes,'removed')" WORLD avatar:v3
+  ```
+
+  Open pages may show it until they are loaded again, and backups contain it for up to 14 days. `PICTURES=off` in `deploy/.env` hides all
+  pictures of the whole site and refuses new ones.
 - **Deletion:** worlds that never started go after 30 days, others after 12 months without activity, with 30 days' notice.
 - **Web server log:** nginx normally records IP addresses. Keep that log short (a week is common) and make sure the privacy
   notice matches.

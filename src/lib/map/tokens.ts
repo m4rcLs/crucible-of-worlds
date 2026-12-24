@@ -17,6 +17,7 @@ export interface Token {
 	faded: boolean;
 	kind?: string;
 }
+export type Drawn = HTMLImageElement | undefined;
 
 /** Everything that stands on the map, in the order in which it is drawn. */
 export function tokensOf(s: Game): Token[] {
@@ -84,7 +85,41 @@ export function slot(k: Token, index: number): [number, number] {
 	}
 }
 
-export function drawToken(g: Ctx, k: Token, x: number, y: number, s: number) {
+/** A round picture with its owner's colour as a ring. */
+export function medal(g: Ctx, im: HTMLImageElement, x: number, y: number, r: number, color: string) {
+	g.save();
+	g.beginPath();
+	g.arc(x, y, r, 0, TAU);
+	g.fillStyle = PAPER;
+	g.fill();
+	g.shadowColor = 'transparent';
+	g.save();
+	g.clip();
+	g.drawImage(im, x - r, y - r, r * 2, r * 2);
+	g.restore();
+	g.lineWidth = r * 0.2;
+	g.strokeStyle = color;
+	g.stroke();
+	g.beginPath();
+	g.arc(x, y, r * 1.12, 0, TAU);
+	g.lineWidth = r * 0.07;
+	g.strokeStyle = INK;
+	g.stroke();
+	g.restore();
+}
+/** The owner's symbol beside a picture, because a colour alone is not enough. */
+function mark(g: Ctx, k: Token, x: number, y: number) {
+	g.beginPath();
+	g.arc(x, y, 6, 0, TAU);
+	g.fillStyle = k.color;
+	g.fill();
+	g.lineWidth = 1;
+	g.strokeStyle = PAPER;
+	g.stroke();
+	icon(g, k.symbol, x, y, 8);
+}
+
+export function drawToken(g: Ctx, k: Token, x: number, y: number, s: number, im?: Drawn) {
 	g.save();
 	g.translate(x, y);
 	g.scale(s, s);
@@ -95,8 +130,10 @@ export function drawToken(g: Ctx, k: Token, x: number, y: number, s: number) {
 	g.shadowBlur = 3;
 	g.shadowOffsetY = 1;
 	if (k.faded) g.globalAlpha = 0.65;
-	if (k.t === 'city') city(g, k.n, k.color);
-	else if (k.t === 'place') landmark(g, k.kind ?? 'other');
+	if (k.t === 'city') {
+		city(g, k.n, k.color);
+		if (im) medal(g, im, 0, -27, 13, k.color);
+	} else if (k.t === 'place') landmark(g, k.kind ?? 'other');
 	else if (k.t === 'army') {
 		g.beginPath();
 		g.moveTo(-8, 13);
@@ -122,6 +159,9 @@ export function drawToken(g: Ctx, k: Token, x: number, y: number, s: number) {
 			g.stroke();
 		}
 		count(g, k.n, 10, 8);
+	} else if (k.t === 'avatar' && im) {
+		medal(g, im, 0, 0, 15, k.color);
+		mark(g, k, 11, 11);
 	} else if (k.t === 'avatar') {
 		g.beginPath();
 		g.arc(0, 0, 12, 0, TAU);
@@ -149,7 +189,16 @@ export function drawToken(g: Ctx, k: Token, x: number, y: number, s: number) {
 		g.fill();
 		g.shadowColor = 'transparent';
 		g.stroke();
-		icon(g, k.symbol, 0, 2.5, 11);
+		if (im) {
+			g.save();
+			g.clip();
+			g.drawImage(im, -11, -12, 22, 22);
+			g.restore();
+			g.lineWidth = 2.4;
+			g.strokeStyle = k.color;
+			g.stroke();
+			mark(g, k, -9, 9);
+		} else icon(g, k.symbol, 0, 2.5, 11);
 		count(g, k.n, 9, 9);
 	} else {
 		g.beginPath();

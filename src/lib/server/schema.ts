@@ -1,4 +1,4 @@
-import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { blob, index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 export const lobby = sqliteTable(
 	'lobby',
@@ -16,7 +16,9 @@ export const lobby = sqliteTable(
 		deadline: integer('deadline'),
 		readToken: text('read_token'),
 		/** Practice worlds never count in the public numbers. */
-		practice: integer('practice', { mode: 'boolean' }).notNull().default(false)
+		practice: integer('practice', { mode: 'boolean' }).notNull().default(false),
+		/** Whether players may add pictures. */
+		pictures: integer('pictures', { mode: 'boolean' }).notNull().default(true)
 	},
 	(t) => [index('lobby_activity').on(t.lastActivity), index('lobby_deadline').on(t.deadline)]
 );
@@ -33,7 +35,10 @@ export const seat = sqliteTable(
 		createdAt: integer('created_at').notNull(),
 		/** The last event this player has been shown, and when, for "While you were away". */
 		seen: integer('seen').notNull().default(0),
-		seenAt: integer('seen_at')
+		seenAt: integer('seen_at'),
+		/** Which version of the notice about pictures this player confirmed, and when. */
+		notice: integer('notice').notNull().default(0),
+		noticeAt: integer('notice_at')
 	},
 	(t) => [index('seat_lobby').on(t.lobby), index('seat_token').on(t.tokenHash)]
 );
@@ -109,6 +114,23 @@ export const chat = sqliteTable(
 		hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false)
 	},
 	(t) => [index('chat_lobby').on(t.lobby, t.id)]
+);
+
+/** Pictures of creations. The key names the creation, such as "avatar:v3". */
+export const picture = sqliteTable(
+	'picture',
+	{
+		lobby: text('lobby')
+			.notNull()
+			.references(() => lobby.id, { onDelete: 'cascade' }),
+		key: text('key').notNull(),
+		hash: text('hash').notNull(),
+		mime: text('mime').notNull(),
+		seat: text('seat').notNull(),
+		body: blob('body', { mode: 'buffer' }).notNull(),
+		at: integer('at').notNull()
+	},
+	(t) => [primaryKey({ columns: [t.lobby, t.key] })]
 );
 
 export const push = sqliteTable(

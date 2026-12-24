@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getLobby } from '#lib/client/lobby.svelte.ts';
 	import { tip } from '#lib/client/tip.svelte.ts';
 	import { raceColor } from '#lib/colors.ts';
 	import { ties, type Tie } from '#lib/content/ties.ts';
@@ -6,6 +7,7 @@
 	import { t } from '#lib/i18n.ts';
 	/** How the peoples of a world hang together. The list below says the same in words. */
 	let { game }: { game: Game } = $props();
+	const lobby = getLobby();
 	let w = $state(560);
 	const kinds = ['alliance', 'war', 'descent'] as const;
 	const h = $derived(Math.min(620, Math.max(240, 150 + Object.keys(game.races).length * 34 + (w < 420 ? 60 : 0))));
@@ -70,6 +72,14 @@
 						fill={raceColor(game, n.id)}
 						stroke-dasharray={n.gone ? '4 4' : undefined}
 					/>
+					{#if lobby.album[`race:${n.id}`]}<image
+							href={lobby.album[`race:${n.id}`]}
+							x={n.x - n.r + 2}
+							y={n.y - n.r + 2}
+							width={2 * n.r - 4}
+							height={2 * n.r - 4}
+							style:clip-path="circle(50%)"
+						/>{/if}
 					{#if n.cities}<text class="count" x={n.x} y={n.y}>{n.cities}</text>{/if}
 					{#each n.orders.slice(0, 6) as o, i (i)}
 						{@const a = -Math.PI / 2 + (i - (Math.min(6, n.orders.length) - 1) / 2) * 0.62}
