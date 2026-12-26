@@ -52,7 +52,10 @@ test('a picture is confirmed, cropped, shown to everyone and removed', async ({ 
 	expect(sent.headers()['content-type']).toMatch(/^image\/(webp|jpeg)$/);
 	const body = await sent.body();
 	expect(body.includes('SecretCamera')).toBe(false);
-	expect(await shown.evaluate((x: HTMLImageElement) => [x.naturalWidth, x.naturalHeight])).toEqual([180, 180]);
+	// The frame is visible before the picture in it has arrived.
+	await expect
+		.poll(() => shown.evaluate((x: HTMLImageElement) => [x.naturalWidth, x.naturalHeight]))
+		.toEqual([180, 180]);
 	// The untouched photo is refused, and strangers see nothing.
 	const raw = await now.request.post(`${server.url}/api/l/${id}/picture/race:r1`, { data: readFileSync(photo) });
 	expect(raw.status()).toBe(400);
