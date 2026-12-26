@@ -83,6 +83,12 @@ git pull
 podman-compose -p crucible -f deploy/compose.yaml up -d --build --force-recreate
 ```
 
+Every update leaves the old image behind, up to 1 GB. This removes images that no container uses any more:
+
+```bash
+podman image prune
+```
+
 Changes to the database run by themselves at the start. Open browsers reconnect after a few seconds, nobody loses anything.
 Make a backup first (next section): an older version cannot read a newer database.
 

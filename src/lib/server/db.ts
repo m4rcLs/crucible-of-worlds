@@ -49,7 +49,7 @@ export async function backup(keep = 14): Promise<string> {
 		.slice(0, -keep);
 	// The privacy notice promises that no backup is older than this.
 	const byHand = readdirSync(dir)
-		.filter((f) => /^manual.*\.sqlite$/.test(f))
+		.filter((f) => /^manual.*\.sqlite(-shm|-wal)?$/.test(f))
 		.filter((f) => statSync(join(dir, f)).mtimeMs < Date.now() - keep * 86_400_000);
 	for (const f of [...old, ...byHand]) rmSync(join(dir, f));
 	return file;

@@ -507,11 +507,13 @@ test('backups made by hand go after 14 days as well', async () => {
 		utimesSync(file, at, at);
 	};
 	daysAgo('manual.sqlite', 15);
+	daysAgo('manual.sqlite-wal', 15);
 	daysAgo('manual-before-update.sqlite', 13);
 	daysAgo('notes.txt', 99);
 	await app.backup();
 	const left = readdirSync(join(dir, 'backups'));
 	expect(left).not.toContain('manual.sqlite');
+	expect(left).not.toContain('manual.sqlite-wal');
 	expect(left).toEqual(expect.arrayContaining(['manual-before-update.sqlite', 'notes.txt']));
 	expect(left.some((f) => f.startsWith('worlds-'))).toBe(true);
 });
