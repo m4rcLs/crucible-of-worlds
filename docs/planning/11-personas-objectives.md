@@ -49,7 +49,7 @@ Average power per god in one age of five rounds with four players:
 | Third Age, as marks on the same scale | 5.1 (Zorya) | 5 to 7 | 8.2 (Cyrion) |
 
 - **Without the scale**, simply adding up to 10, nearly every god reached the maximum in an age of eight rounds. The secret goal would not have mattered.
-- **Feeding your own god** hardly pays: three marks bring about 2 power, while most actions that give them cost 2 to 10.
+- **Honouring your own god** hardly pays: three marks bring about 2 power, while most actions that give them cost 2 to 10.
   The exception is an avatar's deed for 1 power, which is limited by "once per turn".
 - **Long ages** still push the gods towards 10: with eight rounds the average is 6 to 10. That is acceptable, because it applies to everyone.
 - **Objectives** bring at most one reward per turn. If half of all turns fulfil one, that is about 1.5 power per round on top of the usual 7.
@@ -67,7 +67,7 @@ Marks and rewards are lists in `src/lib/engine/gods.ts` and `goals.ts`, and a te
 |---|---|
 | Choosing between two gods | A dialog at the start of an age. Closing it is allowed; without a choice, the first god counts when the round ends |
 | Own god, marks of all ten gods, scale | Tab "Gods" beside the map |
-| Which gods an action would feed | Above the button that carries out the action |
+| Which gods an action would honour | Above the button that carries out the action |
 | Objectives | Above the list of powers. Those the current turn fulfils are highlighted and can be claimed |
 | Prophecies | Tab "Gods" in the Third Age |
 | Reveal | In the dialog that opens a new age, and in one of its own at the end |

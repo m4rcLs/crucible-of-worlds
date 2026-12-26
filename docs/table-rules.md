@@ -2,7 +2,7 @@
 
 Two optional additions for a game in which you shape a world together as gods:
 
-- **God personas:** in every age you secretly play a god who is fed by certain events in the world, whoever causes them.
+- **God personas:** in every age you secretly play a god who is honoured by certain events in the world, whoever causes them.
 - **Bonus objectives:** three open cards suggest what the world could use. Whoever fulfils one gets a little extra power.
 
 You can use either one alone. Nobody wins, with or without them.
@@ -27,14 +27,14 @@ At the start of an age, before the first turn:
 
 Look up your god. Until the end of the age you may hint, bluff and deny, but not show your card.
 
-### Feeding the gods
+### Honouring the gods
 
-After every turn, the player to the right goes through the tally sheet aloud: which of the **ten** gods were fed this turn?
+After every turn, the player to the right goes through the tally sheet aloud: which of the **ten** gods were honoured this turn?
 Each of them gets the number of marks given in the list.
 
 - It does not matter **who** did it. Your own actions count for your god, and so do everyone else's.
-- A god is fed **at most once per turn**, even if it fits several actions. With 2 or 3 players: at most twice.
-- One action can feed several gods.
+- A god is honoured **at most once per turn**, even if it fits several actions. With 2 or 3 players: at most twice.
+- One action can honour several gods.
 - What happens at the end of a round, such as prepared actions, counts together as one more turn.
 - If something is taken back, its marks go too.
 
@@ -68,7 +68,7 @@ After the Third Age, power is no longer of use. Instead, your god tells how the 
 
 *Contrast* means: green land next to barren land, or hot next to cold.
 
-| Card | God | Is fed when, in a turn … | Marks | Character |
+| Card | God | Is honoured when, in a turn … | Marks | Character |
 |---|---|---|---:|---|
 | ♦A | **Auralon, the Earth-Heart** · elemental | hills, mountains, a plateau, a canyon or a cave are created | 1 | Speaks slowly and never takes anything back |
 | ♦2 | **Tessara, the Flowing Muse** · elemental | a river, lake, waterfall, reef or stretch of sea is created or extended | 1 | Drifts from one thought to the next, and connects them all |
@@ -83,7 +83,7 @@ After the Third Age, power is no longer of use. Instead, your god tells how the 
 
 ### The gods of the Second Age
 
-| Card | God | Is fed when, in a turn … | Marks | Character |
+| Card | God | Is honoured when, in a turn … | Marks | Character |
 |---|---|---|---:|---|
 | ♦A | **Kaelos, the Shaper of Flesh** · elemental | a race or subrace is created | 1 | Proud parent of absolutely everyone |
 | ♦2 | **Thalyn, Spark of Invention** · elemental | a people or city makes an advance in a **craft**, or builds a forge, harbour or market | 2 | Always has a better idea halfway through |
@@ -98,7 +98,7 @@ After the Third Age, power is no longer of use. Instead, your god tells how the 
 
 ### The gods of the Third Age
 
-| Card | God | Is fed when, in a turn … | Marks | Character |
+| Card | God | Is honoured when, in a turn … | Marks | Character |
 |---|---|---|---:|---|
 | ♦A | **Cyrion, Lord of Blades** · elemental | war is declared, or a battle or duel is fought | 1 | Respects only those who contradict |
 | ♦2 | **Draegor, the Iron Forger** · elemental | a people or city makes an advance in a **craft**, or builds a forge, harbour, market or wall | 2 | Counts in tons and never in words |
@@ -258,7 +258,7 @@ Mira has 11 power. She creates a subrace of Jon's dwarves for 4 power, names it,
 Then she lets the dwarves master the forging of steel for 5 power. That would fulfil ♥5 as well, but one objective per turn is the limit,
 so the card stays. A new ♠ joins the row.
 
-Jon sits to Mira's right and goes through the sheet: **Kaelos** is fed by the subrace (1 mark), and **Thalyn** by the advance in a craft (2 marks).
+Jon sits to Mira's right and goes through the sheet: **Kaelos** is honoured by the subrace (1 mark), and **Thalyn** by the advance in a craft (2 marks).
 He says nothing about the fact that Thalyn is his own god.
 
 At the end of the age Thalyn has 8 marks. Jon reveals his card and gets 6 power.
