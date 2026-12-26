@@ -114,6 +114,8 @@ export class MapView {
 		this.low = low;
 		this.top = top;
 		this.g = low.getContext('2d', { alpha: false })!;
+		// Black until something is drawn on it.
+		low.style.visibility = 'hidden';
 		this.o = top.getContext('2d')!;
 		this.opt = opt;
 		const on = <K extends keyof HTMLElementEventMap>(
@@ -348,6 +350,8 @@ export class MapView {
 			else if (mid) this.place(mid[0], mid[1], this.cam.scale);
 		}
 		this.dirty = this.overlay = true;
+		// A new size empties the canvas. Drawn right away, nobody sees that.
+		this.tick(performance.now());
 	}
 	private limits() {
 		this.minScale = Math.min(0.6, Math.min(this.w / this.L.width, this.h / this.L.height) * 0.92);
@@ -512,6 +516,7 @@ export class MapView {
 		if (moving || this.dirty) {
 			const t0 = performance.now();
 			this.dirty = this.scene(this.g, this.view(), this.clock, 26);
+			this.low.style.visibility = '';
 			// Fewer particles when the device cannot keep up.
 			const ms = performance.now() - t0;
 			if (!this.dirty) {
