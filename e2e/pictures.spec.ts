@@ -4,7 +4,7 @@ import { active, begin, create, expect, join, person, test } from './fixtures.ts
 const photo = 'e2e/files/photo.jpg';
 
 test('a picture is confirmed, cropped, shown to everyone and removed', async ({ browser, server, watch }) => {
-	test.setTimeout(90_000);
+	test.setTimeout(120_000);
 	const ann = await person(browser, server);
 	const ben = await person(browser, server);
 	watch(ann);

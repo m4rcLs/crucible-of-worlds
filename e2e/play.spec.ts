@@ -2,7 +2,7 @@ import { active, begin, clickMap, create, expect, join, myTurn, person, power, t
 
 test('two players set up a world together, step by step', async ({ browser, server, watch }) => {
 	// Two browsers and five steps: slow when other tests share the processor.
-	test.setTimeout(90_000);
+	test.setTimeout(120_000);
 	const ann = await person(browser, server);
 	const ben = await person(browser, server);
 	watch(ann);
@@ -39,7 +39,7 @@ test('actions appear for everyone, and a server restart in mid-game loses nothin
 	watch
 }) => {
 	// Finding the server again alone may take 25 seconds.
-	test.setTimeout(90_000);
+	test.setTimeout(120_000);
 	const ann = await person(browser, server);
 	const ben = await person(browser, server);
 	watch(ann);

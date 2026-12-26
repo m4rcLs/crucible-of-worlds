@@ -6,7 +6,8 @@ export default defineConfig({
 	fullyParallel: true,
 	// Browsers draw the map without a graphics card here. More at once would slow the computer down.
 	workers: 1,
-	timeout: 45_000,
+	// GitHub's computers draw the map several times slower, and not all of them are equally fast.
+	timeout: process.env.CI ? 120_000 : 45_000,
 	expect: { timeout: 8_000 },
 	forbidOnly: !!process.env.CI,
 	reporter: [['line']],

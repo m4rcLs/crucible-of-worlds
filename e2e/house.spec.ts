@@ -26,7 +26,7 @@ function deed(card: string, hex: number, river: number[]): object | null {
 }
 
 test('gods stay secret, objectives pay, and the gods have the last word', async ({ browser, server, watch }) => {
-	test.setTimeout(90_000);
+	test.setTimeout(120_000);
 	const a = await person(browser, server);
 	const b = await person(browser, server);
 	watch(a);
