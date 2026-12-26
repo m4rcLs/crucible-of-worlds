@@ -6,7 +6,14 @@ One container behind nginx. All data is in one volume: the database, a key file 
 
 ## Installation
 
-Needs podman with podman-compose, nginx and a certificate for the domain.
+Needs git, nginx, a certificate for the domain, and podman with podman-compose. On Debian:
+
+```bash
+sudo apt install git podman podman-compose uidmap slirp4netns
+```
+
+Run the game as a normal user without administrator rights, best one made only for it. All `podman` commands below belong to
+that user.
 
 1. Get the source code onto the server and fill in the settings:
 
@@ -28,10 +35,19 @@ Needs podman with podman-compose, nginx and a certificate for the domain.
 2. Build and start:
 
    ```bash
-   podman-compose -f deploy/compose.yaml up -d --build
+   podman-compose -p crucible -f deploy/compose.yaml up -d --build --force-recreate
    ```
 
-3. Copy `deploy/nginx.conf` to your nginx sites, add the certificate paths, then:
+   `--force-recreate` is needed every time, also after a change in `deploy/.env`: without it, older versions of podman-compose
+   keep the old container and report no error.
+
+3. Get a certificate, for example with certbot:
+
+   ```bash
+   sudo certbot certonly --nginx -d worlds.m4rcls.de --deploy-hook "systemctl reload nginx"
+   ```
+
+   Copy `deploy/nginx.conf` to your nginx sites, remove the `#` before the certificate lines, then:
 
    ```bash
    sudo nginx -t && sudo systemctl reload nginx
@@ -64,7 +80,7 @@ git pull
 ```
 
 ```bash
-podman-compose -f deploy/compose.yaml up -d --build
+podman-compose -p crucible -f deploy/compose.yaml up -d --build --force-recreate
 ```
 
 Changes to the database run by themselves at the start. Open browsers reconnect after a few seconds, nobody loses anything.
@@ -73,6 +89,8 @@ Make a backup first (next section): an older version cannot read a newer databas
 ## Backup
 
 Every night after 3:00 (UTC) the app writes a consistent copy to `/data/backups` and keeps the last 14.
+Backups made by hand, whose names start with `manual`, are deleted after 14 days as well, as the privacy notice says.
+Do the same with copies on other machines.
 Copy them to another machine, together with `/data/secret.key`. Without the key, the Discord addresses in the database are
 unreadable; everything else works.
 
@@ -93,7 +111,7 @@ podman cp crucible:/data/backups ./worlds-backups
 1. Stop the app:
 
    ```bash
-   podman-compose -f deploy/compose.yaml stop
+   podman-compose -p crucible -f deploy/compose.yaml stop
    ```
 
 2. Put the backup in place. The two extra files of the old database must go, otherwise it would mix with the backup:
@@ -105,12 +123,14 @@ podman cp crucible:/data/backups ./worlds-backups
 3. Start again and look at a world. Then delete `/data/old`.
 
    ```bash
-   podman-compose -f deploy/compose.yaml start
+   podman-compose -p crucible -f deploy/compose.yaml start
    ```
 
 ## Looking after it
 
 - **Log:** `podman logs crucible`. It contains errors, reports and backups, but no names, texts or links to seats.
+  If the command fails for a user without a login, write the log to files: put `log_driver = "k8s-file"` and
+  `log_size_max = 10485760` under `[containers]` in `~/.config/containers/containers.conf` and create the container again.
 - **Reports:** players can report a world. The log shows a line with `"msg":"report"`. Read them:
 
   ```bash

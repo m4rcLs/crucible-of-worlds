@@ -3,7 +3,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { eq } from 'drizzle-orm';
 import { building } from '$app/env';
-import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import * as schema from './schema.ts';
 
@@ -37,7 +37,7 @@ export function metaValue(key: string, create: () => string): string {
 	return db.select().from(schema.meta).where(eq(schema.meta.key, key)).get()!.value;
 }
 
-/** Consistent copy of the running database. Keeps the newest `keep` files. */
+/** Consistent copy of the running database. Keeps the newest `keep` files, and copies made by hand for as many days. */
 export async function backup(keep = 14): Promise<string> {
 	const dir = join(dataDir, 'backups');
 	mkdirSync(dir, { recursive: true });
@@ -47,6 +47,10 @@ export async function backup(keep = 14): Promise<string> {
 		.filter((f) => /^worlds-\d{4}-\d\d-\d\d\.sqlite$/.test(f))
 		.sort()
 		.slice(0, -keep);
-	for (const f of old) rmSync(join(dir, f));
+	// The privacy notice promises that no backup is older than this.
+	const byHand = readdirSync(dir)
+		.filter((f) => /^manual.*\.sqlite$/.test(f))
+		.filter((f) => statSync(join(dir, f)).mtimeMs < Date.now() - keep * 86_400_000);
+	for (const f of [...old, ...byHand]) rmSync(join(dir, f));
 	return file;
 }

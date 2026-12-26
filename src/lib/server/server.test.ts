@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -496,6 +496,24 @@ test('a backup can be opened and holds the same worlds', async () => {
 	expect(count(copy)).toBe(count(app.sqlite));
 	expect(count(copy)).toBeGreaterThan(5);
 	copy.close();
+});
+
+test('backups made by hand go after 14 days as well', async () => {
+	await app.backup();
+	const daysAgo = (name: string, days: number) => {
+		const file = join(dir, 'backups', name);
+		writeFileSync(file, '');
+		const at = new Date(Date.now() - days * 86_400_000);
+		utimesSync(file, at, at);
+	};
+	daysAgo('manual.sqlite', 15);
+	daysAgo('manual-before-update.sqlite', 13);
+	daysAgo('notes.txt', 99);
+	await app.backup();
+	const left = readdirSync(join(dir, 'backups'));
+	expect(left).not.toContain('manual.sqlite');
+	expect(left).toEqual(expect.arrayContaining(['manual-before-update.sqlite', 'notes.txt']));
+	expect(left.some((f) => f.startsWith('worlds-'))).toBe(true);
 });
 
 describe('orders in battle', () => {
