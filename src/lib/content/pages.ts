@@ -4,6 +4,8 @@ import type { Locale } from '#lib/i18n.ts';
 export interface Section {
 	title: string;
 	text: (string | string[])[];
+	/** The hosting company is named here, if there is one. */
+	hosting?: true;
 }
 type Both = Record<Locale, Section[]>;
 
@@ -77,6 +79,7 @@ export const privacy: Both = {
 		},
 		{
 			title: 'Who else receives data',
+			hosting: true,
 			text: [
 				[
 					'Notifications travel through the service of your browser maker, for example Google, Mozilla, Apple or Microsoft. The content is encrypted on the way.',
@@ -146,6 +149,7 @@ export const privacy: Both = {
 		},
 		{
 			title: 'Wer sonst Daten erhält',
+			hosting: true,
 			text: [
 				[
 					'Benachrichtigungen laufen über den Dienst deines Browser-Herstellers, zum Beispiel Google, Mozilla, Apple oder Microsoft. Der Inhalt ist unterwegs verschlüsselt.',

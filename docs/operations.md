@@ -148,5 +148,7 @@ podman cp crucible:/data/backups ./worlds-backups
 | `ORIGIN` | Public address, for example `https://worlds.m4rcls.de` |
 | `ADDRESS_HEADER`, `XFF_DEPTH` | Where the visitor's address comes from. Without them, all visitors share one limit |
 | `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL` | Imprint and privacy notice |
+| `HOSTING_PROVIDER` | The company the server is rented from, named in the privacy notice |
+| `PICTURES` | `off` hides all uploaded pictures and refuses new ones |
 | `SOURCE_URL` | Link to the source code on the credits page |
 | `DATA_DIR` | Data folder, `/data` in the container |

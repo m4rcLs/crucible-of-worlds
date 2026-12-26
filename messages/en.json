@@ -2301,5 +2301,6 @@
 	"film_ages": "Pictures of the ages",
 	"film_begin": "Before all time",
 	"film_races": "{n} peoples",
-	"film_races_one": "1 people"
+	"film_races_one": "1 people",
+	"privacy_hosting": "The site runs on a server of {name}. This company stores and transmits the data on our behalf and only as we instruct it."
 }

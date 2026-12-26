@@ -10,6 +10,7 @@
 <Page title={t('privacy')}>
 	{#each privacy[locale()] as s (s.title)}
 		<h2>{s.title}</h2>
+		{#if s.hosting && data.operator.hosting}<p>{t('privacy_hosting', { name: data.operator.hosting })}</p>{/if}
 		{#each s.text as x, i (i)}
 			{#if typeof x === 'string'}<p>{x}</p>{:else}<ul>
 					{#each x as y (y)}<li>{y}</li>{/each}

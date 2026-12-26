@@ -2301,5 +2301,6 @@
 	"film_ages": "Bilder der Zeitalter",
 	"film_begin": "Vor aller Zeit",
 	"film_races": "{n} Völker",
-	"film_races_one": "1 Volk"
+	"film_races_one": "1 Volk",
+	"privacy_hosting": "Die Seite läuft auf einem Server von {name}. Das Unternehmen speichert und überträgt die Daten in unserem Auftrag und nur nach unserer Weisung."
 }

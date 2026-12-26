@@ -6,5 +6,7 @@ export const operator = () => ({
 		.map((x) => x.trim())
 		.filter(Boolean),
 	email: process.env.OPERATOR_EMAIL?.trim() ?? '',
+	/** The company whose server this runs on, if any. It has to be named in the privacy notice. */
+	hosting: process.env.HOSTING_PROVIDER?.trim() ?? '',
 	source: /^https:\/\//.test(process.env.SOURCE_URL ?? '') ? process.env.SOURCE_URL! : ''
 });
