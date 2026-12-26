@@ -6,7 +6,7 @@
 	let { data } = $props();
 </script>
 
-<Page title={t('imprint')}>
+<Page title={t('imprint')} unlisted>
 	<p class="hint">{t('imprint_law')}</p>
 	<Operator operator={data.operator} />
 	{#if data.operator.name}

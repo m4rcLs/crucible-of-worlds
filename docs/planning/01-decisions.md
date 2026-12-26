@@ -147,6 +147,7 @@ Design: [12-next-features.md](12-next-features.md)
 | D-100 | Order | The smaller wishes first, then companion for the table, book, exports for Foundry VTT and Obsidian |
 | D-101 | Notice before the first upload | Every player confirms the rules for pictures once per world |
 | D-102 | Foundry VTT | Version 14, the newest, tried out on your own server |
+| D-103 | Imprint | Public site with a c/o address, § 18 (1) MStV; imprint and privacy notice are not listed by search engines |
 
 Filled in by me, tell me if something is wrong: with 6 to 8 players everyone draws one god, because there are ten per age.
 An ordinary deck of playing cards replaces printed cards. The objective row always holds at least one simple objective. At most one objective per turn.

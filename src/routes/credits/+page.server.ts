@@ -1,3 +1,3 @@
 import { operator } from '#lib/server/operator.ts';
 
-export const load = () => ({ operator: operator() });
+export const load = () => ({ source: operator().source });

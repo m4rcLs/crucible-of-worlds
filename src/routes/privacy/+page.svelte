@@ -7,7 +7,7 @@
 	let { data } = $props();
 </script>
 
-<Page title={t('privacy')}>
+<Page title={t('privacy')} unlisted>
 	{#each privacy[locale()] as s (s.title)}
 		<h2>{s.title}</h2>
 		{#if s.hosting && data.operator.hosting}<p>{t('privacy_hosting', { name: data.operator.hosting })}</p>{/if}

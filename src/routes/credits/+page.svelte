@@ -21,7 +21,7 @@
 	<h2>{t('credits_source')}</h2>
 	<p>{t('credits_source_text')}</p>
 	<p>
-		{#if data.operator.source}<a href={data.operator.source}>{data.operator.source}</a>{:else}<span class="hint">
+		{#if data.source}<a href={data.source}>{data.source}</a>{:else}<span class="hint">
 				{t('credits_source_none')}
 			</span>{/if}
 	</p>

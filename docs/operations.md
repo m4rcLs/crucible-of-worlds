@@ -18,6 +18,13 @@ Needs podman with podman-compose, nginx and a certificate for the domain.
    `OPERATOR_NAME`, `OPERATOR_ADDRESS` (lines separated by `|`) and `OPERATOR_EMAIL` appear in the imprint and the
    privacy notice. Read both pages and adapt them to your situation before opening the site.
 
+   In Germany the name must be the full real name. The address may be a c/o address, for example
+   `c/o Example Office|Example Street 1|12345 Example Town`, but only if someone there is authorised in writing to accept
+   legal documents for you (*Zustellungsbevollmächtigung*). A P.O. box is not enough. Use an email address made for the
+   game, and read it. The imprint refers to § 18 (1) MStV, which fits a free hobby site. With advertising, donations or
+   sales, § 5 DDG applies: change `imprint_law` in `messages/` and add a second way to contact you besides email.
+   This is not legal advice.
+
 2. Build and start:
 
    ```bash
