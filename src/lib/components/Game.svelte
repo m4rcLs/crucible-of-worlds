@@ -145,7 +145,7 @@
 					{t(`age_${s.age}`)}
 				</span>
 				· {t('round_n', { n: s.round })}<span class="max-sm:hidden">
-					· {t('year_n', { n: s.year.toLocaleString(locale()) })}
+					&nbsp;· {t('year_n', { n: s.year.toLocaleString(locale()) })}
 				</span>
 			</p>
 		</div>

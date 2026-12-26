@@ -2284,5 +2284,22 @@
 	"picture_no_file": "Dieses Bild lässt sich nicht verwenden. Versuch es mit einer anderen Datei.",
 	"picture_no_size": "Dieses Bild ist zu groß.",
 	"picture_no_rights": "Nur wer es erschaffen hat oder die Leitung kann dieses Bild ändern.",
-	"pictures_allow": "Spieler dürfen Bilder hinzufügen"
+	"pictures_allow": "Spieler dürfen Bilder hinzufügen",
+	"film": "Zeitraffer",
+	"film_note": "Ein kurzer Film: Deine Welt wächst vom leeren Land bis heute. Dein Browser macht ihn, nichts wird an uns geschickt.",
+	"film_length": "Länge",
+	"film_seconds": "{n} Sekunden",
+	"film_shape": "Format",
+	"film_wide": "Quer",
+	"film_tall": "Hochkant, für Handys",
+	"film_start": "Film aufnehmen",
+	"film_prepare": "Die Karten werden gemalt …",
+	"film_record": "Aufnahme läuft. Bitte lass diese Seite offen und im Vordergrund.",
+	"film_done": "Der Film ist gespeichert.",
+	"film_failed": "Der Film konnte nicht erstellt werden.",
+	"film_cannot": "Dieser Browser kann keine Filme aufnehmen. Du kannst stattdessen ein Bild jedes Zeitalters speichern.",
+	"film_ages": "Bilder der Zeitalter",
+	"film_begin": "Vor aller Zeit",
+	"film_races": "{n} Völker",
+	"film_races_one": "1 Volk"
 }

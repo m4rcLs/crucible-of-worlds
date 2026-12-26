@@ -2284,5 +2284,22 @@
 	"picture_no_file": "This picture cannot be used. Try another file.",
 	"picture_no_size": "This picture is too large.",
 	"picture_no_rights": "Only its creator or the lead can change this picture.",
-	"pictures_allow": "Players may add pictures"
+	"pictures_allow": "Players may add pictures",
+	"film": "Time-lapse",
+	"film_note": "A short film: your world grows from bare land to today. Your browser makes it, nothing is sent to us.",
+	"film_length": "Length",
+	"film_seconds": "{n} seconds",
+	"film_shape": "Shape",
+	"film_wide": "Wide",
+	"film_tall": "Upright, for phones",
+	"film_start": "Record the film",
+	"film_prepare": "Painting the maps …",
+	"film_record": "Recording. Please keep this page open and in front.",
+	"film_done": "The film is saved.",
+	"film_failed": "The film could not be made.",
+	"film_cannot": "This browser cannot record films. You can save a picture of every age instead.",
+	"film_ages": "Pictures of the ages",
+	"film_begin": "Before all time",
+	"film_races": "{n} peoples",
+	"film_races_one": "1 people"
 }

@@ -17,9 +17,11 @@
 	import MapBox from './MapBox.svelte';
 	import NameField from './NameField.svelte';
 	import PaletteLists from './PaletteLists.svelte';
+	import Film from './Film.svelte';
 	import Picture from './Picture.svelte';
 	import PictureTools from './PictureTools.svelte';
 	import Stats from './Stats.svelte';
+	import type { Moment } from '#lib/content/film.ts';
 	import { pictured } from '#lib/client/pictures.svelte.ts';
 	import Ties from './Ties.svelte';
 	import { glide } from '#lib/client/motion.ts';
@@ -81,10 +83,10 @@
 	}
 
 	/* Time slider: the state after every round is rebuilt from the history. */
-	type Moment = { round: number; age: number; year: number; events: GameEvent[]; state: Game };
 	let past = $state.raw<Moment[] | null>(null);
 	let at = $state(0);
 	let playing = $state(false);
+	let film = $state(false);
 	let loading = $state(false);
 	async function history() {
 		if (past || loading) return;
@@ -206,6 +208,7 @@
 	</div>
 {/snippet}
 
+{#if film && past}<Film {past} onclose={() => (film = false)} />{/if}
 <svelte:window onhashchange={follow} />
 <div class="flex h-dvh flex-col">
 	<header class="cloth top border-line flex flex-wrap items-center gap-3 border-b px-3 py-2">
@@ -399,6 +402,9 @@
 							{:else if !past?.length}<p class="hint">{t('chronicle_empty')}</p>
 							{:else}
 								{@render slider()}
+								{#if past.length > 1}<button type="button" class="btn small mt-3" onclick={() => (film = true)}>
+										<Icon name="film" size={16} />{t('film')}
+									</button>{/if}
 								{#if moment}
 									<h2 class="mt-4">{t(`age_${moment.age}`)} · {t('round_n', { n: moment.round })}</h2>
 									<p class="hint">{t('year_n', { n: moment.year.toLocaleString(locale()) })}</p>

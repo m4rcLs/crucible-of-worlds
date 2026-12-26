@@ -3,7 +3,7 @@ import type { LogEntry } from '#lib/shared.ts';
 import { concerns } from './lore.ts';
 
 /** How much an entry matters to someone who comes back. What is missing here is only counted. */
-const WEIGHT: Record<string, number> = {
+export const WEIGHT: Record<string, number> = {
 	...{ age: 60, end: 60, gods: 45, reopen: 45 },
 	...{ outcome: 50, fate: 50, catastrophe: 50, duel: 45, clash: 30, attackEmpty: 40 },
 	...{ war: 40, alliance: 35, peace: 40, declare: 35, challenge: 35 },

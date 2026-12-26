@@ -62,4 +62,11 @@ describe('story questions', () => {
 		const story = list.map((e) => ({ ...e, data: { ...e.data, story: 'Once …' } }));
 		expect(question(t.state, story, 'a', () => false)).toBeNull();
 	});
+	test('an answer does not get in the way of taking the action back', () => {
+		const { t } = told();
+		const e = t.events.at(-1)!;
+		t.must('b', { do: 'story', seq: e.seq, text: 'It began with a song.' });
+		t.must('b', { do: 'undo' });
+		expect(Object.values(t.state.races)[0].align).toBe(0);
+	});
 });

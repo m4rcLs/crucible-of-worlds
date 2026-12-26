@@ -669,6 +669,24 @@
 		margin: 0;
 	}
 }
+progress {
+	appearance: none;
+	display: block;
+	height: 0.6rem;
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--panel);
+}
+progress::-webkit-progress-bar {
+	background: transparent;
+}
+progress::-webkit-progress-value {
+	background: var(--accent);
+}
+progress::-moz-progress-bar {
+	background: var(--accent);
+}
 @page {
 	margin: 11mm;
 }

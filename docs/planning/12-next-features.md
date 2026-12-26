@@ -1,6 +1,6 @@
 # Next features
 
-Design for milestones M12 to M18. **Status:** approved on 24 December 2026, being built in this order.
+Design for milestones M12 to M18. **Status:** approved on 24 December 2026, being built in this order. M12 is finished.
 
 What you decided is marked with its number from [01-decisions.md](01-decisions.md). Everything marked **proposal** is my suggestion and easy to change now.
 
@@ -79,7 +79,7 @@ The JSON export contains the pictures, and the notes on privacy and terms are ex
 
 "Save as video" next to the time slider: the world grows from bare land to the last age.
 
-- 15, 30 or 60 seconds, in 16:9 or upright for phones, with title, year and the names of important events (proposal).
+- 15, 30 or 60 seconds, in 16:9 or upright for phones, with title, year and the most important event of every stretch. Long games skip rounds.
 - The browser records it, nothing is sent to the server. The file is MP4 or WebM, whichever the browser can write.
 - Where a browser cannot record, the button says so and offers the pictures of the three ages instead.
 
@@ -210,19 +210,31 @@ and contain pictures and map. Works in every program that reads Markdown.
 A ZIP file with the map without labels, hexes that fit Foundry's grid, journal entries for all lore pages, map pins for cities and places,
 and avatars as pictures for tokens.
 
-The target is the newest version, as it runs on your own server (D-102). You try the import there, because it needs your login.
+The target is Foundry 14 (D-102). You try the import on your own server, because it needs your login.
+
+What the research showed (December 2026):
+
+- **Form:** a small module with one *Adventure* pack. Its importer keeps the identifiers, so pins stay linked to their journal pages, and a
+  second import updates the same things. "Import Data" for single documents breaks these links.
+- **Grid:** `grid.size` is the distance between two parallel sides, so size = radius × √3. The map is drawn so that this is a whole number.
+  Which of the four hex types fits depends on whether the corner of the map shows a whole or half a hex.
+- **Pins:** x and y are the centre of the icon. Without padding they equal the pixels of the picture.
+- **Avatars:** actors only survive in a pack that names a game system. We therefore ship avatars as pictures.
+- **Identifiers:** exactly 16 letters and digits, always the same for the same thing.
+- **Still to check in version 14:** the background picture moved from the scene into its levels, and packs are LevelDB folders. Before
+  building, find out whether a pack can be written without LevelDB, for example by a small script inside the module.
 
 ## Tasks
 
 | Task | Size |
 |---|---|
-| T-1300 Player list in the game header on narrow phones | S |
-| T-1301 While you were away | S |
-| T-1302 Story questions, 70 texts in two languages | M |
-| T-1303 Web of peoples | M |
-| T-1304 Images: upload, checks, storage, removal, privacy | L |
-| T-1305 Images as tokens on the map and in lists | M |
-| T-1306 Time-lapse as video | M |
+| ✅ T-1300 Player list in the game header on narrow phones | S |
+| ✅ T-1301 While you were away | S |
+| ✅ T-1302 Story questions, 70 texts in two languages | M |
+| ✅ T-1303 Web of peoples | M |
+| ✅ T-1304 Images: upload, checks, storage, removal, privacy | L |
+| ✅ T-1305 Images as tokens on the map and in lists | M |
+| ✅ T-1306 Time-lapse as video | M |
 | T-1401 Turns played by the server, seats without a person | M |
 | T-1402 Weighing and choosing actions, six temperaments | L |
 | T-1403 Set-up, handing over a seat, sentences in two languages | M |

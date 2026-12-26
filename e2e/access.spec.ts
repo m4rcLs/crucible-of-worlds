@@ -48,9 +48,9 @@ test('strangers and other sites get nothing', async ({ browser, server }) => {
 	const url = await create(ann, 'Aldermoor', 'Ann');
 	const id = url.split('/').pop()!;
 	const stranger = await browser.newContext(visitor(server));
-	for (const path of ['state', 'history', 'stream', 'link', 'push', 'webhook'])
+	for (const path of ['state', 'history', 'stream', 'link', 'push', 'webhook', 'picture/race:r1'])
 		expect((await stranger.request.get(`/api/l/${id}/${path}`)).status(), path).toBe(403);
-	for (const path of ['cmd', 'chat', 'report', 'webhook', 'push', 'rejoin'])
+	for (const path of ['cmd', 'chat', 'report', 'webhook', 'push', 'rejoin', 'pictures', 'picture/race:r1'])
 		expect((await stranger.request.post(`/api/l/${id}/${path}`, { data: {} })).status(), path).toBeGreaterThanOrEqual(
 			400
 		);
@@ -175,6 +175,34 @@ for (const scheme of ['light', 'dark'] as const)
 			await page.goto(`${url}/world`);
 			await expect(page.getByRole('button', { name: 'Through time' })).toBeVisible();
 			all.push(...(await faults(page, 'world book')));
+			expect(all).toEqual([]);
+		});
+		test('questions, ties, pictures and film', async ({ browser, server }) => {
+			const page = await person(browser, server, { colorScheme: scheme });
+			const url = await create(page, 'Aldermoor', 'Ann');
+			await begin(page);
+			const hex = await page.evaluate(async () => {
+				const { state } = await fetch(`/api/l/${location.pathname.split('/')[2]}/state`).then((r) => r.json());
+				return state.map.terrain.findIndex((x: string) => x === 'grass');
+			});
+			expect(
+				await command(page, { do: 'act', action: { do: 'createRace', kind: 'elf', name: 'Ilvanora', hex } })
+			).toMatchObject({ ok: true });
+			await page.getByText('Tell it').click();
+			const all = await faults(page, 'question');
+			await page.goto(`${url}/world#race:r1`);
+			await page.getByRole('button', { name: 'Add a picture' }).click();
+			await expect(page.getByRole('dialog', { name: 'Before your first picture' })).toBeVisible();
+			all.push(...(await faults(page, 'notice')));
+			await page.keyboard.press('Escape');
+			await command(page, { do: 'endTurn' });
+			await page.getByRole('button', { name: 'Ties' }).click();
+			await expect(page.getByRole('link', { name: /^Ilvanora/ })).toBeVisible();
+			await expect(page.getByRole('slider')).toBeVisible();
+			all.push(...(await faults(page, 'ties')));
+			await page.getByRole('button', { name: 'Through time' }).click();
+			await page.getByRole('button', { name: 'Time-lapse' }).click();
+			all.push(...(await faults(page, 'film')));
 			expect(all).toEqual([]);
 		});
 	});

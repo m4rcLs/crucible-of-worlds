@@ -832,13 +832,25 @@ export class MapView {
 				const race = s.races[r];
 				if (!race || race.gone || (zoom < 0.3 && p.hexes.length < 5)) continue;
 				const [x, y] = middle(p.hexes);
-				write(race.name.toUpperCase(), x, y - 34, Math.min(22, 11 + Math.sqrt(p.hexes.length) * 1.4), {
+				// Makes room for the picture of a city in the same place.
+				const up = this.tokens.some(
+					(c) => c.t === 'city' && L.x[c.hex] === x && L.y[c.hex] === y && zoom > 0.7 && this.pictureOf(`city:${c.id}`)
+				)
+					? 34 + 22 * k
+					: 34;
+				write(race.name.toUpperCase(), x, y - up, Math.min(22, 11 + Math.sqrt(p.hexes.length) * 1.4), {
 					space: 2.5,
 					color: raceColor(s, r),
 					weight: 700
 				});
 				const im = zoom > 0.45 ? this.pictureOf(`race:${r}`) : undefined;
-				if (im) medal(g, im, x, y - 34 - 27 * k, 16 * k, raceColor(s, r));
+				const at = y - up - 27 * k;
+				// What stands on the map matters more than the picture of a people.
+				const free = !this.tokens.some((c) => {
+					const [dx, dy] = slot(c, 0);
+					return Math.hypot(L.x[c.hex] + dx - x, L.y[c.hex] + dy - at) < 28 * k;
+				});
+				if (im && free) medal(g, im, x, at, 16 * k, raceColor(s, r));
 			}
 		if (zoom > 0.35)
 			for (const r of Object.values(map!.rivers)) {
@@ -848,6 +860,37 @@ export class MapView {
 			}
 	}
 
+	/** The whole map lying on the table, as large as fits between the margins. For films. */
+	async shot(w: number, h: number, margin: { side: number; top: number; low: number }): Promise<HTMLCanvasElement> {
+		if (!this.L) throw new Error('No map');
+		if (this.table && !this.grain) await this.table.decode().catch(() => {});
+		const [c, g] = sheet(w, h, 1);
+		const room = [w - margin.side * 2, h - margin.top - margin.low];
+		const scale = Math.min(room[0] / this.L.width, room[1] / this.L.height);
+		const v: View = {
+			x: -(margin.side + (room[0] - this.L.width * scale) / 2) / scale,
+			y: -(margin.top + (room[1] - this.L.height * scale) / 2) / scale,
+			w: w / scale,
+			h: h / scale,
+			scale
+		};
+		g.setTransform(scale, 0, 0, scale, -v.x * scale, -v.y * scale);
+		const cam = this.cam;
+		// The leather of the table is drawn in relation to the camera.
+		this.cam = { x: v.x, y: v.y, scale };
+		this.country(g, v);
+		this.beyond(g, v, this.backdrop || '#3a2a1c', true);
+		this.cam = cam;
+		this.above(g, v, false);
+		return c;
+	}
+	private country(g: Ctx, v: View) {
+		this.ground.paint(g, v.x, v.y, v.w, v.h);
+		this.life.draw(g, v, 4, 1);
+		if (this.layers.align) this.aura.draw(g, v, 4, 1);
+		this.life.drawIsles(g, v, 4);
+		if (this.layers.climate) this.weather.draw(g, v, 4, 1, 1);
+	}
 	/** The whole map as an image. */
 	async picture(labels: boolean, scale = 1): Promise<Blob> {
 		if (!this.L) throw new Error('No map');
@@ -859,11 +902,7 @@ export class MapView {
 		}
 		const [c, g] = sheet(this.L.width, this.L.height, scale);
 		const v: View = { x: 0, y: 0, w: this.L.width, h: this.L.height, scale };
-		this.ground.paint(g, 0, 0, v.w, v.h);
-		this.life.draw(g, v, 4, 1);
-		if (this.layers.align) this.aura.draw(g, v, 4, 1);
-		this.life.drawIsles(g, v, 4);
-		if (this.layers.climate) this.weather.draw(g, v, 4, 1, 1);
+		this.country(g, v);
 		this.beyond(g, v, THEMES[this.look].paper);
 		const old = this.layers;
 		this.layers = { ...old, labels };
