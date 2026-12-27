@@ -331,7 +331,7 @@
 											>
 												<Icon name="place" size={16} />{t('show_place')}
 											</button>{/if}
-										{#if pictured(ref)}<PictureTools of={ref} {mine} />{/if}
+										{#if pictured(ref)}<PictureTools of={ref} name={thing.name} {mine} />{/if}
 									</div>
 								{/if}
 								<dl class="mt-5 grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5">
@@ -359,24 +359,18 @@
 										<ul class="grid gap-2 sm:grid-cols-2">
 											{#each list as x (x.id)}
 												<li>
-													<a
-														href="#{k.t}:{x.id}"
-														class="card lift flex items-center gap-2 p-2.5 no-underline"
-														class:opacity-60={x.gone}
-													>
-														<Badge seat={s.seats[x.by ?? x.creators?.[0]]} size={22} /><Picture
-															of={{ t: k.t, id: x.id }}
-															name={x.name}
-															size={40}
-															quiet
-														/><span class="min-w-0">
+													<div class="card lift relative flex items-center gap-2 p-2.5" class:opacity-60={x.gone}>
+														<Badge seat={s.seats[x.by ?? x.creators?.[0]]} size={22} />
+														<!-- The link covers the whole card, only the picture lies above it. -->
+														<Picture of={{ t: k.t, id: x.id }} name={x.name} size={40} quiet />
+														<a href="#{k.t}:{x.id}" class="min-w-0 no-underline after:absolute after:inset-0">
 															<span class="block truncate font-semibold">{x.name}</span>{#if x.epithet || x.gone}<span
 																	class="hint block truncate"
 																>
 																	{x.gone ? t('gone') : x.epithet}
 																</span>{/if}
-														</span>
-													</a>
+														</a>
+													</div>
 												</li>
 											{/each}
 										</ul>

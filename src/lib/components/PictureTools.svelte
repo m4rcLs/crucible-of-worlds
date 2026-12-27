@@ -2,12 +2,13 @@
 	import { api, getLobby } from '#lib/client/lobby.svelte.ts';
 	import { paint, shrink, square, type Crop } from '#lib/client/pictures.svelte.ts';
 	import { toast } from '#lib/client/toast.svelte.ts';
+	import { ui } from '#lib/client/ui.svelte.ts';
 	import type { Ref } from '#lib/engine/index.ts';
 	import { t } from '#lib/i18n.ts';
 	import Icon from './Icon.svelte';
 	import Modal from './Modal.svelte';
 	/** Adds, changes, removes and reports the picture of a creation. */
-	let { of, mine }: { of: Ref; mine: boolean } = $props();
+	let { of, name, mine }: { of: Ref; name: string; mine: boolean } = $props();
 	const lobby = getLobby();
 	const has = $derived(!!lobby.picture(of));
 	const path = $derived(`/api/l/${lobby.id}/picture/${of.t}:${of.id}`);
@@ -98,6 +99,9 @@
 	onchange={choose}
 	aria-label={t('picture_add')}
 />
+{#if has}<button type="button" class="btn small" onclick={() => (ui.picture = { of, name })}>
+		<Icon name="enlarge" size={16} />{t('picture_large')}
+	</button>{/if}
 {#if mine && lobby.pictures.on}<button type="button" class="btn small" onclick={begin}>
 		<Icon name="picture" size={16} />{t(has ? 'picture_change' : 'picture_add')}
 	</button>{/if}

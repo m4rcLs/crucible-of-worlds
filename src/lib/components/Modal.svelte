@@ -7,6 +7,7 @@
 		open = $bindable(true),
 		title,
 		wide = false,
+		fit = false,
 		onclose,
 		children,
 		footer
@@ -14,6 +15,8 @@
 		open?: boolean;
 		title: string;
 		wide?: boolean;
+		/** Only as wide as what is inside. */
+		fit?: boolean;
 		onclose?: () => void;
 		children: Snippet;
 		footer?: Snippet;
@@ -48,7 +51,9 @@
 	<dialog
 		bind:this={box}
 		aria-labelledby={id}
-		class="card max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-hidden p-0 {wide ? 'max-w-4xl' : 'max-w-xl'}"
+		class="card max-h-[92dvh] overflow-hidden p-0 {fit
+			? 'w-fit max-w-[calc(100vw-1.5rem)]'
+			: `w-[calc(100vw-1.5rem)] ${wide ? 'max-w-4xl' : 'max-w-xl'}`}"
 		oncancel={(e) => {
 			if (e.target !== box) return;
 			e.preventDefault();

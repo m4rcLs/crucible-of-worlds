@@ -2258,6 +2258,8 @@
 	"ties_note": "The number says how many cities a people has. Each small diamond is an order. Choose a people to read more about it.",
 	"layer_pictures": "Pictures",
 	"picture_of": "Picture of {name}",
+	"picture_large": "Show large",
+	"picture_large_of": "Show the picture of {name} large",
 	"picture_add": "Add a picture",
 	"picture_change": "Change the picture",
 	"picture_remove": "Remove the picture",

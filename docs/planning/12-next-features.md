@@ -73,6 +73,8 @@ This is an assessment for planning, not legal advice.
 On the map, an avatar with a picture becomes a round token with its owner's colour as a ring. Cities, orders and peoples show theirs from a
 certain zoom level, so that the map stays readable. Every player can switch pictures on the map off.
 
+Every picture in the lists and on the pages of the world book opens large with a click.
+
 The JSON export contains the pictures, and the notes on privacy and terms are extended.
 
 ### Time-lapse

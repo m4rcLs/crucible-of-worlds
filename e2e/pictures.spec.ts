@@ -64,11 +64,33 @@ test('a picture is confirmed, cropped, shown to everyone and removed', async ({ 
 
 	await other.goto(`${url}/world#race:r1`);
 	await expect(other.getByRole('img', { name: 'Picture of Ilvanora' })).toBeVisible();
+	// The button and the picture itself open it large, for everyone.
+	const large = other.getByRole('dialog', { name: 'Ilvanora' });
+	const big = large.getByRole('img', { name: 'Picture of Ilvanora' });
+	await other.getByRole('button', { name: 'Show large', exact: true }).click();
+	await expect.poll(async () => (await big.boundingBox())?.width).toBeGreaterThan(400);
+	await expect(big).toBeInViewport({ ratio: 1 });
+	await other.keyboard.press('Escape');
+	await expect(large).toBeHidden();
+	// In the list, the picture opens large and the rest of the card still leads to the page.
+	await other.getByRole('main').getByRole('button', { name: 'Lore' }).click();
+	const small = other.getByRole('button', { name: 'Show the picture of Ilvanora large' });
+	await small.click();
+	await expect(big).toBeVisible();
+	await large.getByRole('button', { name: 'Close' }).click();
+	await expect(large).toBeHidden();
+	await expect(other).not.toHaveURL(/#race/);
+	await other.getByRole('link', { name: 'Ilvanora', exact: true }).click();
+	await expect(other).toHaveURL(/#race:r1$/);
 	await other.getByRole('button', { name: 'Report the picture' }).click();
 	await other.getByRole('dialog').getByRole('button', { name: 'Send' }).click();
 	await expect(other.getByRole('dialog')).toBeHidden();
 
+	// Once it is removed, nobody keeps looking at it.
+	await other.getByRole('button', { name: 'Show large', exact: true }).click();
+	await expect(big).toBeVisible();
 	await now.getByRole('button', { name: 'Remove the picture' }).click();
+	await expect(large).toBeHidden();
 	await expect(shown).toBeHidden();
 	await expect(other.getByRole('img', { name: 'Picture of Ilvanora' })).toBeHidden();
 	expect((await now.request.get(server.url + src)).status()).toBe(404);

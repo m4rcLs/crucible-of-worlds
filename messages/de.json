@@ -2258,6 +2258,8 @@
 	"ties_note": "Die Zahl sagt, wie viele Städte ein Volk hat. Jede kleine Raute ist ein Orden. Wähle ein Volk, um mehr darüber zu lesen.",
 	"layer_pictures": "Bilder",
 	"picture_of": "Bild von {name}",
+	"picture_large": "Groß anzeigen",
+	"picture_large_of": "Bild von {name} groß anzeigen",
 	"picture_add": "Bild hinzufügen",
 	"picture_change": "Bild ändern",
 	"picture_remove": "Bild entfernen",

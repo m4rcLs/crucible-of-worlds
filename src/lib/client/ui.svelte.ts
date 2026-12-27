@@ -1,3 +1,5 @@
+import type { Ref } from '#lib/engine/index.ts';
+
 /** What is open right now. Shared by all screens. */
 class Ui {
 	/** Term to show in the glossary; empty string opens the list. */
@@ -5,6 +7,8 @@ class Ui {
 	display = $state(false);
 	/** The choice between two gods. */
 	god = $state(false);
+	/** The picture that is shown large. */
+	picture = $state<{ of: Ref; name: string } | null>(null);
 	/** While one page gives way to another. The new page then needs no entrance of its own. */
 	turning = false;
 }

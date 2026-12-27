@@ -8,6 +8,7 @@
 	import Glossary from '#lib/components/Glossary.svelte';
 	import JoinCard from '#lib/components/JoinCard.svelte';
 	import Modal from '#lib/components/Modal.svelte';
+	import PictureView from '#lib/components/PictureView.svelte';
 	import { t } from '#lib/i18n.ts';
 	let { data, children } = $props();
 	// svelte-ignore state_referenced_locally
@@ -57,6 +58,7 @@
 
 {#if lobby}
 	{@render children()}
+	<PictureView />
 	{#if ui.glossary !== null}
 		<Modal bind:open title={t('glossary')} wide onclose={() => (ui.glossary = null)}>
 			<Glossary focus={ui.glossary} costs={lobby.s.settings.costs} />
