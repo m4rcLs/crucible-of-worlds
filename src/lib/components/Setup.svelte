@@ -38,7 +38,7 @@
 	}
 </script>
 
-<div class="flex h-dvh flex-col">
+<div class="flex h-dvh flex-col overflow-hidden">
 	<header class="cloth top border-line flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-3 py-2">
 		<h1 class="min-w-0 truncate text-xl">{s.name}</h1>
 		<ol class="flex flex-1 flex-wrap items-center gap-1 text-sm">
@@ -73,7 +73,7 @@
 		</button>
 	</header>
 	<div class="flex min-h-0 flex-1 flex-col md:flex-row">
-		<main class="paper sheet min-h-0 w-full flex-1 overflow-y-auto p-4 md:max-w-[42rem] md:flex-[3]">
+		<main class="paper sheet min-h-0 w-full flex-1 scroll-y p-4 md:max-w-[42rem] md:flex-[3]">
 			{#key s.phase}<div class="from-right">
 					<h2 class="text-2xl">{t(`phase_${s.phase}`)}</h2>
 					<p class="mt-1 mb-4"><Rich text={t(`phase_${s.phase}_text`)} /></p>

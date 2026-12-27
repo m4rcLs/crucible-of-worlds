@@ -255,7 +255,7 @@
 		</button>
 		<h2 class="flex-1">{t(`power_${key}`)}</h2>
 	</header>
-	<div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
+	<div class="min-h-0 flex-1 space-y-4 scroll-y p-3">
 		<p class="hint"><Rich text={t(`tip_${key}`)} skip={key} /></p>
 
 		{#if key === 'shapeLand'}

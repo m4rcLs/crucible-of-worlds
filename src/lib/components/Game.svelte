@@ -250,7 +250,7 @@
 			aria-label={t('details')}
 		>
 			{#if Object.values(s.votes).some((v) => v.subject.k !== 'bonus')}<div
-					class="border-line max-h-[40%] overflow-y-auto border-b p-3"
+					class="border-line max-h-[40%] scroll-y border-b p-3"
 				>
 					<Votes />
 				</div>{/if}
@@ -274,8 +274,8 @@
 					</button>
 				{/each}
 			</div>
-			<div class="min-h-0 flex-1 overflow-y-auto">
-				{#key side}<div class="appear h-full">
+			<div class="min-h-0 flex-1">
+				{#key side}<div class="appear scroll-y h-full">
 						{#if side === 'place'}<HexPanel hex={selected} />
 						{:else if side === 'chronicle'}<Chronicle short onplace={place} />
 						{:else if side === 'gods'}<GodPanel />

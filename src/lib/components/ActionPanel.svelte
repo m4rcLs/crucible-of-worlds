@@ -43,7 +43,7 @@
 			<Goals ready />
 		</div>{/key}
 {:else}
-	<div class="h-full overflow-y-auto p-3 {used ? 'from-left' : ''}">
+	<div class="h-full scroll-y p-3 {used ? 'from-left' : ''}">
 		<div class="mb-3 flex items-baseline gap-2">
 			<span class="font-serif text-4xl font-semibold" style:--gap="3.9rem">
 				<Points><Count value={lobby.seat?.power ?? 0} delta /></Points>

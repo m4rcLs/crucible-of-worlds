@@ -126,6 +126,10 @@
 }
 
 /* Digits of equal height as well as equal width. */
+/* Scrolls down only. What slides in from the side must not make a scroll bar flash. */
+@utility scroll-y {
+	overflow: hidden auto;
+}
 @utility tabular-nums {
 	font-variant-numeric: lining-nums tabular-nums;
 }

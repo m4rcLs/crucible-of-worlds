@@ -68,7 +68,7 @@
 					<Icon name="close" />
 				</button>
 			</header>
-			<div class="min-h-0 flex-1 overflow-y-auto p-4">{@render children()}</div>
+			<div class="min-h-0 flex-1 scroll-y p-4">{@render children()}</div>
 			{#if footer}<footer class="cloth border-line flex flex-wrap justify-end gap-2 border-t px-4 py-3">
 					{@render footer()}
 				</footer>{/if}

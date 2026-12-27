@@ -19,7 +19,7 @@
 </script>
 
 <section
-	class="card high absolute top-3 left-1/2 z-20 max-h-[80%] w-[min(27rem,calc(100%-1.5rem))] -translate-x-1/2 overflow-y-auto p-4"
+	class="card high absolute top-3 left-1/2 z-20 max-h-[80%] w-[min(27rem,calc(100%-1.5rem))] -translate-x-1/2 scroll-y p-4"
 	aria-label={t('dice')}
 	transition:rise={{ y: -18, duration: 340 }}
 	onpointerenter={() => (paused = true)}

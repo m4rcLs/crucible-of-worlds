@@ -27,7 +27,7 @@
 <div class="flex min-h-0 flex-col {compact ? '' : 'h-full'}">
 	<div
 		bind:this={box}
-		class="min-h-0 flex-1 space-y-2.5 overflow-y-auto {compact ? '' : 'p-3'}"
+		class="min-h-0 flex-1 space-y-2.5 {compact ? '' : 'scroll-y p-3'}"
 		role="log"
 		aria-label={t(event === null ? 'chat' : 'comments')}
 	>

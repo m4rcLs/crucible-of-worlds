@@ -26,10 +26,7 @@
 </script>
 
 {#if g && (row.length || !ready)}
-	<section
-		class={ready ? 'border-line max-h-[45%] overflow-y-auto border-t p-3' : 'mb-4'}
-		aria-label={t('goals_title')}
-	>
+	<section class={ready ? 'border-line max-h-[45%] scroll-y border-t p-3' : 'mb-4'} aria-label={t('goals_title')}>
 		{#if !ready}
 			<h3 class="mb-1 flex items-center gap-2"><Icon name="goal" /><Term id="goals" text={t('goals_title')} /></h3>
 			{#if due}<p class="mb-1.5 text-sm"><strong><Points n="+{due}" /></strong> {t('goal_due')}</p>

@@ -34,8 +34,8 @@
 				practice
 			});
 			if (!practice) prefs.name = player.trim();
-			prefs.visit(id, world);
-			await goto(`/l/${id}`);
+			// The world joins the list below only after the page has changed. Otherwise the list would jump in for a moment.
+			await goto(`/l/${id}`).finally(() => prefs.visit(id, world));
 		} catch (e: any) {
 			toast(t(e.status === 429 ? 'too_fast' : 'create_failed'), true);
 		} finally {

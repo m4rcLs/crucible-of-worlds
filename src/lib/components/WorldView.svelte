@@ -210,7 +210,7 @@
 
 {#if film && past}<Film {past} onclose={() => (film = false)} />{/if}
 <svelte:window onhashchange={follow} />
-<div class="flex h-dvh flex-col">
+<div class="flex h-dvh flex-col overflow-hidden">
 	<header class="cloth top border-line flex flex-wrap items-center gap-3 border-b px-3 py-2">
 		{#if lobby.me}<a class="btn small" href="/l/{lobby.id}"><Icon name="left" size={16} />{t('to_map')}</a>{:else}<a
 				class="btn small icon"
@@ -245,8 +245,8 @@
 					{t('no_map')}
 				</p>{/if}
 		</div>
-		<main class="paper sheet min-h-0 flex-1 overflow-y-auto md:max-w-[40rem] md:flex-[4]">
-			{#key tab}<div class="appear">
+		<main class="paper sheet min-h-0 flex-1 md:max-w-[40rem] md:flex-[4]">
+			{#key tab}<div class="appear scroll-y h-full">
 					{#if tab === 'chronicle'}
 						{#if hex >= 0}<p class="border-line flex items-center gap-2 border-b px-3 py-2 text-sm">
 								<span class="flex-1">{hexLine(s, hex)}</span><button
