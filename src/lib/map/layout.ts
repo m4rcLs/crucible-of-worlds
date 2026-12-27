@@ -76,6 +76,30 @@ export class Layout {
 		}
 		return into;
 	}
+	/** The line around a group of hexes as closed loops. It covers the same land as `path` with far fewer points. */
+	outline(hexes: Iterable<number>): Path2D {
+		const all = new Set(hexes);
+		const from = new Map<Point, Point[]>();
+		for (const h of all)
+			for (let i = 0; i < 6; i++) {
+				const o = this.across(h, i);
+				if (o >= 0 && all.has(o)) continue;
+				const e = this.edge(h, i);
+				from.set(e[0], e);
+			}
+		const p = new Path2D();
+		// Three hexes meet in a corner, so exactly one edge leads on from the end of another.
+		for (const [start] of from) {
+			p.moveTo(...start);
+			for (let at = start, e = from.get(at); e; e = from.get(at)) {
+				from.delete(at);
+				for (let j = 1; j < e.length; j++) p.lineTo(...e[j]);
+				at = e[e.length - 1];
+			}
+			p.closePath();
+		}
+		return p;
+	}
 	plain(hexes: Iterable<number>, r = R): Path2D {
 		const p = new Path2D();
 		for (const h of hexes) {

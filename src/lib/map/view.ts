@@ -5,7 +5,7 @@ import { Ground } from './ground.ts';
 import { type Ctx, type Look, R, sheet, THEMES } from './ink.ts';
 import { Layout } from './layout.ts';
 import leather from '../../textures/leather.webp';
-import { drawToken, medal, slot, type Token, tokensOf } from './tokens.ts';
+import { drawToken, medal, slot, stampToken, type Token, tokensOf } from './tokens.ts';
 
 export interface Layers {
 	climate: boolean;
@@ -88,7 +88,13 @@ export class MapView {
 	private overlay = true;
 	private touched = false;
 	private seen = true;
-	private edge: { fill: Path2D; line: Path2D } | null = null;
+	private edge: Path2D | null = null;
+	/** Everything outside the possible targets. */
+	private dim: { of: Set<number>; path: Path2D } | null = null;
+	/** The table around the map, kept while the camera rests. */
+	private around: { c: HTMLCanvasElement; g: Ctx; key: string } | null = null;
+	/** Where the camera was for the last picture. */
+	private rest = '';
 	private backdrop = '';
 	private night = false;
 	private table: HTMLImageElement | null = null;
@@ -107,7 +113,7 @@ export class MapView {
 	private pinch = 0;
 	private glide: { x: number; y: number; scale: number } | null = null;
 	private off: (() => void)[] = [];
-	private paths = new Map<string, { hexes: number[]; line: Path2D; fill: Path2D }>();
+	private paths = new Map<string, { hexes: number[]; line: Path2D }>();
 
 	constructor(box: HTMLElement, low: HTMLCanvasElement, top: HTMLCanvasElement, opt: Options = {}) {
 		this.box = box;
@@ -259,7 +265,7 @@ export class MapView {
 		const t = performance.now();
 		const many = hit.length > this.L.n / 3;
 		// Trees, waves and clouds reach a little into the neighbouring hexes.
-		const path = many ? this.edge!.fill : this.L.path(new Set(hit.flatMap((h) => [h, ...this.L.near[h]])));
+		const path = many ? this.edge! : this.L.outline(hit.flatMap((h) => [h, ...this.L.near[h]]));
 		this.ghost = { c, x: this.cam.x, y: this.cam.y, w: this.w / this.cam.scale, h: this.h / this.cam.scale, path, t };
 		if (hit.length <= 40) this.glow.push({ path: this.L.border(hit, (i) => hit.includes(i), true), t, pick: false });
 	}
@@ -269,7 +275,7 @@ export class MapView {
 		if (!old || !this.L || this.L.w !== map.w || this.L.h !== map.h) {
 			this.L = new Layout(map.w, map.h);
 			const all = [...map.terrain.keys()];
-			this.edge = { fill: this.L.path(all), line: this.L.border(all, () => true, true) };
+			this.edge = this.L.outline(all);
 			this.ground = new Ground(this.L, map, this.look, this.layers.grid);
 			this.weather = new Weather(this.L);
 			this.aura = new Aura(this.L);
@@ -281,6 +287,7 @@ export class MapView {
 			this.moves.clear();
 			this.glow = [];
 			this.ghost = null;
+			this.around = this.dim = null;
 			this.cast();
 			this.limits();
 			this.fit(false);
@@ -318,7 +325,7 @@ export class MapView {
 			g.shadowBlur = blur * k;
 			g.shadowOffsetX = far * k;
 			g.shadowOffsetY = down * k;
-			g.fill(this.edge!.fill);
+			g.fill(this.edge!);
 		}
 		this.shade = c;
 	}
@@ -326,10 +333,7 @@ export class MapView {
 		this.paths.clear();
 		const by = new Map<string, number[]>();
 		this.map!.owner.forEach((r, i) => r && (by.get(r) ?? by.set(r, []).get(r)!).push(i));
-		for (const [r, hexes] of by) {
-			const set = new Set(hexes);
-			this.paths.set(r, { hexes, line: this.L.border(hexes, (i) => set.has(i), true), fill: this.L.path(hexes) });
-		}
+		for (const [r, hexes] of by) this.paths.set(r, { hexes, line: this.L.outline(hexes) });
 	}
 
 	/* Camera */
@@ -550,12 +554,14 @@ export class MapView {
 		g.lineCap = g.lineJoin = 'round';
 		g.globalAlpha = 1;
 		g.imageSmoothingEnabled = true;
-		const missing = this.ground.draw(g, v, budget);
+		const t0 = performance.now();
+		const left = () => Math.max(3, budget - (performance.now() - t0));
+		let missing = this.ground.draw(g, v, budget);
 		const density = Math.min(1, (v.scale / this.dpr) * 1.5) * this.quality * (this.motion === 'full' ? 1 : 0.5);
 		this.life.draw(g, v, t, density);
-		if (this.layers.align) this.aura.draw(g, v, t, density);
+		if (this.layers.align) missing = this.aura.draw(g, v, t, density, left()) || missing;
 		this.life.drawIsles(g, v, t);
-		if (this.layers.climate) this.weather.draw(g, v, t, density, this.dpr);
+		if (this.layers.climate) missing = this.weather.draw(g, v, t, density, this.dpr, left()) || missing;
 		if (this.ghost) {
 			const { c, x, y, w, h, path, t } = this.ghost;
 			const u = (performance.now() - t) / 900;
@@ -568,15 +574,41 @@ export class MapView {
 				g.restore();
 			}
 		}
-		this.beyond(g, v, this.backdrop || THEMES[this.look].paper, true);
+		this.surround(g, v);
 		return missing;
+	}
+	/** Painting the table takes long, so a resting camera uses the last one again. */
+	private surround(g: Ctx, v: View) {
+		const color = this.backdrop || THEMES[this.look].paper;
+		const { width, height } = this.low;
+		const key = [v.x, v.y, v.scale, width, height, color, this.look, this.night, !!this.grain].join();
+		if (this.around?.key !== key) {
+			this.beyond(g, v, color, true);
+			// Only the second picture from the same place shows that the camera rests.
+			if (this.rest === key) {
+				const c = this.around?.c ?? document.createElement('canvas');
+				const x = this.around?.g ?? c.getContext('2d')!;
+				// This also empties it.
+				[c.width, c.height] = [width, height];
+				x.setTransform(v.scale, 0, 0, v.scale, -v.x * v.scale, -v.y * v.scale);
+				x.lineCap = x.lineJoin = 'round';
+				this.beyond(x, v, color, true);
+				this.around = { c, g: x, key };
+			}
+			this.rest = key;
+			return;
+		}
+		g.save();
+		g.setTransform(1, 0, 0, 1, 0, 0);
+		g.drawImage(this.around.c, 0, 0);
+		g.restore();
 	}
 	/** Everything beyond the edge of the world. */
 	private beyond(g: Ctx, v: View, color: string, table = false) {
 		if (!this.edge) return;
 		const p = new Path2D();
 		p.rect(v.x - 50, v.y - 50, v.w + 100, v.h + 100);
-		p.addPath(this.edge.fill);
+		p.addPath(this.edge);
 		g.fillStyle = color;
 		g.fill(p, 'evenodd');
 		if (table) {
@@ -600,7 +632,7 @@ export class MapView {
 		}
 		g.strokeStyle = THEMES[this.look].soft;
 		g.lineWidth = 1.5;
-		g.stroke(this.edge.line);
+		g.stroke(this.edge);
 	}
 	private above(g: Ctx, v: View, live: boolean) {
 		const { L, layers, map, game: s, marks } = this;
@@ -620,10 +652,10 @@ export class MapView {
 			for (const [r, p] of this.paths) {
 				const c = raceColor(s, r);
 				g.save();
-				g.clip(p.fill);
+				g.clip(p.line);
 				g.strokeStyle = g.fillStyle = c;
 				g.globalAlpha = 0.09;
-				g.fill(p.fill);
+				g.fill(p.line);
 				g.globalAlpha = 0.34;
 				g.lineWidth = 15;
 				g.stroke(p.line);
@@ -634,10 +666,13 @@ export class MapView {
 			}
 		g.globalAlpha = 1;
 		if (live && marks.targets) {
-			const dim = new Path2D(this.edge!.fill);
-			dim.addPath(L.path(marks.targets));
+			if (this.dim?.of !== marks.targets) {
+				const path = new Path2D(this.edge!);
+				path.addPath(L.outline(marks.targets));
+				this.dim = { of: marks.targets, path };
+			}
 			g.fillStyle = 'rgba(28,24,20,.42)';
-			g.fill(dim, 'evenodd');
+			g.fill(this.dim.path, 'evenodd');
 		}
 		if (live && marks.area.length) {
 			const p = L.plain(marks.area, R - 1.5);
@@ -755,7 +790,10 @@ export class MapView {
 					size = 1 + Math.sin(Math.PI * p) * 0.16;
 				}
 			}
-			drawToken(g, t, x + dx, y + dy, k * size * (t.t === 'city' ? 1.05 : 0.86), im);
+			const s = k * (t.t === 'city' ? 1.05 : 0.86);
+			// Images to keep are drawn as sharp as possible.
+			if (live && !im) stampToken(g, t, x + dx, y + dy, s, v.scale, size);
+			else drawToken(g, t, x + dx, y + dy, s * size, im);
 		}
 		for (const b of Object.values(s.battles))
 			if (seen(b.hex)) this.badge(g, L.x[b.hex], L.y[b.hex] - 30, '⚔', '#a51d12', k * 1.25);
@@ -892,9 +930,9 @@ export class MapView {
 	private country(g: Ctx, v: View) {
 		this.ground.paint(g, v.x, v.y, v.w, v.h);
 		this.life.draw(g, v, 4, 1);
-		if (this.layers.align) this.aura.draw(g, v, 4, 1);
+		if (this.layers.align) this.aura.draw(g, v, 4, 1, Infinity);
 		this.life.drawIsles(g, v, 4);
-		if (this.layers.climate) this.weather.draw(g, v, 4, 1, 1);
+		if (this.layers.climate) this.weather.draw(g, v, 4, 1, 1, Infinity);
 	}
 	/** The whole map as an image. */
 	async picture(labels: boolean, scale = 1): Promise<Blob> {

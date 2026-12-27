@@ -1,5 +1,6 @@
 import type { Climate } from '#lib/engine/catalog.ts';
 import type { WorldMap } from '#lib/engine/types.ts';
+import { Chunks, type Rect, stamp } from './chunks.ts';
 import { type Ctx, hash, INK, R, rng, sheet, TAU, type Theme } from './ink.ts';
 import { type Layout, type Point, split } from './layout.ts';
 
@@ -27,13 +28,7 @@ const B = () =>
 		dust: blob('200,130,60')
 	});
 
-export interface View {
-	x: number;
-	y: number;
-	w: number;
-	h: number;
-	scale: number;
-}
+export type View = Rect;
 
 function star(g: Ctx, x: number, y: number, r: number, fill: string, line?: string) {
 	g.beginPath();
@@ -51,6 +46,12 @@ function star(g: Ctx, x: number, y: number, r: number, fill: string, line?: stri
 		g.stroke();
 	}
 }
+
+/** A star as a stamp, 5 units large. */
+const spark = (name: string, scale: number, fill: string, line: string) =>
+	stamp(name, 6, scale, (g) => star(g, 0, 0, 5, fill, line));
+const put = (g: Ctx, c: HTMLCanvasElement, x: number, y: number, half: number) =>
+	g.drawImage(c, x - half, y - half, half * 2, half * 2);
 
 export function wave(g: Ctx, x: number, y: number, s: number, alpha: number, ink: string) {
 	g.globalAlpha = alpha;
@@ -77,6 +78,48 @@ const COUNT: Record<Climate, number> = {
 	heat: 15
 };
 
+function cracks(g: Ctx, h: number, cx: number, cy: number) {
+	g.strokeStyle = 'rgba(110,52,16,.8)';
+	g.lineWidth = 1.3;
+	const q = rng(h * 17 + 3);
+	for (let c = 0; c < 3; c++) {
+		const x = cx + (q() - 0.5) * 54;
+		const y = cy + (q() - 0.5) * 54;
+		for (let n = 0; n < 3; n++) {
+			let a = n * 2.1 + q();
+			let [u, v] = [x, y];
+			g.moveTo(u, v);
+			for (let i = 0; i < 3; i++) {
+				a += (q() - 0.5) * 1.4;
+				u += Math.cos(a) * 6;
+				v += Math.sin(a) * 5;
+				g.lineTo(u, v);
+			}
+		}
+	}
+}
+function crystals(g: Ctx, h: number, cx: number, cy: number) {
+	g.strokeStyle = 'rgba(70,125,165,.7)';
+	g.lineWidth = 1;
+	const q = rng(h * 13 + 5);
+	for (let c = 0; c < 3; c++) {
+		const x = cx + (q() - 0.5) * 54;
+		const y = cy + (q() - 0.5) * 54;
+		const s = q() * 9;
+		const r = 4 + s * 0.6;
+		for (let i = 0; i < 6; i++) {
+			const a = (i * TAU) / 6 + s;
+			const [c1, d1] = [Math.cos(a), Math.sin(a)];
+			g.moveTo(x, y);
+			g.lineTo(x + c1 * r, y + d1 * r);
+			for (const o of [-0.5, 0.5]) {
+				g.moveTo(x + c1 * r * 0.6, y + d1 * r * 0.6);
+				g.lineTo(x + c1 * r * 0.6 + Math.cos(a + o) * r * 0.32, y + d1 * r * 0.6 + Math.sin(a + o) * r * 0.32);
+			}
+		}
+	}
+}
+
 /** Weather over the climate zones. Every kind of climate is drawn once and cut out with a soft mask. */
 export class Weather {
 	private L: Layout;
@@ -84,19 +127,20 @@ export class Weather {
 		kind: Climate;
 		hexes: Set<number>;
 		mask: HTMLCanvasElement;
+		/** Crystals and cracks, which never move. */
+		still: Chunks | null;
+		canvas: HTMLCanvasElement;
+		g: Ctx;
 		x0: number;
 		y0: number;
 		x1: number;
 		y1: number;
 	}[] = [];
 	private parts = new Map<Climate, [number, number, number, number][]>();
-	private canvas: HTMLCanvasElement;
-	private g: Ctx;
 	private bolt: { p: Point[]; at: number } | null = null;
 	private next = 2;
 	constructor(L: Layout) {
 		this.L = L;
-		[this.canvas, this.g] = sheet(1, 1, 1);
 	}
 	setMap(climate: Climate[]) {
 		const by = new Map<Climate, Set<number>>();
@@ -104,7 +148,7 @@ export class Weather {
 		this.zones = [...by].map(([kind, hexes]) => {
 			const s = 0.11;
 			const [mask, x] = sheet(this.L.width, this.L.height, s);
-			x.fill(this.L.path(hexes));
+			x.fill(this.L.outline(hexes));
 			let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
 			for (const h of hexes) {
 				x0 = Math.min(x0, this.L.x[h] - R - 12);
@@ -112,7 +156,8 @@ export class Weather {
 				y0 = Math.min(y0, this.L.y[h] - R - 12);
 				y1 = Math.max(y1, this.L.y[h] + R + 12);
 			}
-			return { kind, hexes, mask, x0, y0, x1, y1 };
+			const [canvas, g] = sheet(1, 1, 1);
+			return { kind, hexes, mask, still: this.still(kind, hexes), canvas, g, x0, y0, x1, y1 };
 		});
 	}
 	private particles(k: Climate) {
@@ -124,8 +169,29 @@ export class Weather {
 		}
 		return p;
 	}
-	/** `density` from 0 to 1 thins out the particles on slow devices and when zoomed out. */
-	draw(out: Ctx, v: View, t: number, density: number, dpr: number) {
+	/** What lies on the ground in frost and drought. */
+	private still(kind: Climate, hexes: Set<number>): Chunks | null {
+		const draw = { frost: crystals, drought: cracks }[kind as string];
+		if (!draw) return null;
+		const { L } = this;
+		const near = (x: number, y: number, size: number) =>
+			L.inside(x - R, y - R, x + size + R, y + size + R).filter((h) => hexes.has(h));
+		return new Chunks({
+			any: (x, y, size) => near(x, y, size).length > 0,
+			paint: (g, x, y, size) => {
+				g.beginPath();
+				for (const h of near(x, y, size)) draw(g, h, L.x[h], L.y[h]);
+				g.stroke();
+			},
+			keep: 40
+		});
+	}
+	/**
+	 * `density` from 0 to 1 thins out the particles on slow devices and when zoomed out.
+	 * Returns true while something is still missing.
+	 */
+	draw(out: Ctx, v: View, t: number, density: number, dpr: number, budget: number): boolean {
+		let missing = false;
 		const res = Math.min(v.scale, 1.25 * dpr);
 		for (const z of this.zones) {
 			const x0 = Math.max(v.x, z.x0);
@@ -135,10 +201,10 @@ export class Weather {
 			if (x1 - x0 < 2 || y1 - y0 < 2) continue;
 			const w = Math.ceil((x1 - x0) * res);
 			const h = Math.ceil((y1 - y0) * res);
-			const g = this.g;
-			if (this.canvas.width < w || this.canvas.height < h) {
-				this.canvas.width = Math.max(this.canvas.width, w);
-				this.canvas.height = Math.max(this.canvas.height, h);
+			const { g, canvas } = z;
+			if (canvas.width < w || canvas.height < h) {
+				canvas.width = Math.max(canvas.width, w);
+				canvas.height = Math.max(canvas.height, h);
 			}
 			g.setTransform(1, 0, 0, 1, 0, 0);
 			g.globalCompositeOperation = 'source-over';
@@ -150,14 +216,18 @@ export class Weather {
 			g.beginPath();
 			g.rect(x0, y0, x1 - x0, y1 - y0);
 			g.clip();
-			this.kind(g, z.kind, z.hexes, x0, y0, x1, y1, t, density);
+			this.kind(g, z.kind, z.hexes, x0, y0, x1, y1, t, density, () => {
+				const view = { x: x0, y: y0, w: x1 - x0, h: y1 - y0, scale: res };
+				if (z.still?.draw(g, view, budget)) missing = true;
+			});
 			g.globalAlpha = 1;
 			g.globalCompositeOperation = 'destination-in';
 			g.imageSmoothingQuality = 'high';
 			g.drawImage(z.mask, 0, 0, this.L.width, this.L.height);
 			g.restore();
-			out.drawImage(this.canvas, 0, 0, w, h, x0, y0, w / res, h / res);
+			out.drawImage(canvas, 0, 0, w, h, x0, y0, w / res, h / res);
 		}
+		return missing;
 	}
 	private kind(
 		g: Ctx,
@@ -168,7 +238,8 @@ export class Weather {
 		x1: number,
 		y1: number,
 		t: number,
-		density: number
+		density: number,
+		ground: () => void
 	) {
 		const tint = (c: string, a: number) => {
 			g.globalAlpha = a;
@@ -293,29 +364,7 @@ export class Weather {
 		}
 		if (k === 'drought') {
 			tint('#c8752a', 0.2);
-			g.strokeStyle = 'rgba(110,52,16,.8)';
-			g.lineWidth = 1.3;
-			g.beginPath();
-			for (const h of hexes) {
-				if (this.L.x[h] < x0 - R || this.L.x[h] > x1 + R || this.L.y[h] < y0 - R || this.L.y[h] > y1 + R) continue;
-				const q = rng(h * 17 + 3);
-				for (let c = 0; c < 3; c++) {
-					const x = this.L.x[h] + (q() - 0.5) * 54;
-					const y = this.L.y[h] + (q() - 0.5) * 54;
-					for (let n = 0; n < 3; n++) {
-						let a = n * 2.1 + q();
-						let [u, v] = [x, y];
-						g.moveTo(u, v);
-						for (let i = 0; i < 3; i++) {
-							a += (q() - 0.5) * 1.4;
-							u += Math.cos(a) * 6;
-							v += Math.sin(a) * 5;
-							g.lineTo(u, v);
-						}
-					}
-				}
-			}
-			g.stroke();
+			ground();
 			each((ox, oy) => {
 				for (const [x, y, a, b] of p) {
 					const s = 22 + a * 30;
@@ -331,34 +380,12 @@ export class Weather {
 		}
 		if (k === 'frost') {
 			tint('#bfe2f5', 0.38);
-			g.strokeStyle = 'rgba(70,125,165,.7)';
-			g.lineWidth = 1;
-			g.beginPath();
-			for (const h of hexes) {
-				if (this.L.x[h] < x0 - R || this.L.x[h] > x1 + R || this.L.y[h] < y0 - R || this.L.y[h] > y1 + R) continue;
-				const q = rng(h * 13 + 5);
-				for (let c = 0; c < 3; c++) {
-					const x = this.L.x[h] + (q() - 0.5) * 54;
-					const y = this.L.y[h] + (q() - 0.5) * 54;
-					const s = q() * 9;
-					const r = 4 + s * 0.6;
-					for (let i = 0; i < 6; i++) {
-						const a = (i * TAU) / 6 + s;
-						const [c1, d1] = [Math.cos(a), Math.sin(a)];
-						g.moveTo(x, y);
-						g.lineTo(x + c1 * r, y + d1 * r);
-						for (const o of [-0.5, 0.5]) {
-							g.moveTo(x + c1 * r * 0.6, y + d1 * r * 0.6);
-							g.lineTo(x + c1 * r * 0.6 + Math.cos(a + o) * r * 0.32, y + d1 * r * 0.6 + Math.sin(a + o) * r * 0.32);
-						}
-					}
-				}
-			}
-			g.stroke();
+			ground();
+			const twinkle = spark('frost', g.getTransform().a, '#fff', 'rgba(70,125,165,.8)');
 			each((ox, oy, n) => {
 				for (const [x, y, a] of p) {
 					const f = Math.max(0, Math.sin(t * 1.4 + a * 20 + n)) ** 6;
-					if (f > 0.02) star(g, ox + x, oy + y, 5 * f, '#fff', 'rgba(70,125,165,.8)');
+					if (f > 0.02) put(g, twinkle, ox + x, oy + y, 6 * f);
 				}
 			});
 		}
@@ -405,9 +432,13 @@ interface Vein {
 	p: Point[];
 	r0: number;
 	r1: number;
+	/** Direction across the line at every point. */
+	across: Point[];
 	ph: number;
 	main: boolean;
 }
+/** From this scale on, veins throb. Further away nobody could see it. */
+const THROB = 0.65;
 
 /** Corrupted and purified land in three visible levels each. */
 export class Aura {
@@ -417,15 +448,43 @@ export class Aura {
 	private light!: HTMLCanvasElement;
 	private veins = new Map<number, Vein[]>();
 	private any = false;
+	/** All veins from afar, only the small ones close by, and the glow around the large ones. */
+	private far = this.pieces((g, o) => this.vein(g, o, null, 0, 2), '#2b0e40');
+	private small = this.pieces((g, o) => !o.main && this.vein(g, o, null, 0), '#2b0e40');
+	private glow = this.pieces((g, o) => o.main && this.vein(g, o, null, 3.2), '#7e34aa');
 	constructor(L: Layout) {
 		this.L = L;
+	}
+	private pieces(draw: (g: Ctx, o: Vein) => void, color: string): Chunks {
+		// Veins reach into the next hex.
+		const near = (x: number, y: number, size: number) =>
+			this.L.inside(x - 2 * R, y - 2 * R, x + size + 2 * R, y + size + 2 * R).filter((i) => this.map.align[i] < 0);
+		return new Chunks({
+			any: (x, y, size) => near(x, y, size).length > 0,
+			paint: (g, x, y, size) => {
+				const out = ([u, v]: Point) => u < x - 24 || v < y - 24 || u > x + size + 24 || v > y + size + 24;
+				g.fillStyle = color;
+				// Many small shapes are filled much faster than a huge one.
+				for (const i of near(x, y, size)) {
+					g.beginPath();
+					for (const o of this.grow(i)) if (!out(o.p[0]) || !out(o.p[o.p.length - 1])) draw(g, o);
+					g.fill();
+				}
+			},
+			keep: 160,
+			tile: 256
+		});
 	}
 	private level(i: number) {
 		return Math.max(-3, Math.min(3, this.map.align[i]));
 	}
 	setMap(map: WorldMap) {
+		const old = this.map;
 		this.map = map;
 		this.veins.clear();
+		const hit = map.align.flatMap((a, i): Point[] => (a === old?.align[i] ? [] : [[this.L.x[i], this.L.y[i]]]));
+		// A change also shows in the veins of the neighbours.
+		for (const c of [this.far, this.small, this.glow]) c.touch(hit, 4 * R);
 		const tint = (sign: number, c: string, f: number) => {
 			const [a, x] = sheet(this.L.width, this.L.height, 0.1);
 			x.fillStyle = c;
@@ -455,7 +514,12 @@ export class Aura {
 		};
 		const add = (a: Point, b: Point, r0: number, r1: number, dep: number) => {
 			const p = line(a, b);
-			out.push({ p, r0, r1, ph: q() * 9, main: dep === 2 });
+			const across = p.map((_, i): Point => {
+				const [u, v] = [p[Math.max(0, i - 1)], p[Math.min(p.length - 1, i + 1)]];
+				const d = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1;
+				return [-(v[1] - u[1]) / d, (v[0] - u[0]) / d];
+			});
+			out.push({ p, r0, r1, across, ph: q() * 9, main: dep === 2 });
 			if (dep > 0)
 				for (let n = 0; n < dep + 1; n++) {
 					const m = p[3 + Math.floor(q() * (p.length - 6))];
@@ -480,23 +544,26 @@ export class Aura {
 		this.veins.set(i, out);
 		return out;
 	}
-	private vein(g: Ctx, o: Vein, t: number, extra: number) {
-		const n = o.p.length;
-		const left: Point[] = [];
-		const right: Point[] = [];
-		o.p.forEach((p, i) => {
-			const a = o.p[Math.max(0, i - 1)];
-			const b = o.p[Math.min(n - 1, i + 1)];
-			const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-			const r = (o.r0 + ((o.r1 - o.r0) * i) / (n - 1)) * (1 + 0.22 * Math.sin(t * 2.1 + o.ph - i * 0.45)) + extra;
-			left.push([p[0] - ((b[1] - a[1]) / d) * r, p[1] + ((b[0] - a[0]) / d) * r]);
-			right.push([p[0] + ((b[1] - a[1]) / d) * r, p[1] - ((b[0] - a[0]) / d) * r]);
-		});
-		[...left, ...right.reverse()].forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p));
+	/** The outline of a vein. Without a time it does not throb. From afar, every second point is enough. */
+	private vein(g: Ctx, o: Vein, t: number | null, extra: number, step = 1) {
+		const { p, across, r0, r1, ph } = o;
+		const n = p.length;
+		const at = (i: number, side: number, first: boolean) => {
+			const r =
+				(r0 + ((r1 - r0) * i) / (n - 1)) * (t === null ? 1 : 1 + 0.22 * Math.sin(t * 2.1 + ph - i * 0.45)) + extra;
+			const x = p[i][0] + across[i][0] * r * side;
+			const y = p[i][1] + across[i][1] * r * side;
+			if (first) g.moveTo(x, y);
+			else g.lineTo(x, y);
+		};
+		for (let i = 0; i < n; i += step) at(i, 1, !i);
+		for (let i = n - 1; i >= 0; i -= step) at(i, -1, false);
 		g.closePath();
 	}
-	draw(g: Ctx, v: View, t: number, density: number) {
-		if (!this.any) return;
+	/** Returns true while something is still missing. */
+	draw(g: Ctx, v: View, t: number, density: number, budget: number): boolean {
+		if (!this.any) return false;
+		let missing = false;
 		const seen = this.L.inside(v.x - R, v.y - R, v.x + v.w + R, v.y + v.h + R);
 		const bad = seen.filter((i) => this.map.align[i] < 0);
 		const good = seen.filter((i) => this.map.align[i] > 0);
@@ -504,31 +571,35 @@ export class Aura {
 		if (bad.length) {
 			g.drawImage(this.dark, 0, 0, this.L.width, this.L.height);
 			const pulse = 0.5 + 0.5 * Math.sin(t * 1.6);
-			const small = density < 0.35;
-			const veins = bad.flatMap((i) => this.grow(i)).filter((o) => !small || o.main || o.r0 > 0.6);
-			if (!small) {
-				g.beginPath();
-				for (const o of veins) if (o.main) this.vein(g, o, t, 2.6 + pulse * 1.2);
-				g.fillStyle = `rgba(126,52,170,${(0.16 + 0.12 * pulse).toFixed(3)})`;
-				g.fill();
+			const all = density >= 0.35;
+			if (all) {
+				g.globalAlpha = 0.16 + 0.12 * pulse;
+				missing = this.glow.draw(g, v, budget);
+				g.globalAlpha = 1;
 			}
-			g.beginPath();
-			for (const o of veins) this.vein(g, o, t, small ? 0.6 : 0);
-			g.fillStyle = '#2b0e40';
-			g.fill();
-			if (!small) {
-				g.fillStyle = '#d58bff';
-				for (const o of veins) {
-					if (!o.main) continue;
+			const main = v.scale >= THROB || all ? bad.flatMap((i) => this.grow(i).filter((o) => o.main)) : [];
+			if (v.scale >= THROB) {
+				missing = this.small.draw(g, v, budget) || missing;
+				g.beginPath();
+				for (const o of main) this.vein(g, o, t, 0);
+				g.fillStyle = '#2b0e40';
+				g.fill();
+			} else missing = this.far.draw(g, v, budget) || missing;
+			if (all) {
+				const dot = stamp('dot', 2, v.scale, (x) => {
+					x.fillStyle = '#d58bff';
+					x.beginPath();
+					x.arc(0, 0, 1.7, 0, TAU);
+					x.fill();
+				});
+				for (const o of main) {
 					const n = o.p.length - 1;
 					const f = mod(t * 0.28 + o.ph, 1);
 					const i = Math.min(n - 1, Math.floor(f * n));
 					const u = f * n - i;
 					const [a, b] = [o.p[i], o.p[i + 1]];
 					g.globalAlpha = Math.sin(f * Math.PI);
-					g.beginPath();
-					g.arc(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, 1.7, 0, TAU);
-					g.fill();
+					put(g, dot, a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, 2);
 				}
 				for (const h of bad) {
 					const q = rng(h * 5 + 1);
@@ -547,6 +618,7 @@ export class Aura {
 			g.globalAlpha = 0.75 + 0.25 * Math.sin(t * 1.1);
 			g.drawImage(this.light, 0, 0, this.L.width, this.L.height);
 			g.globalAlpha = 1;
+			const gold = spark('gold', v.scale, '#fffbe0', 'rgba(165,115,10,.85)');
 			for (const h of good) {
 				const q = rng(h * 9 + 2);
 				const v = this.level(h);
@@ -560,11 +632,12 @@ export class Aura {
 					g.globalAlpha = al * 0.7;
 					g.drawImage(B().gold, px - s / 2, py - s / 2, s, s);
 					g.globalAlpha = al;
-					star(g, px, py, 2.6 + a * 3.4, '#fffbe0', 'rgba(165,115,10,.85)');
+					put(g, gold, px, py, (2.6 + a * 3.4) * 1.2);
 				}
 			}
 			g.globalAlpha = 1;
 		}
+		return missing;
 	}
 }
 
@@ -574,6 +647,8 @@ export class Life {
 	private T: Theme;
 	private map!: WorldMap;
 	private isles = new Map<number, HTMLCanvasElement>();
+	/** Place, rhythm and size of the waves in every hex with water. */
+	private waves: Record<number, [number, number, number, number][]> = {};
 	constructor(L: Layout, T: Theme) {
 		this.L = L;
 		this.T = T;
@@ -584,29 +659,35 @@ export class Life {
 	}
 	setMap(map: WorldMap) {
 		this.map = map;
+		this.waves = {};
+		map.terrain.forEach((k, h) => {
+			if (k !== 'sea' && k !== 'coast' && k !== 'lake' && k !== 'reef' && k !== 'floating') return;
+			const q = rng(h * 3 + 1);
+			const spread = k === 'lake' ? 16 : 54;
+			this.waves[h] = Array.from({ length: k === 'sea' ? 3 : 1 }, () => [
+				this.L.x[h] + (q() - 0.5) * spread,
+				this.L.y[h] + (q() - 0.5) * spread,
+				q() * 9,
+				0.8 + q() * 0.5
+			]);
+		});
 	}
 	draw(g: Ctx, v: View, t: number, density: number) {
+		const ink = this.T.ink;
+		const drawn = stamp(`wave${ink}`, 10, v.scale, (x) => wave(x, 0, 0, 1, 1, ink));
 		const seen = this.L.inside(v.x - R, v.y - R, v.x + v.w + R, v.y + v.h + 80);
 		for (const h of seen) {
 			const k = this.map.terrain[h];
 			const x = this.L.x[h];
 			const y = this.L.y[h];
-			if (k === 'sea' || k === 'coast' || k === 'lake' || k === 'reef' || k === 'floating') {
-				if (density < 0.3 && h % 3) continue;
-				const q = rng(h * 3 + 1);
-				const n = k === 'sea' && density > 0.5 ? 3 : 1;
-				const spread = k === 'lake' ? 16 : 54;
-				for (let i = 0; i < n; i++) {
-					const [a, b, p, s] = [x + (q() - 0.5) * spread, y + (q() - 0.5) * spread, q() * 9, 0.8 + q() * 0.5];
-					wave(
-						g,
-						a + Math.sin(t * 0.7 + p) * 4,
-						b + Math.sin(t * 1.1 + p) * 1.3,
-						s,
-						0.35 + 0.3 * Math.sin(t * 0.7 + p + 1),
-						this.T.ink
-					);
+			const waves = this.waves[h];
+			if (waves && (density >= 0.3 || h % 3 === 0)) {
+				for (let i = 0; i < (density > 0.5 ? waves.length : 1); i++) {
+					const [a, b, p, s] = waves[i];
+					g.globalAlpha = 0.35 + 0.3 * Math.sin(t * 0.7 + p + 1);
+					put(g, drawn, a + Math.sin(t * 0.7 + p) * 4, b + Math.sin(t * 1.1 + p) * 1.3, 10 * s);
 				}
+				g.globalAlpha = 1;
 			}
 			if (k === 'volcano') {
 				g.globalAlpha = (0.6 + 0.4 * Math.sin(t * 2.3)) * 0.8;

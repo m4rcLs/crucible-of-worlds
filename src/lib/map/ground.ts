@@ -1,19 +1,12 @@
 import type { Terrain } from '#lib/engine/catalog.ts';
 import { has } from '#lib/engine/catalog.ts';
 import type { WorldMap } from '#lib/engine/types.ts';
+import { Chunks, type Rect } from './chunks.ts';
 import { COL, type Ctx, hash, HW, INK, type Look, R, rng, sheet, SYM, type Theme, THEMES } from './ink.ts';
 import type { Layout } from './layout.ts';
 
 export const isWater = (t: Terrain) => has(t, 'water') || t === 'floating';
-const TILE = 512;
-const KEEP = 90;
 const WASH = 0.14;
-
-interface Chunk {
-	canvas: HTMLCanvasElement;
-	stale: boolean;
-	used: number;
-}
 
 /** The landscape without anything that moves. Painted once in square pieces and kept until something changes. */
 export class Ground {
@@ -21,12 +14,15 @@ export class Ground {
 	private map: WorldMap;
 	private T: Theme;
 	private grid = true;
-	private chunks = new Map<string, Chunk>();
+	private chunks = new Chunks({
+		paint: (g, x, y, size) => this.paint(g, x, y, size, size),
+		rough: (g, x, y, size) => this.rough(g, x, y, size),
+		solid: true
+	});
 	private spots = new Map<string, [number, number, number][]>();
 	private water!: HTMLCanvasElement;
 	private land!: HTMLCanvasElement;
 	private paper!: CanvasPattern | null;
-	private tick = 0;
 
 	constructor(L: Layout, map: WorldMap, look: Look, grid: boolean) {
 		this.L = L;
@@ -56,21 +52,10 @@ export class Ground {
 		if (old.rivers !== map.rivers)
 			for (const r of [...Object.values(old.rivers), ...Object.values(map.rivers)])
 				if (old.rivers[r.id]?.hexes !== map.rivers[r.id]?.hexes) r.hexes.forEach((h) => hit.add(h));
-		for (const [key, c] of this.chunks) {
-			const [size, cx, cy] = key.split('_').map(Number);
-			const m = 130;
-			for (const h of hit) {
-				if (
-					this.L.x[h] > cx * size - m &&
-					this.L.x[h] < (cx + 1) * size + m &&
-					this.L.y[h] > cy * size - m &&
-					this.L.y[h] < (cy + 1) * size + m
-				) {
-					c.stale = true;
-					break;
-				}
-			}
-		}
+		this.chunks.touch(
+			[...hit].map((h) => [this.L.x[h], this.L.y[h]]),
+			130
+		);
 	}
 	private texture() {
 		const [c, g] = sheet(512, 512, 1);
@@ -263,43 +248,8 @@ export class Ground {
 		}
 	}
 	/** Draws the visible part. Returns true while pieces are still missing. */
-	draw(g: Ctx, view: { x: number; y: number; w: number; h: number; scale: number }, budget: number): boolean {
-		this.tick++;
-		// Painted at the next higher resolution, so that pieces can be reused while zooming.
-		const level = Math.min(2, Math.max(0.25, 2 ** Math.ceil(Math.log2(view.scale) - 0.2)));
-		const size = TILE / level;
-		const t0 = performance.now();
-		let missing = false;
-		for (let cy = Math.floor(view.y / size); cy * size < view.y + view.h; cy++) {
-			for (let cx = Math.floor(view.x / size); cx * size < view.x + view.w; cx++) {
-				const key = `${size}_${cx}_${cy}`;
-				let c = this.chunks.get(key);
-				if (!c || c.stale) {
-					if (performance.now() - t0 < budget) {
-						const [canvas, x] = c ? [c.canvas, c.canvas.getContext('2d')!] : sheet(TILE, TILE, 1);
-						x.setTransform(level, 0, 0, level, -cx * TILE, -cy * TILE);
-						x.lineCap = x.lineJoin = 'round';
-						this.paint(x, cx * size, cy * size, size, size);
-						c = { canvas, stale: false, used: this.tick };
-						this.chunks.set(key, c);
-					} else {
-						missing = true;
-						if (!c) {
-							this.rough(g, cx * size, cy * size, size);
-							continue;
-						}
-					}
-				}
-				c.used = this.tick;
-				// Slight overlap hides seams between pieces.
-				g.drawImage(c.canvas, cx * size, cy * size, size + 0.6 / view.scale, size + 0.6 / view.scale);
-			}
-		}
-		if (this.chunks.size > KEEP) {
-			const old = [...this.chunks.entries()].sort((a, b) => a[1].used - b[1].used).slice(0, this.chunks.size - KEEP);
-			for (const [k, c] of old) if (c.used !== this.tick) this.chunks.delete(k);
-		}
-		return missing;
+	draw(g: Ctx, view: Rect, budget: number): boolean {
+		return this.chunks.draw(g, view, budget);
 	}
 	/** Only the colours, until the piece is painted. */
 	private rough(g: Ctx, x: number, y: number, size: number) {

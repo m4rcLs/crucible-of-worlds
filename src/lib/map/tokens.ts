@@ -1,5 +1,6 @@
 import { alive, livingAvatars, type Game } from '#lib/engine/index.ts';
 import { SYMBOLS } from '#lib/icons.ts';
+import { stamp } from './chunks.ts';
 import { type Ctx, TAU } from './ink.ts';
 
 const cache = new Map<string, Path2D>();
@@ -119,6 +120,15 @@ function mark(g: Ctx, k: Token, x: number, y: number) {
 	icon(g, k.symbol, x, y, 8);
 }
 
+/** Reaches from the middle of a symbol to its highest tower. */
+const REACH = 40;
+/** The same as `drawToken` without a picture, but from a stamp. Hundreds of symbols then cost hardly anything. */
+export function stampToken(g: Ctx, k: Token, x: number, y: number, s: number, scale: number, grow = 1) {
+	const name = [k.t, k.n, k.color, k.symbol, k.faded, k.kind].join();
+	const c = stamp(name, REACH, s * scale, (o) => drawToken(o, k, 0, 0, 1), 0.25);
+	const r = REACH * s * grow;
+	g.drawImage(c, x - r, y - r, r * 2, r * 2);
+}
 export function drawToken(g: Ctx, k: Token, x: number, y: number, s: number, im?: Drawn) {
 	g.save();
 	g.translate(x, y);
