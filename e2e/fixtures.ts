@@ -133,7 +133,7 @@ export async function begin(page: Page) {
 /** The entry in the list of powers, not the suggestion above it. */
 export const power = (page: Page, name: string) =>
 	page.getByRole('listitem').getByRole('button', { name: new RegExp(`^${name} \\d+$`) });
-export const myTurn = (page: Page) => page.getByRole('button', { name: 'End turn' });
+export const myTurn = (page: Page) => page.getByRole('button', { name: 'End turn', exact: true });
 export async function active(...pages: Page[]) {
 	await expect
 		.poll(async () => (await Promise.all(pages.map((p) => myTurn(p).isVisible()))).filter(Boolean).length)

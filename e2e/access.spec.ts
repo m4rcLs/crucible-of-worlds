@@ -115,7 +115,7 @@ test('a full game can be played on a phone', async ({ browser, server, watch, br
 	const box = (await page.locator('canvas').first().boundingBox())!;
 	await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
 	await page.getByRole('button', { name: /^Do it/ }).click();
-	await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled();
+	await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 	await myTurn(page).click();
 	await expect(page.getByText(/Round 2/).first()).toBeVisible();
 	const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

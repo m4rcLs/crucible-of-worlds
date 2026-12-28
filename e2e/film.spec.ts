@@ -14,7 +14,7 @@ test('the history of a world becomes a film', async ({ browser, server, watch })
 	for (let i = 0; i < 4; i++) {
 		const { now } = await active(ann, ben);
 		const done = now.waitForResponse((r) => r.url().endsWith('/cmd'));
-		await now.getByRole('button', { name: 'End turn' }).click();
+		await now.getByRole('button', { name: 'End turn', exact: true }).click();
 		expect(await (await done).json()).toMatchObject({ ok: true });
 		await now.waitForTimeout(300);
 	}

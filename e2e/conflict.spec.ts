@@ -41,7 +41,7 @@ test('a duel, and an action taken back by vote', async ({ browser, server, watch
 	await now.getByRole('button', { name: 'Challenge to a duel' }).click();
 	const foe = now.getByLabel('Foe', { exact: true });
 	if (!(await foe.inputValue())) await foe.selectOption({ index: 1 });
-	await now.getByRole('button', { name: 'Do it' }).click();
+	await now.getByRole('button', { name: 'Do it', exact: true }).click();
 	for (const p of [now, other]) {
 		await expect(p.getByRole('heading', { name: 'Duel' })).toBeVisible();
 		await p.getByRole('button', { name: 'Agree and roll' }).click();

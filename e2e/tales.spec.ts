@@ -28,10 +28,10 @@ test('a question asks for the story, and whoever comes back hears what happened'
 	await power(now, 'Shape Land').click();
 	await now.getByRole('button', { name: 'Desert' }).click();
 	await clickMap(now);
-	await now.getByRole('button', { name: 'Do it' }).click();
+	await now.getByRole('button', { name: 'Do it', exact: true }).click();
 	const card = now.getByRole('region', { name: 'Story questions' });
 	// It waits until the brush is put down.
-	await expect(now.getByRole('button', { name: 'Undo' })).toBeEnabled();
+	await expect(now.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 	await expect(card).toBeHidden();
 	await now.keyboard.press('Escape');
 	await card.getByText('Tell it').click();
@@ -62,8 +62,8 @@ test('news after a few hours', async ({ browser, server, watch }) => {
 	await power(now, 'Shape Land').click();
 	await now.getByRole('button', { name: 'Desert' }).click();
 	await clickMap(now);
-	await now.getByRole('button', { name: 'Do it' }).click();
-	await expect(now.getByRole('button', { name: 'Undo' })).toBeEnabled();
+	await now.getByRole('button', { name: 'Do it', exact: true }).click();
+	await expect(now.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 
 	await other.goto(at);
 	const news = other.getByRole('dialog', { name: 'While you were away' });

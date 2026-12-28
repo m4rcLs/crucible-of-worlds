@@ -26,7 +26,7 @@ test('taking something back starts nothing anew for the others, and an objection
 
 	await shape('desert', 40);
 	await expect(other.getByText(/into Desert/)).toBeVisible();
-	await now.getByRole('button', { name: 'Undo' }).click();
+	await now.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(other.getByText(/into Desert/)).toBeHidden();
 
 	await shape('swamp', 90);
@@ -62,8 +62,8 @@ test('single hexes can be freed again, and a place knows its stories', async ({ 
 	await clickMap(page);
 	await expect(count).toHaveText('0 of 3 chosen');
 	await clickMap(page);
-	await page.getByRole('button', { name: 'Do it' }).click();
-	await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled();
+	await page.getByRole('button', { name: 'Do it', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 	await page.keyboard.press('Escape');
 
 	const card = page.getByRole('region', { name: 'Story questions' });

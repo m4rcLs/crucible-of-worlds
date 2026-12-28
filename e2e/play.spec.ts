@@ -52,9 +52,9 @@ test('actions appear for everyone, and a server restart in mid-game loses nothin
 	await power(now, 'Shape Land').click();
 	await now.getByRole('button', { name: 'Desert' }).click();
 	await clickMap(now);
-	await now.getByRole('button', { name: 'Do it' }).click();
+	await now.getByRole('button', { name: 'Do it', exact: true }).click();
 	await expect(other.getByText('Show on map').first()).toBeVisible();
-	await expect(now.getByRole('button', { name: 'Undo' })).toBeEnabled();
+	await expect(now.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 
 	// The hard way: no chance to say goodbye.
 	await server.stop('SIGKILL');
@@ -102,12 +102,12 @@ test('practice with the introduction, and everything by keyboard', async ({ brow
 	await page.keyboard.press('ArrowRight');
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('Enter');
-	const go = page.getByRole('button', { name: 'Do it' });
+	const go = page.getByRole('button', { name: 'Do it', exact: true });
 	await expect(go).toBeEnabled();
 	await go.focus();
 	await page.keyboard.press('Enter');
-	await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled();
-	await page.getByRole('button', { name: 'Undo' }).focus();
+	await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
+	await page.getByRole('button', { name: 'Undo', exact: true }).focus();
 	await page.keyboard.press('Enter');
-	await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
 });
