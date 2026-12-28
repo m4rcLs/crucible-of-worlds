@@ -99,7 +99,7 @@ Release **1.0** is the first public version (after M8). **Later** features have 
 |---|---|---|
 | F-70 | Lobby chat | 1.0 |
 | F-71 | Browser push: your turn, vote, attack on something of yours | 1.0 |
-| F-72 | Discord webhook with a choice of events | 1.0 |
+| F-72 | Discord webhook with a choice of events, and mentions for players who want them | 1.0 |
 | F-73 | Map as PNG, with or without labels | 1.0 |
 | F-74 | Chronicle and lore as Markdown | 1.0 |
 | F-75 | World file as JSON | 1.0 |

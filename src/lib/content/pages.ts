@@ -54,10 +54,11 @@ export const privacy: Both = {
 					'A random key that proves your seat is yours. The server only keeps a check value of it.',
 					'When you last had a world open and what you had seen of it, so that it can tell you what happened in the meantime.',
 					'If you turn on notifications: the address your browser provides for them, and which messages you want.',
+					'If you want to be mentioned on Discord: your Discord user ID, encrypted. It is deleted when you remove it, leave the world or have your name removed.',
 					'If you upload pictures: the picture, who uploaded it and when, and that you confirmed the rules for pictures. Your browser draws every picture anew first, so that hidden details such as the place of a photo never reach us.',
 					'If you report content: your message, the world and, if it is about one, the picture.'
 				],
-				'Everyone with the link to a world can join it and then sees all of this except keys, notification addresses and reports. Read-only links show the world, but not the private links of the players.'
+				'Everyone with the link to a world can join it and then sees all of this except keys, notification addresses, Discord IDs and reports. Read-only links show the world, but not the private links of the players.'
 			]
 		},
 		{
@@ -83,7 +84,7 @@ export const privacy: Both = {
 			text: [
 				[
 					'Notifications travel through the service of your browser maker, for example Google, Mozilla, Apple or Microsoft. The content is encrypted on the way.',
-					'If the host connects a world to Discord, news from the world with the names of the players goes to a Discord channel. The world shows this to all players.'
+					'If the host connects a world to Discord, news from the world with the names of the players goes to a Discord channel. The world shows this to all players. If you entered your Discord user ID, it goes to Discord as well, so that you are mentioned when it is your turn.'
 				],
 				'Apart from that, data is not passed on.'
 			]
@@ -103,8 +104,8 @@ export const privacy: Both = {
 			title: 'Your rights',
 			text: [
 				'In the menu of a world you can remove your name. It is then replaced everywhere, also in the history. The pictures you uploaded are deleted. Names that someone typed into a text or chat message stay. The host can delete the whole world.',
-				'You have the right to information, correction, deletion, restriction, data portability and objection, and you can withdraw consent to notifications at any time. For this, write to the address below. You can also complain to a data protection authority.',
-				'Legal bases under the GDPR: running the game you asked for (Art. 6(1)(b)), protection against abuse (Art. 6(1)(f)) and, for notifications, your consent (Art. 6(1)(a)).'
+				'You have the right to information, correction, deletion, restriction, data portability and objection, and you can withdraw consent to notifications and mentions at any time. For this, write to the address below. You can also complain to a data protection authority.',
+				'Legal bases under the GDPR: running the game you asked for (Art. 6(1)(b)), protection against abuse (Art. 6(1)(f)) and, for notifications and mentions, your consent (Art. 6(1)(a)).'
 			]
 		}
 	],
@@ -124,10 +125,11 @@ export const privacy: Both = {
 					'Ein zufälliger Schlüssel, der beweist, dass dein Platz dir gehört. Der Server behält davon nur einen Prüfwert.',
 					'Wann du eine Welt zuletzt offen hattest und was du davon gesehen hast, damit sie dir erzählen kann, was inzwischen geschehen ist.',
 					'Wenn du Benachrichtigungen einschaltest: die Adresse, die dein Browser dafür bereitstellt, und welche Nachrichten du möchtest.',
+					'Wenn du auf Discord erwähnt werden möchtest: deine Discord-Benutzer-ID, verschlüsselt. Sie wird gelöscht, wenn du sie entfernst, die Welt verlässt oder deinen Namen entfernen lässt.',
 					'Wenn du Bilder hochlädst: das Bild, von wem und wann es kam, und dass du die Regeln für Bilder bestätigt hast. Dein Browser zeichnet jedes Bild vorher neu, damit verborgene Angaben wie der Ort eines Fotos nie bei uns ankommen.',
 					'Wenn du Inhalte meldest: deine Nachricht, die Welt und gegebenenfalls das Bild, um das es geht.'
 				],
-				'Wer den Link zu einer Welt hat, kann ihr beitreten und sieht dann all das, außer Schlüsseln, Adressen für Benachrichtigungen und Meldungen. Links nur zum Ansehen zeigen die Welt, aber nicht die privaten Links der Spieler.'
+				'Wer den Link zu einer Welt hat, kann ihr beitreten und sieht dann all das, außer Schlüsseln, Adressen für Benachrichtigungen, Discord-IDs und Meldungen. Links nur zum Ansehen zeigen die Welt, aber nicht die privaten Links der Spieler.'
 			]
 		},
 		{
@@ -153,7 +155,7 @@ export const privacy: Both = {
 			text: [
 				[
 					'Benachrichtigungen laufen über den Dienst deines Browser-Herstellers, zum Beispiel Google, Mozilla, Apple oder Microsoft. Der Inhalt ist unterwegs verschlüsselt.',
-					'Wenn der Host eine Welt mit Discord verbindet, gehen Neuigkeiten aus der Welt mit den Namen der Spieler in einen Discord-Kanal. Die Welt zeigt das allen Spielern an.'
+					'Wenn der Host eine Welt mit Discord verbindet, gehen Neuigkeiten aus der Welt mit den Namen der Spieler in einen Discord-Kanal. Die Welt zeigt das allen Spielern an. Hast du deine Discord-Benutzer-ID eingetragen, geht auch sie an Discord, damit du erwähnt wirst, wenn du an der Reihe bist.'
 				],
 				'Darüber hinaus werden keine Daten weitergegeben.'
 			]
@@ -173,8 +175,8 @@ export const privacy: Both = {
 			title: 'Deine Rechte',
 			text: [
 				'Im Menü einer Welt kannst du deinen Namen entfernen. Er wird dann überall ersetzt, auch in der Geschichte. Die Bilder, die du hochgeladen hast, werden gelöscht. Namen, die jemand in einen Text oder eine Chatnachricht geschrieben hat, bleiben stehen. Der Host kann die ganze Welt löschen.',
-				'Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch. Eine Einwilligung in Benachrichtigungen kannst du jederzeit widerrufen. Schreib dafür an die Adresse unten. Du kannst dich auch bei einer Datenschutzbehörde beschweren.',
-				'Rechtsgrundlagen nach der DSGVO: der Betrieb des Spiels, das du nutzen möchtest (Art. 6 Abs. 1 lit. b), der Schutz vor Missbrauch (Art. 6 Abs. 1 lit. f) und bei Benachrichtigungen deine Einwilligung (Art. 6 Abs. 1 lit. a).'
+				'Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch. Eine Einwilligung in Benachrichtigungen und Erwähnungen kannst du jederzeit widerrufen. Schreib dafür an die Adresse unten. Du kannst dich auch bei einer Datenschutzbehörde beschweren.',
+				'Rechtsgrundlagen nach der DSGVO: der Betrieb des Spiels, das du nutzen möchtest (Art. 6 Abs. 1 lit. b), der Schutz vor Missbrauch (Art. 6 Abs. 1 lit. f) und bei Benachrichtigungen und Erwähnungen deine Einwilligung (Art. 6 Abs. 1 lit. a).'
 			]
 		}
 	]

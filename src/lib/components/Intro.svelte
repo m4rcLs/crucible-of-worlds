@@ -16,7 +16,7 @@
 	let open = $state(true);
 </script>
 
-<Modal bind:open title={t('intro')} {onclose}>
+<Modal patient bind:open title={t('intro')} {onclose}>
 	<div class="min-h-52" aria-live="polite">
 		{#key at}<div class="from-right flex gap-4">
 				<span class="text-accent"><Icon name={steps[at][1]} size={44} /></span>

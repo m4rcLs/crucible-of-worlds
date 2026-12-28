@@ -30,7 +30,7 @@
 </script>
 
 {#if news?.lines.length}
-	<Modal bind:open title={t('away_title')} onclose={close}>
+	<Modal patient bind:open title={t('away_title')} onclose={close}>
 		<p class="hint mb-3">
 			{t('away_last', { when: ago() })}{#if news.rounds}&nbsp;· {t('away_rounds', { n: news.rounds })}{/if}
 		</p>

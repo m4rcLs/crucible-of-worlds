@@ -149,6 +149,7 @@ Design: [12-next-features.md](12-next-features.md)
 | D-102 | Foundry VTT | Version 14, the newest, tried out on your own server |
 | D-103 | Imprint | Public site with a c/o address, § 18 (1) MStV; imprint and privacy notice are not listed by search engines |
 | D-104 | Map size | Follows the number of players, about 150 hexes each, unless the group chooses a size. A game master does not count. While the group looks at the map in the last step it only grows, and it is fixed once the world begins |
+| D-105 | Mentions on Discord | Voluntary. The ID is stored encrypted, only its last digits are shown, and it is deleted when the player removes it, leaves or is forgotten. A message can ping only this one player |
 
 Filled in by me, tell me if something is wrong: with 6 to 8 players everyone draws one god, because there are ten per age.
 An ordinary deck of playing cards replaces printed cards. The objective row always holds at least one simple objective. At most one objective per turn.

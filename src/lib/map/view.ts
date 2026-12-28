@@ -49,6 +49,8 @@ interface Options {
 	onRace?(race: string, hex: number): void;
 	onHover?(hex: number, x: number, y: number, race?: string): void;
 	onView?(): void;
+	/** While `pointing` is on: a place on the map, in its own measure. */
+	onPoint?(x: number, y: number, tap: boolean): void;
 	/** Fill the box instead of showing the whole map. */
 	cover?: boolean;
 }
@@ -67,6 +69,8 @@ const SERIF =
 
 /** The map on screen: camera, input, animation and everything on top of the landscape. */
 export class MapView {
+	/** Pointing at places instead of choosing them or moving the map. */
+	pointing = false;
 	private box: HTMLElement;
 	private low: HTMLCanvasElement;
 	private top: HTMLCanvasElement;
@@ -449,6 +453,17 @@ export class MapView {
 		return [(this.L.x[hex] - this.cam.x) * this.cam.scale, (this.L.y[hex] - this.cam.y) * this.cam.scale];
 	}
 
+	/** From the screen to the measure of the map, which is the same for everyone. */
+	spot(px: number, py: number): [number, number] | null {
+		return this.L ? this.world(px, py) : null;
+	}
+	onScreen(x: number, y: number): [number, number] {
+		return [(x - this.cam.x) * this.cam.scale, (y - this.cam.y) * this.cam.scale];
+	}
+	hexOf(x: number, y: number): number {
+		return this.L ? this.L.at(x, y) : -1;
+	}
+
 	/* Input */
 	private local(e: PointerEvent | WheelEvent): [number, number] {
 		const b = this.top.getBoundingClientRect();
@@ -482,10 +497,16 @@ export class MapView {
 		this.pointers.set(e.pointerId, { x, y });
 		if (this.pointers.size === 1) this.moved = 0;
 		this.pinch = 0;
+		if (this.pointing && this.L && this.pointers.size === 1) this.opt.onPoint?.(...this.world(x, y), true);
 	}
 	private move(e: PointerEvent) {
 		const [x, y] = this.local(e);
 		const p = this.pointers.get(e.pointerId);
+		// Two fingers still move the map.
+		if (this.pointing && this.L && this.pointers.size < 2) {
+			if (p) [p.x, p.y] = [x, y];
+			return this.opt.onPoint?.(...this.world(x, y), false);
+		}
 		if (!p) {
 			const sign = this.raceAt(e);
 			this.top.style.cursor = sign ? 'pointer' : '';
@@ -509,6 +530,7 @@ export class MapView {
 	}
 	private up(e: PointerEvent, ok: boolean) {
 		const had = this.pointers.delete(e.pointerId);
+		if (this.pointing) return void (this.pinch = 0);
 		if (ok && had && !this.pointers.size && this.moved <= (e.pointerType === 'mouse' ? 5 : 10) && e.button === 0) {
 			const sign = this.raceAt(e);
 			const h = this.hexAt(e);

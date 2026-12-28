@@ -163,7 +163,7 @@
 {/snippet}
 
 {#if b.phase === 'orders'}<FieldBattle {id} {onclose} />{:else}
-	<Modal title={t(duel ? 'duel' : 'battle')} wide {onclose}>
+	<Modal patient title={t(duel ? 'duel' : 'battle')} wide {onclose}>
 		<p class="hint mb-3">{hexLine(s, b.hex)}</p>
 		{#if report && b.field}<FieldReport
 				f={b.field}

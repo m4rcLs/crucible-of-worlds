@@ -29,6 +29,8 @@ export type StreamMessage =
 	| { t: 'chat'; line: ChatLine }
 	| { t: 'hide'; id: number }
 	| { t: 'presence'; seats: SeatId[] }
+	/** Somebody points at the map. Never stored. */
+	| { t: 'point'; seat: SeatId; x: number; y: number; tap: boolean }
 	| { t: 'pictures'; on: boolean; site: boolean; list: Record<string, string> }
 	| { t: 'gone' }
 	| { t: 'bye' };
@@ -52,4 +54,6 @@ export interface Pictures {
 }
 
 export const NOTICES = ['turn', 'vote', 'attack', 'battle'] as const;
+/** Takes the ID as Discord copies it, or as a mention. */
+export const discordUser = (text: string): string | null => text.trim().match(/^(?:<@!?)?(\d{17,20})>?$/)?.[1] ?? null;
 export const DISCORD = ['turn', 'round', 'age', 'race', 'city', 'avatar', 'battle', 'catastrophe', 'vote'] as const;

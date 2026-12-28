@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { PICTURE_SIZE } from '#lib/shared.ts';
+import { discordUser, PICTURE_SIZE } from '#lib/shared.ts';
 
 const push = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock('web-push', () => ({
@@ -425,6 +425,50 @@ describe('messages', () => {
 		const sent = JSON.parse(options.body);
 		expect(sent.allowed_mentions).toEqual({ parse: [] });
 		expect(sent.embeds[0].url).toBe(`https://example.org/l/${id}`);
+		expect(sent.content).toBeUndefined();
+	});
+
+	test('Discord mentions exactly the player whose turn it is, and only if they asked for it', async () => {
+		const { id, a, b } = world();
+		const address = 'https://discord.com/api/webhooks/123/secret-part';
+		app.db
+			.insert(app.schema.webhook)
+			.values({ lobby: id, address: app.crypto.seal(address), events: '["turn"]' })
+			.run();
+		const user = '123456789012345678';
+		const next = turn(id) === a.seat ? b.seat : a.seat;
+		app.db
+			.update(app.schema.seat)
+			.set({ discord: app.crypto.seal(user) })
+			.where(eq(app.schema.seat.id, next))
+			.run();
+		expect(JSON.stringify(app.db.select().from(app.schema.seat).all())).not.toContain(user);
+		// A name cannot ping anybody.
+		run(id, next, {
+			do: 'profile',
+			name: '@everyone',
+			color: state(id).seats[next].color,
+			symbol: state(id).seats[next].symbol
+		});
+		await settle();
+		fetched.mockClear();
+		run(id, turn(id), { do: 'endTurn' });
+		await settle();
+		expect(fetched).toHaveBeenCalledTimes(1);
+		const sent = JSON.parse(fetched.mock.calls[0][1].body);
+		expect(sent.content).toBe(`<@${user}> It is your turn.`);
+		expect(sent.allowed_mentions).toEqual({ parse: [], users: [user] });
+		// Whoever leaves is not mentioned any more.
+		expect(app.notify.discordOf(next)).toBe(user);
+		run(id, next, { do: 'leave' });
+		expect(app.notify.discordOf(next)).toBeNull();
+	});
+
+	test('a Discord ID is a number, copied as such or as a mention', () => {
+		expect(discordUser(' 123456789012345678 ')).toBe('123456789012345678');
+		expect(discordUser('<@!123456789012345678>')).toBe('123456789012345678');
+		for (const x of ['', 'marl#1234', '1234', '@everyone', '<@&123456789012345678>', '123456789012345678 1'])
+			expect(discordUser(x), x).toBeNull();
 	});
 });
 

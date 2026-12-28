@@ -33,6 +33,14 @@ export interface Snapshot {
 }
 /** Half an hour. Whoever only reloads the page has missed nothing. */
 const AWAY = 1_800_000;
+/** How long a pointer stays after its last movement. */
+const LINGER = 3000;
+export interface Spot {
+	x: number;
+	y: number;
+	/** Goes up when the pointer appears or taps, for the ring around it. */
+	ring: number;
+}
 type Result = { ok: true } | { ok: false; code: string };
 
 export async function api(path: string, method: 'GET' | 'POST' | 'DELETE' = 'GET', data?: unknown): Promise<any> {
@@ -66,6 +74,11 @@ export class Lobby {
 	busy = $state(false);
 	/** Events that just arrived, for dice and announcements. */
 	fresh = $state.raw<GameEvent[]>([]);
+	/** Where players point at the map right now. */
+	pointers = $state.raw<Record<SeatId, Spot>>({});
+	private fading = new Map<SeatId, ReturnType<typeof setTimeout>>();
+	private next: { x: number; y: number; tap: boolean } | null = null;
+	private sending = false;
 	seq = 0;
 	private source: EventSource | null = null;
 	private closed = false;
@@ -178,11 +191,46 @@ export class Lobby {
 			case 'presence':
 				this.present = m.seats;
 				return;
+			case 'point':
+				if (m.seat !== this.me) this.mark(m.seat, m.x, m.y, m.tap);
+				return;
 			case 'gone':
 				this.gone = true;
 				this.close();
 				return;
 		}
+	}
+
+	private mark(seat: SeatId, x: number, y: number, tap: boolean) {
+		const old = this.pointers[seat];
+		this.pointers = { ...this.pointers, [seat]: { x, y, ring: (old?.ring ?? 0) + (tap || !old ? 1 : 0) } };
+		clearTimeout(this.fading.get(seat));
+		this.fading.set(
+			seat,
+			setTimeout(() => {
+				const { [seat]: _, ...rest } = this.pointers;
+				this.pointers = rest;
+			}, LINGER)
+		);
+	}
+	/** Shows everyone a place on the map. Only the newest place is sent, and one at a time. */
+	point(x: number, y: number, tap = false) {
+		if (!this.me) return;
+		this.mark(this.me, x, y, tap);
+		this.next = { x, y, tap: tap || !!this.next?.tap };
+		void this.pass();
+	}
+	private async pass() {
+		if (this.sending) return;
+		this.sending = true;
+		while (this.next) {
+			const now = this.next;
+			this.next = null;
+			// A lost pointer is not worth a message.
+			await api(this.url('point'), 'POST', now).catch(() => {});
+			await new Promise((f) => setTimeout(f, 80));
+		}
+		this.sending = false;
 	}
 
 	/** Sends a command. The same id is used when it has to be sent again, so it can never count twice. */

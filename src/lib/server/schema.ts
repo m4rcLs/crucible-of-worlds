@@ -38,7 +38,9 @@ export const seat = sqliteTable(
 		seenAt: integer('seen_at'),
 		/** Which version of the notice about pictures this player confirmed, and when. */
 		notice: integer('notice').notNull().default(0),
-		noticeAt: integer('notice_at')
+		noticeAt: integer('notice_at'),
+		/** Discord user ID for mentions, unreadable without the key of the server. */
+		discord: text('discord')
 	},
 	(t) => [index('seat_lobby').on(t.lobby), index('seat_token').on(t.tokenHash)]
 );

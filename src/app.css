@@ -191,6 +191,14 @@
 	dialog[open] {
 		animation: open 0.32s var(--ease) backwards;
 	}
+	/* One window at a time: of the one below only the shade stays. The browser itself keeps it out of reach. */
+	dialog.covered {
+		opacity: 0;
+		animation: none;
+	}
+	dialog.nested::backdrop {
+		background: none;
+	}
 	dialog::backdrop {
 		background: radial-gradient(circle at 50% 40%, rgb(20 14 6 / 0.42), rgb(12 8 3 / 0.72));
 		animation: fade 0.25s ease-out backwards;

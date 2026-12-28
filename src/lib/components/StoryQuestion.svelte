@@ -13,6 +13,11 @@
 	import Say from './Say.svelte';
 	import Write from './Write.svelte';
 	/** One optional question about what just happened. The answer becomes the story of that entry. */
+	let {
+		wait = false,
+		busy = $bindable(false),
+		onask
+	}: { wait?: boolean; busy?: boolean; onask?: () => void } = $props();
 	const lobby = getLobby();
 	const tool = getTool();
 	let now = $state.raw<Question | null>(null);
@@ -34,7 +39,11 @@
 			prefs.ask(`${lobby.id}:${q.key}`);
 			now = q;
 			text = '';
+			onask?.();
 		});
+	});
+	$effect(() => {
+		busy = !!now && open && !tool.key;
 	});
 	const close = () => ((now = null), (open = false));
 	async function save() {
@@ -46,7 +55,7 @@
 	}
 </script>
 
-{#if now && !tool.key}
+{#if now && !tool.key && (open || !wait)}
 	<section
 		class="card high absolute bottom-3 left-3 z-10 w-[min(24rem,calc(100%-5.5rem))] p-3"
 		aria-label={t('questions')}

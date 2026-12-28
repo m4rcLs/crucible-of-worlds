@@ -1,0 +1,1 @@
+ALTER TABLE `seat` ADD `discord` text;

@@ -3,6 +3,7 @@ import * as webpush from 'web-push';
 import { activeSeat, teller, type Game, type GameEvent, type Lang, type SeatId } from '#lib/engine/index.ts';
 import { sentence } from '#lib/content/chronicle.ts';
 import { t as text } from '#lib/i18n.ts';
+import { discordUser } from '#lib/shared.ts';
 import { unseal } from './crypto.ts';
 import { db, metaValue } from './db.ts';
 import * as t from './schema.ts';
@@ -86,7 +87,7 @@ export function notices(before: Game, after: Game, events: GameEvent[]): Notice[
 export function announce(id: string, before: Game, after: Game, events: GameEvent[]) {
 	setImmediate(() => {
 		deliver(id, notices(before, after, events)).catch((e) => console.error('push', e?.message));
-		discord(id, after, events).catch((e) => console.error('discord', e?.message));
+		discord(id, before, after, events).catch((e) => console.error('discord', e?.message));
 	});
 }
 
@@ -143,17 +144,32 @@ const KIND: Record<string, string> = {
 	voteOpen: 'vote'
 };
 
-async function discord(id: string, s: Game, events: GameEvent[]) {
+async function discord(id: string, before: Game, s: Game, events: GameEvent[]) {
 	const hook = db.select().from(t.webhook).where(eq(t.webhook.lobby, id)).get();
 	if (!hook) return;
 	const wanted: string[] = JSON.parse(hook.events);
 	const lines = events.filter((e) => wanted.includes(KIND[e.type]) && !e.data.quiet).map((e) => sentence(e, s, s.lang));
-	const now = activeSeat(s);
-	if (wanted.includes('turn') && now && events.some((e) => e.type === 'endTurn' || e.type === 'round'))
-		lines.push(text('discord_msg_turn', { name: s.seats[now].name }, s.lang));
-	await postDiscord(unseal(hook.address), s.name, lines, `${publicOrigin()}/l/${id}`);
+	const next = notices(before, s, events).find((n) => n.kind === 'turn')?.seat;
+	const now = events.some((e) => e.type === 'endTurn' || e.type === 'round') ? activeSeat(s) : undefined;
+	const turn = wanted.includes('turn') ? (next ?? now) : undefined;
+	if (turn) lines.push(text('discord_msg_turn', { name: s.seats[turn].name }, s.lang));
+	await postDiscord(unseal(hook.address), s.name, lines, `${publicOrigin()}/l/${id}`, {
+		user: next && turn ? discordOf(next) : null,
+		text: text('push_turn', {}, s.lang)
+	});
 }
-export async function postDiscord(address: string, world: string, lines: string[], url: string): Promise<boolean> {
+/** The Discord user a player wants to be mentioned as. */
+export function discordOf(seat: SeatId): string | null {
+	const sealed = db.select({ id: t.seat.discord }).from(t.seat).where(eq(t.seat.id, seat)).get()?.id;
+	return sealed ? discordUser(unseal(sealed)) : null;
+}
+export async function postDiscord(
+	address: string,
+	world: string,
+	lines: string[],
+	url: string,
+	ping?: { user: string | null; text: string }
+): Promise<boolean> {
 	const to = discordAddress(address);
 	if (!to || !lines.length) return false;
 	const r = await fetch(to, {
@@ -161,9 +177,10 @@ export async function postDiscord(address: string, world: string, lines: string[
 		redirect: 'error',
 		signal: AbortSignal.timeout(10_000),
 		headers: { 'content-type': 'application/json' },
-		// No pings, whatever players put into names.
+		// Pings only the one player who asked for it, whatever players put into names.
 		body: JSON.stringify({
-			allowed_mentions: { parse: [] },
+			...(ping?.user && { content: `<@${ping.user}> ${ping.text}` }),
+			allowed_mentions: { parse: [], ...(ping?.user && { users: [ping.user] }) },
 			embeds: [{ title: world.slice(0, 200), url, description: lines.join('\n').slice(0, 3900) }]
 		})
 	});

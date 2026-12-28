@@ -37,11 +37,18 @@ Two hours with a real group in December 2026. The numbers are those of the group
 | 12 | Questions that fit | Every question knows when it makes sense: whether somebody lives nearby, how many peoples there are, whether it is about a founding, a deed or a death. In an empty world the questions go to the gods. 34 new ones, 104 in all |
 | 31 | Mentions with @ | "@" suggests peoples, cities, heroes, orders, armies, artifacts and named places. In stories, descriptions, comments and the chat they become links that follow a new name. The page of a thing also lists the stories that speak of it |
 
+## Package 4: together
+
+| Nr. | Wish | What was done |
+|---|---|---|
+| 6 | Pointer for everyone | A button on the map, or P held down, shows everyone where a player points, in their colour and with their name. Outside the visible part it waits at the edge. Nothing is stored |
+| 26 | Discord mentions | Players can enter their Discord user ID and are mentioned in the channel of the world when it is their turn. Direct messages would need a bot of our own |
+| 27 | One window at a time | A window opened from another one takes its place and has a "Back" button. Windows that open by themselves wait until the others are closed. On the map, the dice and the story question take turns |
+
 ## Still open
 
 | Package | Content |
 |---|---|
-| 4: together | 6 pointer for everyone, 26 Discord mentions, 27 one window at a time |
 | 5: optional rules | 28 a people starts with a city, 29 purify or corrupt a whole people, 15 everyone plays at once |
 
 Questions to the group: what 7 ("Power and Power Actions") meant, and whether 18 (avatar without a people) should stay possible.

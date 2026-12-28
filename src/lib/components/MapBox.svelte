@@ -8,7 +8,9 @@
 	import { step } from '#lib/engine/hex.ts';
 	import { t } from '#lib/i18n.ts';
 	import { MapView, type Layers, type Marks } from '#lib/map/view.ts';
+	import { toast } from '#lib/client/toast.svelte.ts';
 	import Icon from './Icon.svelte';
+	import Pointers from './Pointers.svelte';
 
 	let {
 		game,
@@ -58,7 +60,9 @@
 			onHover: (hex, x, y, race) => {
 				if (hex !== hover.hex) onhover?.(hex);
 				hover = { hex, x, y, race };
-			}
+				mouse = x || y ? [x, y] : null;
+			},
+			onPoint: (x, y, tap) => point(x, y, tap)
 		});
 		view = v;
 		return () => {
@@ -96,6 +100,47 @@
 		})
 	);
 
+	/** Pointing at places so that everyone sees it: switched on, or while P is held. */
+	const able = $derived(!map && !!lobby.me && !lobby.seat?.muted);
+	let steady = $state(false);
+	let held = $state(false);
+	const pointing = $derived(able && (steady || held));
+	/** Where the mouse is on the map. */
+	let mouse: [number, number] | null = null;
+	let spot: [number, number] | null = null;
+	function point(x: number, y: number, tap = false) {
+		spot = [x, y];
+		lobby.point(x, y, tap);
+	}
+	/** Points at the hex the arrow keys have reached. */
+	function pointCursor(tap = false) {
+		const at = view && cursor >= 0 && view.spot(...view.position(cursor));
+		if (at) point(...at, tap);
+	}
+	$effect(() => {
+		if (!view) return;
+		view.pointing = pointing;
+		if (pointing) hover = { hex: -1, x: 0, y: 0 };
+	});
+	$effect(() => {
+		if (!held) return;
+		// A pointer that rests stays visible for as long as the key is held.
+		const again = setInterval(() => spot && lobby.point(...spot), 1000);
+		return () => clearInterval(again);
+	});
+	function press(e: KeyboardEvent) {
+		if (e.key === 'Escape') steady = false;
+		if (e.key.toLowerCase() !== 'p' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !able) return;
+		if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable], dialog'))
+			return;
+		const at = mouse && view?.spot(...mouse);
+		// The key belongs to the map: the mouse is over it, or it has the focus.
+		if (!at && !(focused && cursor >= 0)) return;
+		held = true;
+		if (at) point(...at);
+		else pointCursor();
+	}
+
 	let focused = $state(false);
 	function key(e: KeyboardEvent) {
 		if (!shown || !view || e.target !== e.currentTarget) return;
@@ -103,7 +148,8 @@
 		else if (e.key === '-') view.zoom(1 / 1.3);
 		else if (e.key === '0') view.fit();
 		else if (e.key === 'Enter' || e.key === ' ') {
-			if (cursor >= 0) onpick?.(cursor);
+			if (pointing) pointCursor(true);
+			else if (cursor >= 0) onpick?.(cursor);
 		} else {
 			if (cursor < 0) cursor = Math.floor(shown.h / 2) * shown.w + Math.floor(shown.w / 2);
 			const odd = Math.floor(cursor / shown.w) & 1;
@@ -123,11 +169,17 @@
 			if (next >= 0) cursor = next;
 			view.reveal(cursor);
 			onhover?.(cursor);
+			if (pointing) pointCursor();
 		}
 		e.preventDefault();
 	}
 </script>
 
+<svelte:window
+	onkeydown={press}
+	onkeyup={(e) => e.key.toLowerCase() === 'p' && (held = false)}
+	onblur={() => (held = false)}
+/>
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div
 	class="relative h-full w-full overflow-hidden bg-table outline-offset-[-3px]"
@@ -146,6 +198,7 @@
 	<canvas bind:this={top} class="absolute inset-0 h-full w-full touch-none" class:cursor-crosshair={!!onpick}></canvas>
 	<span id="map-help" class="sr-only">{t('map_help')}</span>
 	<span class="sr-only" aria-live="polite">{focused ? hexLine(game, cursor, shown) : ''}</span>
+	<Pointers {game} {view} />
 	{#if hover.hex >= 0 && !choose}
 		<div
 			class="card pointer-events-none absolute z-10 max-w-64 px-2.5 py-1 text-sm"
@@ -187,6 +240,19 @@
 				</select>
 			</div>
 		{/if}
+		{#if able}<button
+				type="button"
+				class="btn icon"
+				aria-label={t('point')}
+				aria-pressed={steady}
+				title={t('point_title')}
+				onclick={() => {
+					steady = !steady;
+					if (steady) toast(t('point_on'));
+				}}
+			>
+				<Icon name="pointer" />
+			</button>{/if}
 		{#if !layers}<button
 				type="button"
 				class="btn icon"

@@ -19,7 +19,7 @@
 	);
 </script>
 
-<Modal title={t(`age_${age}`)} {onclose}>
+<Modal patient title={t(`age_${age}`)} {onclose}>
 	<p class="rise mb-4 text-lg"><Rich text={t(`age_${age}_text`)} skip="age" /></p>
 	{#if gods?.data.list.length}
 		<section class="mb-5">

@@ -15,7 +15,7 @@
 	}
 </script>
 
-<Modal bind:open title={t('god_choose')} wide {onclose}>
+<Modal patient bind:open title={t('god_choose')} wide {onclose}>
 	<p class="mb-4">{t('god_choose_text')}</p>
 	<div class="grid gap-4 sm:grid-cols-2">
 		{#each gods as god, i (god)}

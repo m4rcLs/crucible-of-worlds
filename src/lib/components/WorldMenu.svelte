@@ -6,7 +6,7 @@
 	import { pushState, subscribe, unsubscribe } from '#lib/client/push.ts';
 	import { toast } from '#lib/client/toast.svelte.ts';
 	import { t } from '#lib/i18n.ts';
-	import { DISCORD, NOTICES } from '#lib/shared.ts';
+	import { DISCORD, discordUser, NOTICES } from '#lib/shared.ts';
 	import Badge from './Badge.svelte';
 	import DisplayChoices from './DisplayChoices.svelte';
 	import Icon from './Icon.svelte';
@@ -42,10 +42,14 @@
 		events: ['turn', 'age', 'battle', 'catastrophe']
 	});
 	let address = $state('');
+	/** The last digits of the own Discord ID, if this player wants to be mentioned. */
+	let mention = $state<string | null>(null);
+	let user = $state('');
 	onMount(async () => {
 		push = await pushState(lobby.id);
 		const h = await api(`/api/l/${lobby.id}/webhook`).catch(() => null);
 		if (h) hook = { active: h.active, events: h.active ? h.events : hook.events };
+		mention = (await api(`/api/l/${lobby.id}/discord`).catch(() => null))?.end ?? null;
 	});
 	async function renew(seat: string) {
 		const r = await api(`/api/l/${lobby.id}/link`, 'POST', { seat }).catch(() => null);
@@ -69,6 +73,21 @@
 	async function dropHook() {
 		await api(`/api/l/${lobby.id}/webhook`, 'DELETE').catch(() => {});
 		hook.active = false;
+	}
+	async function saveMention() {
+		if (!discordUser(user)) return toast(t('discord_me_bad'), true);
+		try {
+			mention = (await api(`/api/l/${lobby.id}/discord`, 'POST', { user })).end;
+			user = '';
+			toast(t('saved'));
+		} catch (e: any) {
+			toast(t(e.status === 429 ? 'too_fast' : 'discord_failed'), true);
+		}
+	}
+	async function dropMention() {
+		const r = await api(`/api/l/${lobby.id}/discord`, 'DELETE').catch(() => null);
+		if (r) mention = null;
+		else toast(t('offline'), true);
 	}
 	const flip = (list: string[], x: string) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
 	async function leave() {
@@ -237,6 +256,32 @@
 					{#if hook.active}<button type="button" class="btn bad" onclick={dropHook}>{t('remove')}</button>{/if}
 				</div>
 			{:else if !hook.active}<p class="hint">{t('discord_host')}</p>{/if}
+			{#if hook.active || mention}
+				<h4 class="mt-5 font-semibold">{t('discord_me')}</h4>
+				{#if mention}
+					<p class="my-2">{t('discord_me_on', { end: mention })}</p>
+					{#if !hook.events.includes('turn')}<p class="hint mb-2">{t('discord_me_quiet')}</p>{/if}
+					<button type="button" class="btn bad" onclick={dropMention}>{t('remove')}</button>
+				{:else}
+					<p class="hint">{t('discord_me_note')} <a href="/privacy">{t('privacy')}</a></p>
+					<label class="label mt-3" for="du">{t('discord_me_label')}</label>
+					<div class="flex gap-2">
+						<input
+							id="du"
+							class="field"
+							bind:value={user}
+							inputmode="numeric"
+							autocomplete="off"
+							maxlength="30"
+							aria-describedby="du-how"
+						/>
+						<button type="button" class="btn main shrink-0" disabled={!user.trim()} onclick={saveMention}>
+							<Icon name="bell" />{t('discord_me')}
+						</button>
+					</div>
+					<p id="du-how" class="hint mt-2">{t('discord_me_how')}</p>
+				{/if}
+			{/if}
 		</section>
 	{:else if now === 'palette'}
 		<p class="hint mb-3">{t('palette_later')}</p>

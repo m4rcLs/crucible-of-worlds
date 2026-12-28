@@ -52,6 +52,8 @@
 	let part = $state<'map' | 'actions' | 'side'>('map');
 	let menu = $state(false);
 	let dice = $state(false);
+	/** A story is being written. The dice wait until it is told. */
+	let telling = $state(false);
 	let age = $state(-1);
 	let battle = $state<string | null>(null);
 	let intro = $state(false);
@@ -243,7 +245,7 @@
 				onrace={tool.key ? undefined : people}
 				onhover={(h) => (tool.hover = h)}
 			>
-				{#if dice}<RoundCard onclose={() => (dice = false)} />{/if}
+				{#if dice && !telling}<RoundCard onclose={() => (dice = false)} />{/if}
 				{#if battles.length}
 					<div class="absolute top-3 left-3 z-10 grid gap-1.5">
 						{#each battles as b (b.id)}
@@ -270,7 +272,7 @@
 						{t('picked', { n: tool.count.n, max: tool.count.max })}
 					</p>{/if}
 				<TurnBanner />
-				<StoryQuestion />
+				<StoryQuestion wait={dice} bind:busy={telling} onask={() => (dice = false)} />
 			</MapBox>
 		</main>
 		<aside
@@ -347,7 +349,7 @@
 		onplace={place}
 		onmore={() => ((side = 'chronicle'), (part = part === 'map' ? 'side' : part))}
 	/>{:else if age >= 0}<AgeDialog {age} onclose={() => (age = -1)} />{:else if end}
-	<Modal title={t('reveal_title')} onclose={() => (end = false)}>
+	<Modal patient title={t('reveal_title')} onclose={() => (end = false)}>
 		<Reveal of={lobby.log.findLast((e) => e.type === 'gods')!} />
 		<p class="mt-4">{t('epilogue_text')}</p>
 		{#snippet footer()}<a class="btn main" href="/l/{lobby.id}/world#epilogue">

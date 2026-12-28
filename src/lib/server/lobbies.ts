@@ -257,6 +257,10 @@ export function run(id: string, seat: SeatId | null, command: Command, receipt?:
 	lobby.seq = events.at(-1)?.seq ?? lobby.seq;
 	lobby.log.push(...events.map(slim));
 	const forgotten = events.find((e) => e.type === 'forget');
+	// Whoever leaves or wants to be forgotten is not mentioned on Discord any more.
+	for (const p of Object.values(state.seats))
+		if ((p.removed && !before.seats[p.id]?.removed) || (forgotten && p.id === ((command.seat as SeatId) ?? seat)))
+			db.update(t.seat).set({ discord: null }).where(eq(t.seat.id, p.id)).run();
 	if (forgotten) {
 		erase(lobby, (command.seat as SeatId) ?? seat!);
 		return { ok: true as const, seq: lobby.seq };

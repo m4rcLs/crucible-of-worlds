@@ -160,7 +160,7 @@
 	</section>
 {/snippet}
 
-<Modal title={t('battle')} wide {onclose}>
+<Modal patient title={t('battle')} wide {onclose}>
 	<p class="hint">{hexLine(s, b.hex)}</p>
 	<p class="mb-3">
 		<strong>{t('field_of', { round: f.round, max: f.max })}</strong>
