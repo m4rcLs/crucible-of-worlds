@@ -2,6 +2,8 @@ import type { Ref } from '#lib/engine/index.ts';
 
 /** What is open right now. Shared by all screens. */
 class Ui {
+	/** False until the page can react. A form sent before that would only load the page again and lose what was typed. */
+	ready = $state(false);
 	/** Term to show in the glossary; empty string opens the list. */
 	glossary = $state<string | null>(null);
 	display = $state(false);

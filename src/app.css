@@ -295,6 +295,16 @@
 		box-shadow: none;
 		cursor: not-allowed;
 	}
+	/* Off only until the page is ready. It fades when that takes noticeably long, so nothing flickers on a normal visit. */
+	.btn.early:disabled {
+		cursor: progress;
+		animation: early 0.3s 0.8s backwards;
+	}
+	@keyframes early {
+		from {
+			opacity: 1;
+		}
+	}
 	.btn.main {
 		--edge: rgb(255 255 255 / 0.32);
 		position: relative;

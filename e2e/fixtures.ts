@@ -45,7 +45,7 @@ export class Server {
 	}
 }
 
-export const test = base.extend<{ watch: (page: Page) => void }, { server: Server }>({
+export const test = base.extend<{ watch: (page: Page) => void; tidy: void }, { server: Server }>({
 	server: [
 		// eslint-disable-next-line no-empty-pattern
 		async ({}, use, info) => {
@@ -56,6 +56,14 @@ export const test = base.extend<{ watch: (page: Page) => void }, { server: Serve
 			rmSync(s.dir, { recursive: true, force: true });
 		},
 		{ scope: 'worker' }
+	],
+	/** Closes what a test has opened. Otherwise all those worlds stay alive and slow down every later test. */
+	tidy: [
+		async ({ browser }, use) => {
+			await use();
+			await Promise.all(browser.contexts().map((c) => c.close()));
+		},
+		{ auto: true }
 	],
 	/** Fails the test on script errors, blocked content and any request to another site. */
 	// eslint-disable-next-line no-empty-pattern

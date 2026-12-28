@@ -30,7 +30,8 @@ test('the history of a world becomes a film', async ({ browser, server, watch })
 	expect(film.suggestedFilename()).toMatch(/^Aldermoor\.(mp4|webm)$/);
 	expect(statSync(await film.path()).size).toBeGreaterThan(100_000);
 	const [picture] = await Promise.all([
-		ann.waitForEvent('download'),
+		// Every age is drawn in full size first.
+		ann.waitForEvent('download', { timeout: 60_000 }),
 		box.getByRole('button', { name: 'Pictures of the ages' }).click()
 	]);
 	expect(picture.suggestedFilename()).toBe('Aldermoor 1.png');

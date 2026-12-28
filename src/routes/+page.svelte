@@ -103,7 +103,7 @@
 					</div>
 				</div>
 				<p class="hint mt-1">{t('world_language_note')}</p>
-				<button class="btn main mt-4" disabled={busy}><Icon name="plus" />{t('home_create')}</button>
+				<button class="btn main early mt-4" disabled={busy || !ui.ready}><Icon name="plus" />{t('home_create')}</button>
 			</form>
 			<div class="space-y-8">
 				<form onsubmit={join}>
@@ -119,14 +119,14 @@
 							maxlength="6"
 							autocomplete="off"
 						/>
-						<button class="btn">{t('join')}</button>
+						<button class="btn early" disabled={!ui.ready}>{t('join')}</button>
 					</div>
 					<p class="hint mt-1">{t('home_join_note')}</p>
 				</form>
 				<div>
 					<h2 class="mb-2">{t('practice')}</h2>
 					<p class="hint mb-3">{t('practice_note')}</p>
-					<button type="button" class="btn" disabled={busy} onclick={() => create(true)}>
+					<button type="button" class="btn early" disabled={busy || !ui.ready} onclick={() => create(true)}>
 						<Icon name="world" />{t('practice_start')}
 					</button>
 				</div>
