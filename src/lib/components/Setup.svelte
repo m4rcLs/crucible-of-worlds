@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
+	import { setMapView } from '#lib/client/map.ts';
 	import { pop, settle } from '#lib/client/motion.ts';
 	import { ui } from '#lib/client/ui.svelte.ts';
 	import { generate } from '#lib/engine/index.ts';
@@ -19,6 +20,8 @@
 	import WorldMenu from './WorldMenu.svelte';
 
 	const lobby = getLobby();
+	// Nothing has a place yet, but the chat asks for the map.
+	setMapView(() => null);
 	const s = $derived(lobby.s);
 	const steps = ['waiting', 'palette', 'races', 'lands', 'map'] as const;
 	const at = $derived(steps.indexOf(s.phase as 'waiting'));

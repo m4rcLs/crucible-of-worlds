@@ -1,6 +1,6 @@
 # Feedback from the first play test
 
-Two hours with a real group in December 2026. The numbers are those of the group's list. Packages 1 and 2 are built, the others are proposals.
+Two hours with a real group in December 2026. The numbers are those of the group's list. Packages 1 to 3 are built, the others are proposals.
 
 ## Package 1: bugs and quick fixes
 
@@ -30,11 +30,17 @@ Two hours with a real group in December 2026. The numbers are those of the group
 | 21 | Canyons and chasms as one shape | Neighbouring hexes become one gorge that grows with its land |
 | 30 | Finding a people | Its name and picture on the map can be chosen. The panel of a hex has a card for the people with its cities, armies and orders |
 
+## Package 3: stories
+
+| Nr. | Wish | What was done |
+|---|---|---|
+| 12 | Questions that fit | Every question knows when it makes sense: whether somebody lives nearby, how many peoples there are, whether it is about a founding, a deed or a death. In an empty world the questions go to the gods. 34 new ones, 104 in all |
+| 31 | Mentions with @ | "@" suggests peoples, cities, heroes, orders, armies, artifacts and named places. In stories, descriptions, comments and the chat they become links that follow a new name. The page of a thing also lists the stories that speak of it |
+
 ## Still open
 
 | Package | Content |
 |---|---|
-| 3: stories | 12 questions with conditions, 31 mentions with @ |
 | 4: together | 6 pointer for everyone, 26 Discord mentions, 27 one window at a time |
 | 5: optional rules | 28 a people starts with a city, 29 purify or corrupt a whole people, 15 everyone plays at once |
 

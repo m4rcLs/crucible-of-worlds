@@ -53,6 +53,7 @@
 	import { points, refusal } from '#lib/client/points.ts';
 	import Points from './Points.svelte';
 	import Say from './Say.svelte';
+	import Write from './Write.svelte';
 
 	void symbols;
 	const lobby = getLobby();
@@ -676,22 +677,14 @@
 			</label>
 		{/if}
 		{#if a.task === 'other'}
-			<label class="block">
-				<span class="label">{t('story_what')}</span><textarea
-					class="field"
-					bind:value={a.story}
-					maxlength="2000"
-					placeholder={t('story_eg')}></textarea>
-			</label>
+			<div>
+				<span class="label" aria-hidden="true">{t('story_what')}</span>
+				<Write bind:value={a.story} max={2000} label={t('story_what')} placeholder={t('story_eg')} hint />
+			</div>
 		{:else}
 			<details bind:open={more}>
 				<summary class="text-sm">{t('story_add')}</summary>
-				<textarea
-					class="field mt-1.5"
-					bind:value={a.story}
-					maxlength="2000"
-					aria-label={t('story')}
-					placeholder={t('story_eg')}></textarea>
+				<Write class="mt-1.5" bind:value={a.story} max={2000} label={t('story')} placeholder={t('story_eg')} hint />
 			</details>
 		{/if}
 		{#if s.gods}<GodDetails />{/if}

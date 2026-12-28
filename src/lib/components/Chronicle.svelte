@@ -4,6 +4,7 @@
 	import { unfold } from '#lib/client/motion.ts';
 	import { sentence } from '#lib/content/chronicle.ts';
 	import { asked, stories, tales } from '#lib/content/lore.ts';
+	import { readable } from '#lib/content/mentions.ts';
 	import { locale, t } from '#lib/i18n.ts';
 	import type { LogEntry } from '#lib/shared.ts';
 	import Badge from './Badge.svelte';
@@ -11,6 +12,7 @@
 	import Dice from './Dice.svelte';
 	import Icon from './Icon.svelte';
 	import Tale from './Tale.svelte';
+	import Write from './Write.svelte';
 	import Say from './Say.svelte';
 	import { entry } from '#lib/client/points.ts';
 
@@ -132,7 +134,10 @@
 				if (who && e.seat !== who) return false;
 				return (
 					!x ||
-					[sentence(e, s), ...tales(e, told).map((y) => `${asked(y)} ${y.text}`)].join(' ').toLowerCase().includes(x)
+					[sentence(e, s), ...tales(e, told).map((y) => `${asked(y)} ${readable(y.text, s)}`)]
+						.join(' ')
+						.toLowerCase()
+						.includes(x)
 				);
 			})
 			.toReversed();
@@ -243,13 +248,10 @@
 						</div>
 						{#if open === e.seq}
 							<div class="well mt-2 space-y-3 p-2.5" transition:unfold>
-								<label class="block">
-									<span class="label">{t('story')}</span><textarea
-										class="field"
-										bind:value={text}
-										maxlength="4000"
-										placeholder={t('story_eg')}></textarea>
-								</label>
+								<div>
+									<span class="label" aria-hidden="true">{t('story')}</span>
+									<Write bind:value={text} max={4000} label={t('story')} placeholder={t('story_eg')} hint />
+								</div>
 								<button type="button" class="btn small" onclick={() => save(e)}>{t('save')}</button>
 								<div>
 									<h4 class="label">{t('comments')}</h4>

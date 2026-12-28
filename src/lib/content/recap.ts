@@ -8,7 +8,17 @@ export const WEIGHT: Record<string, number> = {
 	...{ outcome: 50, fate: 50, catastrophe: 50, duel: 45, clash: 30, attackEmpty: 40 },
 	...{ undo: 32 },
 	...{ war: 40, alliance: 35, peace: 40, declare: 35, challenge: 35 },
-	...{ race: 30, city: 25, avatar: 28, order: 24, artifact: 24, resurrect: 34, prophecyTrue: 26, epilogue: 26 },
+	...{
+		race: 30,
+		subrace: 28,
+		city: 25,
+		avatar: 28,
+		order: 24,
+		artifact: 24,
+		resurrect: 34,
+		prophecyTrue: 26,
+		epilogue: 26
+	},
 	...{ event: 20, eventAlign: 20, eventMark: 20, eventSize: 20, build: 14, army: 16, prophecy: 14, landmark: 12 },
 	...{ align: 12, settle: 10, advance: 12, grow: 10, take: 14, give: 14, retreat: 14, level: 10 },
 	...{ land: 8, climate: 7, river: 8, alignLand: 9, spread: 6, raceDeed: 10, cityDeed: 10, orderDeed: 10 },

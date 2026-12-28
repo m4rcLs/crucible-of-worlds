@@ -6,7 +6,9 @@
 	import { toast } from '#lib/client/toast.svelte.ts';
 	import { sentence } from '#lib/content/chronicle.ts';
 	import { hexLine } from '#lib/content/hex.ts';
-	import { concerns, facts, hexOf, KINDS, markdown } from '#lib/content/lore.ts';
+	import { concerns, facts, hexOf, KINDS, markdown, stories, tales } from '#lib/content/lore.ts';
+	import { readable, speaksOf } from '#lib/content/mentions.ts';
+	import { setMapView } from '#lib/client/map.ts';
 	import { evolve, find, voided, type Game, type GameEvent, type Ref, type Thingy } from '#lib/engine/index.ts';
 	import { locale, t } from '#lib/i18n.ts';
 	import type { MapView } from '#lib/map/view.ts';
@@ -14,6 +16,7 @@
 	import Chronicle from './Chronicle.svelte';
 	import Epilogue from './Epilogue.svelte';
 	import Icon from './Icon.svelte';
+	import Linked from './Linked.svelte';
 	import MapBox from './MapBox.svelte';
 	import NameField from './NameField.svelte';
 	import PaletteLists from './PaletteLists.svelte';
@@ -24,6 +27,7 @@
 	import type { Moment } from '#lib/content/film.ts';
 	import { pictured } from '#lib/client/pictures.svelte.ts';
 	import Ties from './Ties.svelte';
+	import Write from './Write.svelte';
 	import { glide } from '#lib/client/motion.ts';
 	import { ui } from '#lib/client/ui.svelte.ts';
 
@@ -38,6 +42,8 @@
 	let ref = $state<Ref | null>(null);
 	let hex = $state(-1);
 	let view = $state<MapView | null>(null);
+	setMapView(() => view);
+	const told = $derived(stories(lobby.log));
 	let edit = $state(false);
 	let draft = $state({ name: '', epithet: '', desc: '' });
 	let labels = $state(true);
@@ -169,7 +175,7 @@
 				pictures,
 				chronicle: lobby.log
 					.filter((e) => e.type === 'story' || !e.data.quiet)
-					.map((e) => ({ ...e, text: e.type === 'story' ? e.data.text : sentence(e, s) }))
+					.map((e) => ({ ...e, text: e.type === 'story' ? readable(e.data.text, s) : sentence(e, s) }))
 			})
 		);
 	}
@@ -298,12 +304,10 @@
 													maxlength="80"
 												/>
 											</label>{/if}
-										<label class="block">
-											<span class="label">{t('description')}</span><textarea
-												class="field !min-h-40"
-												bind:value={draft.desc}
-												maxlength="4000"></textarea>
-										</label>
+										<div>
+											<span class="label" aria-hidden="true">{t('description')}</span>
+											<Write class="!min-h-40" bind:value={draft.desc} max={4000} label={t('description')} hint />
+										</div>
 										<div class="flex gap-2">
 											<button type="button" class="btn main" onclick={save}>{t('save')}</button><button
 												type="button"
@@ -316,7 +320,7 @@
 									</div>
 								{:else}
 									{#if thing.desc}<p class="mt-3 font-serif text-lg whitespace-pre-line">
-											{thing.desc}
+											<Linked text={thing.desc} />
 										</p>{:else if mine}<p class="hint mt-3">
 											{t('no_description')}
 										</p>{/if}
@@ -349,7 +353,10 @@
 								{/if}
 								<h3 class="mt-6">{t('tab_chronicle')}</h3>
 								<div class="-mx-3">
-									{#key ref.id}<Chronicle onplace={show} only={(e) => concerns(e, ref!, thing.name)} />{/key}
+									{#key ref.id}<Chronicle
+											onplace={show}
+											only={(e) => concerns(e, ref!, thing.name) || tales(e, told).some((x) => speaksOf(x.text, ref!))}
+										/>{/key}
 								</div>
 							{:else}
 								{#each KINDS as k (k.t)}

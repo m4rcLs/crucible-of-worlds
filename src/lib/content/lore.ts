@@ -3,6 +3,7 @@ import { t } from '#lib/i18n.ts';
 import type { ChatLine, LogEntry } from '#lib/shared.ts';
 import { sentence } from './chronicle.ts';
 import { mood } from './hex.ts';
+import { readable } from './mentions.ts';
 
 /** Does an entry concern this thing? By reference where there is one, otherwise by name. */
 export function concerns(e: LogEntry, ref: Ref, name: string): boolean {
@@ -168,12 +169,12 @@ export function markdown(s: Game, log: LogEntry[], chat: ChatLine[]): string {
 		for (const x of tales(e, told))
 			out.push(
 				...(asked(x) ? [`  > *${plain(asked(x))}*`, '  >'] : []),
-				...plain(x.text)
+				...plain(readable(x.text, s))
 					.split('\n')
 					.map((l) => `  > ${l}`)
 			);
 		for (const c of chat)
-			if (c.event === e.seq) out.push(`  - *${plain(s.seats[c.seat]?.name ?? '?')}: ${plain(c.text)}*`);
+			if (c.event === e.seq) out.push(`  - *${plain(s.seats[c.seat]?.name ?? '?')}: ${plain(readable(c.text, s))}*`);
 	}
 	out.push('', `## ${t('lore')}`);
 	for (const k of KINDS) {
@@ -186,7 +187,7 @@ export function markdown(s: Game, log: LogEntry[], chat: ChatLine[]): string {
 				`#### ${plain(x.name)}${x.epithet ? `, ${plain(x.epithet)}` : ''}${x.gone ? ` (${t('gone')})` : ''}`,
 				''
 			);
-			if (x.desc) out.push(plain(x.desc), '');
+			if (x.desc) out.push(plain(readable(x.desc, s)), '');
 			for (const [a, b] of facts(s, { t: k.t, id: x.id })) out.push(`- **${a}:** ${plain(b)}`);
 		}
 	}

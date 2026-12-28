@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { Table } from '#lib/engine/testing/table.ts';
-import { question, TOPICS } from './questions.ts';
+import type { LogEntry } from '#lib/shared.ts';
+import { fitting, ONLY, question, TOPICS } from './questions.ts';
 import { creations, recap } from './recap.ts';
 
 const act = (action: object) => ({ do: 'act', action });
@@ -56,11 +57,49 @@ describe('story questions', () => {
 		const { t } = told();
 		const asked = new Set<string>();
 		const list = t.events.filter((e) => e.type === 'race');
-		for (let i = 0; i < TOPICS.race; i++) asked.add(question(t.state, list, 'a', (k) => asked.has(k))!.key);
-		expect(asked.size).toBe(TOPICS.race);
+		const all = fitting(t.state, list[0]);
+		for (let i = 0; i < all.length; i++) asked.add(question(t.state, list, 'a', (k) => asked.has(k))!.key);
+		expect(asked.size).toBe(all.length);
 		expect(question(t.state, list, 'a', (k) => asked.has(k))).toBeNull();
 		const story = list.map((e) => ({ ...e, data: { ...e.data, story: 'Once …' } }));
 		expect(question(t.state, story, 'a', () => false)).toBeNull();
+	});
+	test('fit the world: nobody is asked about people where there are none', () => {
+		const t = new Table(3, ['a', 'b']).begin();
+		t.give(t.turn, 500);
+		const [first, ...rest] = t.landHexes();
+		const far = rest.at(-1)!;
+		const shape = (action: object) => {
+			t.must(t.turn, act(action));
+			return t.events.findLast((e) => ['land', 'climate', 'race'].includes(e.type)) as LogEntry;
+		};
+		const climate = (hex: number) => shape({ do: 'shapeClimate', climate: 'drought', hexes: [hex] });
+		const empty = fitting(t.state, climate(first));
+		// "Who has to change their life now?" needs somebody who lives there.
+		expect(empty).not.toContain('ask_climate_1');
+		expect(empty).toContain('ask_climate_6');
+		expect(fitting(t.state, shape({ do: 'shapeLand', terrain: 'forest', hexes: [far] }))).toContain('ask_land_6');
+
+		const race = shape({ do: 'createRace', kind: 'elf', name: 'Ilvanora', hex: first });
+		expect(fitting(t.state, race)).not.toContain('ask_race_9');
+		expect(fitting(t.state, race)).not.toContain('ask_race_7');
+		const near = t.events.find((e) => e.type === 'climate') as LogEntry;
+		expect(fitting(t.state, near)).toContain('ask_climate_1');
+		const away = climate(far);
+		expect(fitting(t.state, away)).not.toContain('ask_climate_1');
+	});
+	test('only the slain have a grave', () => {
+		const { t } = told();
+		const fate = (x: string) =>
+			fitting(t.state, { type: 'fate', data: { fate: x, hex: 1, name: 'Ilva' } } as unknown as LogEntry);
+		expect(fate('spare')).toEqual([]);
+		expect(fate('slay')).toHaveLength(TOPICS.death);
+	});
+	test('every condition belongs to a question', () => {
+		for (const k of Object.keys(ONLY)) {
+			const [topic, n] = k.split('_');
+			expect(Number(n), k).toBeLessThanOrEqual(TOPICS[topic as 'race']);
+		}
 	});
 	test('an answer does not get in the way of taking the action back', () => {
 		const { t } = told();

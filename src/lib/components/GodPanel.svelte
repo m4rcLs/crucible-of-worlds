@@ -10,6 +10,7 @@
 	import Points from './Points.svelte';
 	import Say from './Say.svelte';
 	import Term from './Term.svelte';
+	import Write from './Write.svelte';
 	import { points } from '#lib/client/points.ts';
 	/** The own secret god, the open count for all ten, and the prophecies of the last age. */
 	const lobby = getLobby();
@@ -55,12 +56,13 @@
 				<h3 class="mb-1"><Term id="prophecy" text={t('prophecies')} /></h3>
 				{#if lobby.mine && !mine}
 					<form class="mb-2 space-y-1.5" onsubmit={speak}>
-						<textarea
-							class="field"
+						<Write
 							bind:value={text}
-							maxlength="300"
-							aria-label={t('prophecy_speak')}
-							placeholder={t('prophecy_eg')}></textarea>
+							max={300}
+							label={t('prophecy_speak')}
+							placeholder={t('prophecy_eg')}
+							links={false}
+						/>
 						<button class="btn small" disabled={!text.trim() || lobby.busy}>{t('prophecy_speak')}</button>
 					</form>
 				{:else}<p class="hint mb-1.5">{t('prophecy_text')}</p>{/if}

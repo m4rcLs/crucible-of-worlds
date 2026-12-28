@@ -4,7 +4,9 @@
 	import { teller } from '#lib/engine/index.ts';
 	import { t } from '#lib/i18n.ts';
 	import Badge from './Badge.svelte';
+	import Linked from './Linked.svelte';
 	import Reveal from './Reveal.svelte';
+	import Write from './Write.svelte';
 	/** After the last age the gods tell, one after the other, how the world goes on. */
 	const lobby = getLobby();
 	const s = $derived(lobby.s);
@@ -24,7 +26,7 @@
 		<section class="space-y-4">
 			{#each told as e (e.seq)}
 				<blockquote>
-					<p class="font-serif text-lg whitespace-pre-line">{e.data.story}</p>
+					<p class="font-serif text-lg whitespace-pre-line"><Linked text={e.data.story} /></p>
 					<p class="hint mt-1 flex items-center gap-1.5">
 						<Badge seat={s.seats[e.seat ?? '']} size={18} />{s.seats[e.seat ?? '']?.name}, {godTitle(2, e.data.god)}
 					</p>
@@ -40,12 +42,12 @@
 				<p class="hint mt-2">{t('epilogue_rule')}</p>
 				<form class="mt-3 space-y-2" onsubmit={tell}>
 					{#each { length: now.say }, i (i)}
-						<textarea
-							class="field"
+						<Write
 							bind:value={lines[i]}
-							maxlength="400"
-							aria-label={t('epilogue_sentence', { n: i + 1 })}
-							placeholder={t('epilogue_sentence', { n: i + 1 })}></textarea>
+							max={400}
+							label={t('epilogue_sentence', { n: i + 1 })}
+							placeholder={t('epilogue_sentence', { n: i + 1 })}
+						/>
 					{/each}
 					<div class="flex flex-wrap gap-2">
 						<button class="btn main" disabled={lobby.busy || !lines.slice(0, now.say).some((x) => x.trim())}>

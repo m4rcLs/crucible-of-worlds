@@ -11,6 +11,7 @@
 	import { t } from '#lib/i18n.ts';
 	import Icon from './Icon.svelte';
 	import Say from './Say.svelte';
+	import Write from './Write.svelte';
 	/** One optional question about what just happened. The answer becomes the story of that entry. */
 	const lobby = getLobby();
 	const tool = getTool();
@@ -70,8 +71,7 @@
 					void save();
 				}}
 			>
-				<!-- svelte-ignore a11y_autofocus -->
-				<textarea class="field" bind:value={text} maxlength="4000" aria-label={t(now.key)} autofocus></textarea>
+				<Write bind:value={text} max={4000} label={t(now.key)} focus above hint />
 				<div class="flex items-center gap-3">
 					<button type="submit" class="btn small main" disabled={!text.trim()}>{t('save')}</button>
 					<button

@@ -7,6 +7,7 @@
 	import Icon from './Icon.svelte';
 	import Points from './Points.svelte';
 	import Term from './Term.svelte';
+	import Write from './Write.svelte';
 	/** The three open objectives. "ready" shows only those the current turn fulfils, for use next to a form. */
 	let { ready = false }: { ready?: boolean } = $props();
 	const lobby = getLobby();
@@ -54,11 +55,17 @@
 								}}
 							>
 								{#if fit.word}
-									<label class="block">
-										<span class="label">{t('goal_how')}</span>
-										<textarea class="field" bind:value={how} maxlength="500" required placeholder={t('goal_how_eg')}
-										></textarea>
-									</label>
+									<div>
+										<span class="label" aria-hidden="true">{t('goal_how')}</span>
+										<Write
+											bind:value={how}
+											max={500}
+											label={t('goal_how')}
+											placeholder={t('goal_how_eg')}
+											links={false}
+											required
+										/>
+									</div>
 									<p class="hint">{t('goal_judge')}</p>
 								{/if}
 								{#if fit.power < VALUE[g.age][card]}<p class="hint">{t('goal_less')}</p>{/if}

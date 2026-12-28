@@ -4,6 +4,8 @@
 	import { locale, t } from '#lib/i18n.ts';
 	import Badge from './Badge.svelte';
 	import Icon from './Icon.svelte';
+	import Linked from './Linked.svelte';
+	import Write from './Write.svelte';
 
 	/** Lobby chat, or the comments on one chronicle entry. */
 	let { event = null, compact = false }: { event?: number | null; compact?: boolean } = $props();
@@ -54,7 +56,7 @@
 							</button>
 						{/if}
 					</p>
-					<p class="break-words whitespace-pre-line">{x.text}</p>
+					<p class="break-words whitespace-pre-line"><Linked text={x.text} /></p>
 				</div>
 			</div>
 		{:else}
@@ -62,13 +64,14 @@
 		{/each}
 	</div>
 	{#if lobby.me}
-		<form class="flex gap-2 {compact ? 'mt-2' : 'border-line border-t p-2'}" onsubmit={send}>
-			<input
-				class="field"
+		<form class="flex items-end gap-2 {compact ? 'mt-2' : 'border-line border-t p-2'}" onsubmit={send}>
+			<Write
 				bind:value={text}
-				maxlength="1000"
+				max={1000}
+				line
+				above
 				placeholder={t(event === null ? 'chat_write' : 'comment_write')}
-				aria-label={t(event === null ? 'chat_write' : 'comment_write')}
+				label={t(event === null ? 'chat_write' : 'comment_write')}
 			/>
 			<button class="btn icon" aria-label={t('send')} disabled={!text.trim()}><Icon name="send" /></button>
 		</form>
