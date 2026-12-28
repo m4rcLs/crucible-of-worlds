@@ -132,6 +132,8 @@ enough for about 12 to 15 land purchases. With four players who spend everything
 | Medium, 45 × 30 (1,350) | 3–4 % | 10–13 % | 24–30 % |
 | Large, 60 × 40 (2,400) | about 2 % | 6–7 % | 14–17 % |
 
+Unless the group chooses a size, the map follows the number of players with about 150 hexes each, from 21 × 14 for two to 42 × 28 for eight (D-104).
+
 Tiny, 21 × 14 (294), is meant for one or two players. Two of them shape about as much of it as four do of a small map.
 Width and height can also be chosen freely, from 10 × 8 to 60 × 40.
 

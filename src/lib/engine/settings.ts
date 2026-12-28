@@ -43,7 +43,8 @@ export type HouseRule = (typeof houseRules)[number];
 export type OptionalRule = (typeof optionalRules)[number];
 
 export interface Settings {
-	map: { w: number; h: number; area: number; larger: boolean; factor: number };
+	/** With auto, width and height follow the number of players until the world begins. */
+	map: { w: number; h: number; auto: boolean; area: number; larger: boolean; factor: number };
 	ages: { min: number[]; free: number[]; years: number[] };
 	power: { start: number; low: number; lowMax: number; save: number };
 	turns: { gmFirst: boolean; timer: number; late: boolean };
@@ -77,7 +78,8 @@ export interface Settings {
 
 export function defaults(): Settings {
 	return {
-		map: { w: 45, h: 30, area: 3, larger: true, factor: 2 },
+		// Old worlds are replayed from these values. New ones turn auto on when their first player joins.
+		map: { w: 45, h: 30, auto: false, area: 3, larger: true, factor: 2 },
 		ages: { min: [5, 5, 5], free: [10, 10, 10], years: [500, 100, 5] },
 		power: { start: 0, low: 5, lowMax: 3, save: 0 },
 		turns: { gmFirst: false, timer: 0, late: true },
@@ -133,6 +135,9 @@ export function cleanSetting(path: string, value: unknown): string | number | bo
 	if (typeof at === 'string') return typeof value === 'string' && /^[a-z]{1,20}$/.test(value) ? value : undefined;
 	return undefined;
 }
+
+/** Size and shape are a choice of every world, not a changed rule. */
+export const isSize = (path: string) => ['map.w', 'map.h', 'map.auto'].includes(path);
 
 /** All paths that differ from the rulebook. */
 export function changedSettings(s: Settings): { path: string; value: unknown; normal: unknown }[] {

@@ -1,6 +1,6 @@
 import { climates, has, kinds, presetKinds, presets, terrains, type Preset } from './catalog.ts';
 import { find, members, TABLE } from './query.ts';
-import { cleanSetting, linked } from './settings.ts';
+import { cleanSetting, isSize, linked } from './settings.ts';
 import { need, Tx } from './tx.ts';
 import type { SeatId, Subject, Vote } from './types.ts';
 import { endTurn, startRound } from './rounds.ts';
@@ -42,7 +42,7 @@ function check(tx: Tx, x: Subject) {
 			need(!x.terrain || s.lands.terrains[x.terrain], 'terrainForbidden', { terrain: x.terrain });
 			return need(!x.climate || s.lands.climates[x.climate], 'climateForbidden', { climate: x.climate });
 		case 'setting':
-			need(!x.path.startsWith('map.w') && !x.path.startsWith('map.h'), 'bad');
+			need(!isSize(x.path), 'bad');
 			return need(cleanSetting(x.path, x.value) !== undefined, 'bad');
 		case 'skip':
 			return need(s.phase === 'playing' && s.stage === 'turns' && s.order[s.active] === x.seat, 'notTheirTurn');

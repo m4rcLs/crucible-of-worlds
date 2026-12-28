@@ -339,8 +339,73 @@ describe('mixed lands', () => {
 		expect(m.terrain).not.toContain('desert');
 		expect(m.terrain).not.toContain('jungle');
 	});
-	it('suggest a size for the number of players', () => {
-		expect([1, 2, 3, 4, 5, 7, 8].map(sizeFor)).toEqual(['tiny', 'tiny', 'small', 'small', 'medium', 'medium', 'large']);
+});
+describe('size of the map', () => {
+	const size = (t: Table) => [t.state.settings.map.w, t.state.settings.map.h];
+	const join = (t: Table, n: string) => t.must(n, { do: 'join', name: n.toUpperCase() });
+
+	it('grows with every player from the third on', () => {
+		const all = [1, 2, 3, 4, 5, 6, 7, 8].map(sizeFor);
+		expect(all[0]).toEqual(all[1]);
+		for (let i = 2; i < 8; i++) expect(all[i].w * all[i].h).toBeGreaterThan(all[i - 1].w * all[i - 1].h);
+		for (const [i, x] of all.entries()) if (i) expect((x.w * x.h) / (i + 1) / 150).toBeCloseTo(1, 1);
+	});
+	it('follows the players who join, leave or become game master', () => {
+		const t = new Table(1, ['a', 'b']);
+		expect(size(t)).toEqual([21, 14]);
+		join(t, 'c');
+		join(t, 'd');
+		expect(size(t)).toEqual([30, 20]);
+		t.must('a', { do: 'gm', seat: 'a' });
+		expect(size(t)).toEqual(Object.values(sizeFor(3)));
+		t.must('d', { do: 'leave' });
+		expect(size(t)).toEqual([21, 14]);
+		expect(replay(t.start, t.events)).toEqual(t.state);
+	});
+	it('stays as chosen until the group wants it automatic again', () => {
+		const t = new Table(1, ['a', 'b']);
+		t.must('a', {
+			do: 'setting',
+			values: [
+				['map.w', 45],
+				['map.h', 30]
+			]
+		});
+		join(t, 'c');
+		expect(size(t)).toEqual([45, 30]);
+		t.must('a', { do: 'setting', path: 'map.area', value: 7 });
+		expect(t.state.settings.map.auto).toBe(false);
+		t.must('a', { do: 'setting', values: [['map.auto', true]] });
+		expect(size(t)).toEqual(Object.values(sizeFor(3)));
+		// Another setting changes nothing about it.
+		t.must('a', { do: 'setting', path: 'map.area', value: 7 });
+		expect(t.state.settings.map.auto).toBe(true);
+	});
+	it('only grows while the group looks at the map, and then asks everyone again', () => {
+		const t = new Table();
+		for (let i = 0; i < 4; i++) t.must('a', { do: 'advance' });
+		expect(t.state.phase).toBe('map');
+		t.must('a', { do: 'ready' });
+		join(t, 'd');
+		expect(size(t)).toEqual([30, 20]);
+		expect(t.state.seats.a.ready).toBe(false);
+		t.must('a', { do: 'ready' });
+		t.must('d', { do: 'leave' });
+		expect(size(t)).toEqual([30, 20]);
+		expect(t.state.seats.a.ready).toBe(true);
+		t.must('a', { do: 'advance' });
+		expect(t.state.map!.terrain).toHaveLength(600);
+		join(t, 'e');
+		join(t, 'f');
+		expect(t.state.map!.terrain).toHaveLength(600);
+	});
+	it('stays the same in worlds and files from before', () => {
+		const old = structuredClone(newGame('x', 'en'));
+		expect([old.settings.map.w, old.settings.map.h, old.settings.map.auto]).toEqual([45, 30, false]);
+		const t = new Table(1, ['a', 'b']);
+		t.must('a', { do: 'settings', settings: { map: { w: 60, h: 40, area: 7 } } });
+		join(t, 'c');
+		expect(size(t)).toEqual([60, 40]);
 	});
 });
 describe('rounds, votes and undo', () => {

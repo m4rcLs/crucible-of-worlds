@@ -18,9 +18,14 @@
 	const set = $derived(s.settings);
 	const off = $derived(!lobby.isLead);
 	const others = $derived(lobby.people.filter((p) => p.id !== lobby.me).map((p) => p.color));
-	const size = $derived(Object.entries(SIZES).find(([, x]) => x.w === set.map.w && x.h === set.map.h)?.[0] ?? 'own');
-	/** Fits the players who are here now. */
-	const fit = $derived(sizeFor(lobby.people.length));
+	const size = $derived(
+		set.map.auto
+			? 'auto'
+			: (Object.entries(SIZES).find(([, x]) => x.w === set.map.w && x.h === set.map.h)?.[0] ?? 'own')
+	);
+	/** A game master needs no room on the map. */
+	const count = $derived(lobby.people.filter((p) => p.id !== s.gm).length);
+	const fit = $derived(sizeFor(count));
 	const extras = [...optionalRules, 'citySize', 'avatars'] as const;
 	const preset = $derived(
 		[...extras, ...houseRules].every((k) => !set.rules[k])
@@ -83,6 +88,15 @@
 	<section>
 		<h3 class="mb-2">{t('map_size')}</h3>
 		<div class="flex flex-wrap gap-2">
+			<button
+				type="button"
+				class="btn"
+				disabled={off}
+				aria-pressed={size === 'auto'}
+				onclick={() => save(['map.auto', true], ['map.area', 3])}
+			>
+				{t('size_map_auto')} <span class="hint">{fit.w} × {fit.h}</span>
+			</button>
 			{#each Object.entries(SIZES) as [k, x] (k)}
 				<button
 					type="button"
@@ -91,15 +105,11 @@
 					aria-pressed={size === k}
 					onclick={() => save(['map.w', x.w], ['map.h', x.h], ['map.area', x.area])}
 				>
-					{t(`size_map_${k}`)} <span class="hint">{x.w} × {x.h}</span>{#if k === fit}<span class="text-good">
-							<Icon name="check" size={16} />
-						</span>{/if}
+					{t(`size_map_${k}`)} <span class="hint">{x.w} × {x.h}</span>
 				</button>
 			{/each}
 		</div>
-		<p class="hint mt-1.5 flex items-center gap-1">
-			<span class="text-good"><Icon name="check" size={16} /></span>{t('map_size_fit', { n: lobby.people.length })}
-		</p>
+		<p class="hint mt-1.5">{size === 'auto' ? t('map_size_auto', { n: count }) : t('map_size_own')}</p>
 		<div class="mt-2 flex flex-wrap items-end gap-3">
 			{#each ['w', 'h'] as const as k (k)}
 				{@const [min, max] = LIMITS[`map.${k}`]}

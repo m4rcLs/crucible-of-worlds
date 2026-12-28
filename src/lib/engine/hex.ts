@@ -11,9 +11,11 @@ export const SIZES = {
 	large: { w: 60, h: 40, area: 7 }
 } as const;
 
-/** Enough room for everybody without empty corners: about 150 hexes for each player. */
-export const sizeFor = (players: number): keyof typeof SIZES =>
-	players <= 2 ? 'tiny' : players <= 4 ? 'small' : players <= 7 ? 'medium' : 'large';
+/** Enough room for everybody without empty corners: about 150 hexes for each player, and never less than for two. */
+export function sizeFor(players: number): Size {
+	const w = Math.round(Math.sqrt(150 * Math.max(2, players) * 1.5));
+	return { w, h: Math.round((w * 2) / 3) };
+}
 
 /** Possible area sizes; a player can go up step by step (D-62). */
 export const AREAS = [1, 3, 7, 19] as const;

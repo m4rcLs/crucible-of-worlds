@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
 	import { settingName, settingValue } from '#lib/content/chronicle.ts';
-	import { changedSettings, costKeys, defaults, houseRules, optionalRules } from '#lib/engine/settings.ts';
+	import { changedSettings, isSize, costKeys, defaults, houseRules, optionalRules } from '#lib/engine/settings.ts';
 	import { t } from '#lib/i18n.ts';
 	import Points from './Points.svelte';
 
@@ -24,9 +24,7 @@
 		['rules', [...houseRules, 'citySize', 'avatars', ...optionalRules].map((k) => `rules.${k}`)],
 		['durations', Object.keys(base.durations).map((k) => `durations.${k}`)]
 	];
-	const changed = $derived(
-		changedSettings(set).filter((c) => !c.path.startsWith('map.w') && !c.path.startsWith('map.h'))
-	);
+	const changed = $derived(changedSettings(set).filter((c) => !isSize(c.path)));
 	function save(path: string, value: unknown) {
 		if (propose) lobby.run({ do: 'propose', subject: { k: 'setting', path, value } });
 		else lobby.run({ do: 'setting', path, value });

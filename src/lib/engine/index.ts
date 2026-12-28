@@ -8,7 +8,8 @@ import { price } from './watch.ts';
 import { generate } from './generator.ts';
 import { activeSeat, find, members, players, TABLE } from './query.ts';
 import { endTurn, startRound } from './rounds.ts';
-import { cleanSetting, defaults, linked, readSettings } from './settings.ts';
+import { sizeFor } from './hex.ts';
+import { cleanSetting, defaults, linked, isSize, readSettings } from './settings.ts';
 import { need, Reject, Tx } from './tx.ts';
 import type { Action, Command, Context, Decision, Game, Lang, Phase, SeatId, Subject, WorldMap } from './types.ts';
 import { ENGINE_VERSION } from './types.ts';
@@ -141,6 +142,22 @@ function paletteNext(tx: Tx, passed: boolean) {
 	}
 }
 
+/** The map follows the number of players, if the group has not chosen a size. A game master needs no room. */
+function fit(tx: Tx, anew = false) {
+	const s = tx.s;
+	const { w, h, auto } = s.settings.map;
+	if (!inSetup(s) || !auto || s.imported) return;
+	const size = sizeFor(members(s).filter((x) => x.id !== s.gm).length);
+	if (size.w === w && size.h === h) return;
+	if (s.phase === 'map' && !anew) {
+		// The group is looking at this map. It grows for a newcomer, and then everyone has to agree again.
+		if (size.w < w) return;
+		for (const x of members(s)) if (x.ready) tx.set(`seats.${x.id}.ready`, false);
+	}
+	tx.set('settings.map.w', size.w);
+	tx.set('settings.map.h', size.h);
+}
+
 function removeSeat(tx: Tx, id: SeatId, kicked: boolean) {
 	const s = tx.s;
 	const p = s.seats[id];
@@ -153,6 +170,7 @@ function removeSeat(tx: Tx, id: SeatId, kicked: boolean) {
 		const next = members(tx.s)[0];
 		if (next) tx.set('host', next.id);
 	}
+	fit(tx);
 	tx.log(kicked ? 'kick' : 'leave', { name: p.name }, { keep: true });
 	recount(tx, id);
 	if (paletteTurn) paletteNext(tx, false);
@@ -204,7 +222,11 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 			pledge: null,
 			spent: {}
 		});
-		if (!s.host) tx.set('host', id);
+		if (!s.host) {
+			tx.set('host', id);
+			tx.set('settings.map.auto', true);
+		}
+		fit(tx);
 		if (s.phase === 'palette' && !s.palette.done && !s.palette.last) tx.set('palette.order', [...s.palette.order, id]);
 		tx.log('join', { name: p.name, late: s.phase === 'playing' }, { keep: true });
 	},
@@ -232,6 +254,7 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		for (const [k, v] of Object.entries(p)) tx.set(`seats.${c.seat}.${k}`, v);
 		tx.set(`seats.${c.seat}.removed`, false);
 		tx.set(`seats.${c.seat}.muted`, false);
+		fit(tx);
 		tx.log('takeOver', { name: p.name, before: s.seats[c.seat].name }, { keep: true, seat: c.seat });
 	},
 	forget(tx, c) {
@@ -264,6 +287,7 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		need(c.seat === null || (tx.s.seats[c.seat] && !tx.s.seats[c.seat].removed), 'missing');
 		tx.set('gm', c.seat);
 		for (const v of Object.values(tx.s.votes)) tx.remove(`votes.${v.id}`);
+		fit(tx);
 		tx.log('gm', { name: c.seat ? tx.s.seats[c.seat].name : '' });
 	},
 	rename(tx, c) {
@@ -281,12 +305,17 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 			tx.set(`settings.${path}`, v);
 		}
 		tx.set('settings', linked(tx.s.settings));
+		// A width or height of their own takes the place of the automatic one.
+		const paths = list.map(([path]: unknown[]) => String(path));
+		if (!paths.includes('map.auto') && paths.some(isSize)) tx.set('settings.map.auto', false);
+		fit(tx);
 		tx.log('setup', { quiet: true });
 	},
 	settings(tx, c) {
 		lead(tx);
 		need(inSetup(tx.s), 'started');
 		tx.set('settings', readSettings(c.settings));
+		fit(tx);
 		tx.log('setup', { quiet: true });
 	},
 	gen(tx, c) {
@@ -307,6 +336,7 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		if (tx.s.imported) {
 			tx.set('imported', false);
 			tx.set('map', null);
+			fit(tx, true);
 		}
 		tx.log('setup', { quiet: true });
 	},

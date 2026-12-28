@@ -5,15 +5,23 @@ test('the host chooses size and mixture of the world', async ({ browser, server,
 	watch(page);
 	await create(page, 'Aldermoor', 'Ann');
 	const tiny = page.getByRole('button', { name: /^Tiny/ });
-	await expect(page.getByText('Fits 1 player')).toBeVisible();
+	const auto = page.getByRole('button', { name: /^Automatic/ });
+	const width = page.getByLabel(/^Width/);
+	await expect(auto).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByText('Now for 1 player')).toBeVisible();
+	// The map grows while the host looks at it.
+	for (const name of ['Ben', 'Cleo']) await join(await person(browser, server), page.url(), name);
+	await expect(width).toHaveValue('26');
+	await expect(page.getByText('Now for 3 players')).toBeVisible();
 	await tiny.click();
+	await expect(auto).toHaveAttribute('aria-pressed', 'false');
 	await expect(tiny).toHaveAttribute('aria-pressed', 'true');
-	await page.getByLabel(/^Width/).fill('500');
-	await page.getByLabel(/^Width/).press('Tab');
-	await expect(page.getByLabel(/^Width/)).toHaveValue('60');
+	await width.fill('500');
+	await width.press('Tab');
+	await expect(width).toHaveValue('60');
 	await expect(tiny).toHaveAttribute('aria-pressed', 'false');
 	await tiny.click();
-	await expect(page.getByLabel(/^Width/)).toHaveValue('21');
+	await expect(width).toHaveValue('21');
 	for (let i = 0; i < 4; i++) await command(page, { do: 'advance' });
 	const mixed = page.getByRole('slider', { name: /^Mixed lands/ });
 	await mixed.fill('100');
@@ -34,6 +42,13 @@ test('a people is found by its name on the map', async ({ browser, server, watch
 	watch(ben);
 	const url = await create(ann, 'Aldermoor', 'Ann');
 	await join(ben, url, 'Ben');
+	await command(ann, {
+		do: 'setting',
+		values: [
+			['map.w', 45],
+			['map.h', 30]
+		]
+	});
 	await begin(ann);
 	const { now, other } = await active(ann, ben);
 	const { state } = await now.evaluate(() =>

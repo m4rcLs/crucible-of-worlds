@@ -1,6 +1,6 @@
 import type { Climate, Terrain } from './catalog.ts';
 import { alive, leaning, players } from './query.ts';
-import { changedSettings, type CostKey } from './settings.ts';
+import { changedSettings, isSize, type CostKey } from './settings.ts';
 import type { Game, GameEvent } from './types.ts';
 
 /** What one world adds to the public numbers. Only counts, never names or texts. */
@@ -209,8 +209,9 @@ export function tally(s: Game, events: GameEvent[]): Tally | null {
 	for (const [k, on] of Object.entries(s.settings.rules)) if (on) add('rule', k);
 	// The size of the map is a choice of every world, and the names follow from whether there is a game master.
 	const changed = changedSettings(s.settings)
+		.filter((c) => !isSize(c.path))
 		.map((c) => c.path.split('.'))
-		.filter(([group, key]) => !['rules', 'names'].includes(group) && !(group === 'map' && 'wh'.includes(key)));
+		.filter(([group]) => !['rules', 'names'].includes(group));
 	for (const k of new Set(changed.map(([group, key]) => `${group}.${key}`))) add('setting', k);
 
 	return {

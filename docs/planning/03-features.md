@@ -19,7 +19,7 @@ Release **1.0** is the first public version (after M8). **Later** features have 
 
 | ID | Feature | Release |
 |---|---|---|
-| F-10 | Three map sizes with matching area sizes | 1.0 |
+| F-10 | Map size that follows the number of players, four fixed sizes, or free width and height | 1.0 |
 | F-11 | Default terrain and climate, set by the GM or the group | 1.0 |
 | F-12 | Random generator with seed, land share, roughness, a few rivers and mountains, and a share of mixed lands | 1.0 |
 | F-13 | Templates: one continent, two continents, archipelago, inland sea, blank | 1.0 |
