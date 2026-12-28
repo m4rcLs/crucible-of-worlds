@@ -132,7 +132,10 @@ enough for about 12 to 15 land purchases. With four players who spend everything
 | Medium, 45 × 30 (1,350) | 3–4 % | 10–13 % | 24–30 % |
 | Large, 60 × 40 (2,400) | about 2 % | 6–7 % | 14–17 % |
 
-A large map with 1 hex per purchase stays almost empty. The set-up therefore suggests 3 hexes for small and medium maps and 7 for large ones, and warns about poor combinations (D-46).
+Tiny, 21 × 14 (294), is meant for one or two players. Two of them shape about as much of it as four do of a small map.
+Width and height can also be chosen freely, from 10 × 8 to 60 × 40.
+
+A large map with 1 hex per purchase stays almost empty. The set-up therefore suggests 3 hexes for tiny, small and medium maps and 7 for large ones, and warns about poor combinations (D-46).
 
 ### Paying for a larger radius
 

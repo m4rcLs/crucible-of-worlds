@@ -37,7 +37,7 @@ export function newGame(name: string, lang: Lang): Game {
 			terrain: 'grass',
 			climate: 'temperate'
 		},
-		gen: { seed: 1, template: 'random', land: 45, rough: 50, mountains: 6, rivers: 4 },
+		gen: { seed: 1, template: 'random', land: 45, rough: 50, mountains: 6, rivers: 4, mixed: 0 },
 		map: null,
 		imported: false,
 		age: 0,
@@ -301,7 +301,8 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 			land: n(c.land, 5, 95, g.land),
 			rough: n(c.rough, 0, 100, g.rough),
 			mountains: n(c.mountains, 0, 40, g.mountains),
-			rivers: n(c.rivers, 0, 20, g.rivers)
+			rivers: n(c.rivers, 0, 20, g.rivers),
+			mixed: n(c.mixed, 0, 100, g.mixed ?? 0)
 		});
 		if (tx.s.imported) {
 			tx.set('imported', false);
@@ -601,8 +602,11 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 			});
 			return;
 		}
+		// A hex has one region only. Land that already has a name keeps it.
+		const named = new Set(Object.values(m.places).flatMap((p) => (p.region ? p.hexes : [])));
 		const hexes = (Array.isArray(c.hexes) ? c.hexes : []).filter(
-			(h: unknown) => Number.isInteger(h) && (h as number) >= 0 && (h as number) < m.terrain.length
+			(h: unknown) =>
+				Number.isInteger(h) && (h as number) >= 0 && (h as number) < m.terrain.length && !named.has(h as number)
 		);
 		need(hexes.length && hexes.length <= 2400 && Object.keys(m.places).length < 300, 'hexes');
 		const pid = tx.id('p');
@@ -767,5 +771,6 @@ export { evolve, gist, replay, voided, patch, Reject } from './tx.ts';
 export { generate, seeded } from './generator.ts';
 export { duration, marchInfo, enemiesAt, carried } from './actions.ts';
 export { sum } from './battle.ts';
+export { nameless } from './regions.ts';
 export { armySize, ground, raise, readOrders, refill, troopsKnown, troopsOf } from './war.ts';
 export { cost, total, generate as generateMap, moveArtifact as _moveArtifact, erase as _erase, players };

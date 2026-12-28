@@ -21,6 +21,7 @@ import { startDuel } from './battle.ts';
 import { drills } from './field.ts';
 import { raise, refill } from './war.ts';
 import { creators } from './gods.ts';
+import { regrow } from './regions.ts';
 
 export const text = (v: unknown, max: number): string =>
 	typeof v === 'string'
@@ -566,6 +567,7 @@ const run: Record<string, (tx: Tx, seat: SeatId, a: Action) => void> = {
 			tx.set(`map.terrain.${h}`, terrain);
 			tx.set(`map.shaped.${h}`, seat);
 		}
+		regrow(tx, change, s.map!.terrain);
 		tx.log('land', { terrain, count: change.length, hex: change[0], hexes: change, ...note(a) });
 	},
 	shapeClimate(tx, seat, a) {
@@ -861,6 +863,7 @@ const run: Record<string, (tx: Tx, seat: SeatId, a: Action) => void> = {
 			if (climate) tx.set(`map.climate.${h}`, climate);
 			if (terrain || climate) tx.set(`map.shaped.${h}`, seat);
 		}
+		if (terrain) regrow(tx, hexes, s.map!.terrain);
 		need(terrain || climate || hits.length || text(a.story, 2000), 'nothing');
 		tx.log('catastrophe', { name, terrain, climate, hits, count: hexes.length, hex: hexes[0], hexes, ...note(a) });
 	}

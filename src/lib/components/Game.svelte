@@ -121,6 +121,12 @@
 		side = 'place';
 		if (small) part = 'side';
 	}
+	/** The name of a people leads to its card. */
+	function people(_: string, hex: number) {
+		selected = hex;
+		side = 'place';
+		if (matchMedia('(max-width: 1023px)').matches) part = 'side';
+	}
 	function place(h: number) {
 		selected = h;
 		view?.centre(h);
@@ -229,7 +235,14 @@
 			</aside>
 		{/if}
 		<main class="relative isolate min-w-0 flex-1 {part === 'map' ? '' : 'max-sm:hidden'}">
-			<MapBox game={s} {marks} bind:view onpick={pick} onhover={(h) => (tool.hover = h)}>
+			<MapBox
+				game={s}
+				{marks}
+				bind:view
+				onpick={pick}
+				onrace={tool.key ? undefined : people}
+				onhover={(h) => (tool.hover = h)}
+			>
 				{#if dice}<RoundCard onclose={() => (dice = false)} />{/if}
 				{#if battles.length}
 					<div class="absolute top-3 left-3 z-10 grid gap-1.5">
@@ -296,6 +309,7 @@
 				{#key side}<div class="appear scroll-y h-full">
 						{#if side === 'place'}<HexPanel
 								hex={selected}
+								onplace={place}
 								onclose={() => ((selected = -1), part === 'side' && (part = 'map'))}
 							/>
 						{:else if side === 'chronicle'}<Chronicle short onplace={place} />

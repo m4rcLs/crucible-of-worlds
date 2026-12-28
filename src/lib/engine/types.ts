@@ -41,6 +41,8 @@ export interface GenSettings {
 	rough: number;
 	mountains: number;
 	rivers: number;
+	/** Share of the land that starts with other lands than the usual one, in percent. Older worlds do not have it. */
+	mixed?: number;
 }
 
 export interface River {

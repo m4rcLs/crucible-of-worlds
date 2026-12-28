@@ -1,8 +1,9 @@
-import type { Climate } from '#lib/engine/catalog.ts';
+import type { Climate, Terrain } from '#lib/engine/catalog.ts';
 import type { WorldMap } from '#lib/engine/types.ts';
 import { Chunks, type Rect, stamp } from './chunks.ts';
 import { type Ctx, hash, INK, R, rng, sheet, TAU, type Theme } from './ink.ts';
 import { type Layout, type Point, split } from './layout.ts';
+import { bank, type Cover, coverOf, lying } from './lying.ts';
 
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 
@@ -65,6 +66,20 @@ export function wave(g: Ctx, x: number, y: number, s: number, alpha: number, ink
 	g.globalAlpha = 1;
 }
 
+/** Three wavy lines of hot air: thick and light below, thin and dark above. */
+function tremble(g: Ctx, phase: number) {
+	g.beginPath();
+	for (let d = 0; d < 3; d++)
+		for (let i = 0; i <= 12; i++)
+			g[i ? 'lineTo' : 'moveTo']((d - 1) * 9 + Math.sin(i * 0.8 + phase + d) * 3, 17 - i * 2.6 - (d === 1 ? 4 : 0));
+	g.lineWidth = 4.2;
+	g.strokeStyle = 'rgba(255,240,196,.8)';
+	g.stroke();
+	g.lineWidth = 1.6;
+	g.strokeStyle = 'rgba(196,66,12,.95)';
+	g.stroke();
+}
+
 /** Side of the square in which particles repeat, in world units. */
 const F = 420;
 const COUNT: Record<Climate, number> = {
@@ -72,53 +87,11 @@ const COUNT: Record<Climate, number> = {
 	snow: 110,
 	rain: 80,
 	storm: 95,
-	fog: 15,
+	fog: 12,
 	frost: 26,
 	drought: 34,
-	heat: 15
+	heat: 26
 };
-
-function cracks(g: Ctx, h: number, cx: number, cy: number) {
-	g.strokeStyle = 'rgba(110,52,16,.8)';
-	g.lineWidth = 1.3;
-	const q = rng(h * 17 + 3);
-	for (let c = 0; c < 3; c++) {
-		const x = cx + (q() - 0.5) * 54;
-		const y = cy + (q() - 0.5) * 54;
-		for (let n = 0; n < 3; n++) {
-			let a = n * 2.1 + q();
-			let [u, v] = [x, y];
-			g.moveTo(u, v);
-			for (let i = 0; i < 3; i++) {
-				a += (q() - 0.5) * 1.4;
-				u += Math.cos(a) * 6;
-				v += Math.sin(a) * 5;
-				g.lineTo(u, v);
-			}
-		}
-	}
-}
-function crystals(g: Ctx, h: number, cx: number, cy: number) {
-	g.strokeStyle = 'rgba(70,125,165,.7)';
-	g.lineWidth = 1;
-	const q = rng(h * 13 + 5);
-	for (let c = 0; c < 3; c++) {
-		const x = cx + (q() - 0.5) * 54;
-		const y = cy + (q() - 0.5) * 54;
-		const s = q() * 9;
-		const r = 4 + s * 0.6;
-		for (let i = 0; i < 6; i++) {
-			const a = (i * TAU) / 6 + s;
-			const [c1, d1] = [Math.cos(a), Math.sin(a)];
-			g.moveTo(x, y);
-			g.lineTo(x + c1 * r, y + d1 * r);
-			for (const o of [-0.5, 0.5]) {
-				g.moveTo(x + c1 * r * 0.6, y + d1 * r * 0.6);
-				g.lineTo(x + c1 * r * 0.6 + Math.cos(a + o) * r * 0.32, y + d1 * r * 0.6 + Math.sin(a + o) * r * 0.32);
-			}
-		}
-	}
-}
 
 /** Weather over the climate zones. Every kind of climate is drawn once and cut out with a soft mask. */
 export class Weather {
@@ -127,8 +100,6 @@ export class Weather {
 		kind: Climate;
 		hexes: Set<number>;
 		mask: HTMLCanvasElement;
-		/** Crystals and cracks, which never move. */
-		still: Chunks | null;
 		canvas: HTMLCanvasElement;
 		g: Ctx;
 		x0: number;
@@ -136,13 +107,25 @@ export class Weather {
 		x1: number;
 		y1: number;
 	}[] = [];
+	private climate: Climate[] = [];
+	private covers: Cover[] = [];
+	private stills = new Map<Climate, Chunks>();
 	private parts = new Map<Climate, [number, number, number, number][]>();
 	private bolt: { p: Point[]; at: number } | null = null;
 	private next = 2;
 	constructor(L: Layout) {
 		this.L = L;
 	}
-	setMap(climate: Climate[]) {
+	setMap(climate: Climate[], terrain: Terrain[]) {
+		const covers = terrain.map(coverOf);
+		const hit = climate.flatMap((c, i): Point[] =>
+			c === this.climate[i] && (c === 'temperate' || covers[i] === this.covers[i]) ? [] : [[this.L.x[i], this.L.y[i]]]
+		);
+		const same = climate === this.climate;
+		this.climate = climate;
+		this.covers = covers;
+		if (hit.length) for (const c of this.stills.values()) c.touch(hit, 2 * R);
+		if (same) return;
 		const by = new Map<Climate, Set<number>>();
 		climate.forEach((c, i) => c !== 'temperate' && (by.get(c) ?? by.set(c, new Set()).get(c)!).add(i));
 		this.zones = [...by].map(([kind, hexes]) => {
@@ -157,7 +140,7 @@ export class Weather {
 				y1 = Math.max(y1, this.L.y[h] + R + 12);
 			}
 			const [canvas, g] = sheet(1, 1, 1);
-			return { kind, hexes, mask, still: this.still(kind, hexes), canvas, g, x0, y0, x1, y1 };
+			return { kind, hexes, mask, canvas, g, x0, y0, x1, y1 };
 		});
 	}
 	private particles(k: Climate) {
@@ -169,22 +152,22 @@ export class Weather {
 		}
 		return p;
 	}
-	/** What lies on the ground in frost and drought. */
-	private still(kind: Climate, hexes: Set<number>): Chunks | null {
-		const draw = { frost: crystals, drought: cracks }[kind as string];
-		if (!draw) return null;
+	/** What lies on the ground. Painted once, and again only where something changes. */
+	private ground(kind: Climate): Chunks {
+		const known = this.stills.get(kind);
+		if (known) return known;
 		const { L } = this;
 		const near = (x: number, y: number, size: number) =>
-			L.inside(x - R, y - R, x + size + R, y + size + R).filter((h) => hexes.has(h));
-		return new Chunks({
+			L.inside(x - R, y - R, x + size + R, y + size + R).filter((h) => this.climate[h] === kind);
+		const c = new Chunks({
 			any: (x, y, size) => near(x, y, size).length > 0,
 			paint: (g, x, y, size) => {
-				g.beginPath();
-				for (const h of near(x, y, size)) draw(g, h, L.x[h], L.y[h]);
-				g.stroke();
+				for (const h of near(x, y, size)) lying(g, L, h, kind, this.covers[h]);
 			},
 			keep: 40
 		});
+		this.stills.set(kind, c);
+		return c;
 	}
 	/**
 	 * `density` from 0 to 1 thins out the particles on slow devices and when zoomed out.
@@ -218,7 +201,7 @@ export class Weather {
 			g.clip();
 			this.kind(g, z.kind, z.hexes, x0, y0, x1, y1, t, density, () => {
 				const view = { x: x0, y: y0, w: x1 - x0, h: y1 - y0, scale: res };
-				if (z.still?.draw(g, view, budget)) missing = true;
+				if (z.kind !== 'fog' && this.ground(z.kind).draw(g, view, budget)) missing = true;
 			});
 			g.globalAlpha = 1;
 			g.globalCompositeOperation = 'destination-in';
@@ -255,7 +238,8 @@ export class Weather {
 				for (let b = Math.floor(y0 / F); b * F < y1; b++) fn(a * F, b * F, a * 7 + b * 13);
 		};
 		if (k === 'snow') {
-			tint('#fff', 0.34);
+			tint('#eef5fa', 0.5);
+			ground();
 			g.fillStyle = '#fff';
 			g.strokeStyle = 'rgba(90,125,155,.75)';
 			g.lineWidth = 0.5;
@@ -274,7 +258,8 @@ export class Weather {
 		}
 		if (k === 'rain' || k === 'storm') {
 			const st = k === 'storm';
-			tint(st ? '#2d3450' : '#41607f', st ? 0.3 : 0.16);
+			tint(st ? '#2d3450' : '#41607f', st ? 0.3 : 0.2);
+			ground();
 			g.globalAlpha = st ? 0.5 : 0.3;
 			each((ox, oy) => {
 				for (let i = 0; i < (st ? 5 : 3); i++) {
@@ -320,50 +305,84 @@ export class Weather {
 			}
 			if (st) this.lightning(g, hexes, t, tint);
 		}
+		/** Hexes of this kind in sight. From afar, only some of them. */
+		const each1 = (step: number, fn: (h: number, x: number, y: number, c: Cover, q: () => number) => void) => {
+			for (const h of this.L.inside(x0 - R, y0 - R, x1 + R, y1 + R))
+				if (hexes.has(h) && (Math.imul(h, 2654435761) >>> 8) % step === 0)
+					fn(h, this.L.x[h], this.L.y[h], this.covers[h], rng(h * 41 + 9));
+		};
 		if (k === 'fog') {
-			tint('#fff', 0.2);
+			tint('#e4eaef', 0.5);
 			each((ox, oy, n) => {
 				p.forEach(([x, y, a, b], i) => {
-					const s = 100 + a * 90;
-					g.globalAlpha = 0.42 + 0.18 * Math.sin(t * 0.4 + b * 9 + n);
+					const s = 120 + a * 100;
+					g.globalAlpha = 0.5 + 0.18 * Math.sin(t * 0.4 + b * 9 + n);
 					const u = mod(x + t * (5 + a * 8) * (i % 2 ? 1 : -0.7), F);
 					for (const wrap of [0, -F])
 						g.drawImage(B().fog, ox + u + wrap, oy + y - s * 0.3 + Math.sin(t * 0.3 + a * 8) * 6, s, s * 0.5);
 				});
 			});
-			g.globalAlpha = 1;
-			g.strokeStyle = 'rgba(90,95,100,.35)';
-			g.lineWidth = 1;
-			g.beginPath();
-			each((ox, oy) => {
-				for (let i = 0; i < 9; i++) {
-					const x = ox + mod(i * 83 + t * (6 + (i % 3) * 3), F);
-					const y = oy + ((i * 47) % F);
-					g.moveTo(x, y);
-					g.bezierCurveTo(x + 12, y - 6, x + 24, y + 6, x + 38, y);
-					g.bezierCurveTo(x + 46, y - 4, x + 54, y + 3, x + 60, y);
+			// Banks with an outline can be seen on snow and salt as well. Between peaks they lie low.
+			const far = density < 0.6;
+			const scale = g.getTransform().a;
+			const long = stamp('bank-long', 34, scale, (x) => bank(x, true));
+			const round = stamp('bank-round', 34, scale, (x) => bank(x, false));
+			each1(density < 0.2 ? 3 : far ? 2 : 1, (_, x, y, c, q) => {
+				const list = far ? [0] : c === 'high' ? [16, 26] : [-17, 15];
+				for (const down of list) {
+					const [a, b, s] = [q(), q(), (far ? 1.3 : 0.62) + q() * 0.3];
+					g.globalAlpha = 0.82 + 0.16 * Math.sin(t * 0.5 + a * 9);
+					const u = x + (a - 0.5) * 38 + Math.sin(t * (0.12 + b * 0.1) + b * 20) * 13;
+					put(g, c === 'water' || c === 'air' || b > 0.6 ? long : round, u, y + down + (b - 0.5) * 12, 34 * s);
 				}
 			});
-			g.stroke();
+			g.globalAlpha = 1;
 		}
 		if (k === 'heat') {
-			tint('#f0932b', 0.13 + 0.03 * Math.sin(t * 1.3));
-			g.lineWidth = 1.3;
+			tint('#f08a24', 0.25 + 0.04 * Math.sin(t * 1.3));
+			ground();
+			// Air that trembles, as a few ready pictures. Drawing every line anew would take far too long.
+			const scale = g.getTransform().a;
+			const step = Math.floor(t * 8);
+			const side = 24 * (thick > 1 ? 1.3 : 1);
 			each((ox, oy) => {
 				for (const [x, y, a, b] of p) {
-					const f = mod(t * 0.22 + a, 1);
-					const y0 = oy + y - f * 26;
-					g.strokeStyle = `rgba(190,80,20,${(Math.sin(f * Math.PI) * 0.75).toFixed(3)})`;
-					g.beginPath();
-					for (let d = 0; d < 3; d++)
-						for (let i = 0; i <= 8; i++)
-							g[i ? 'lineTo' : 'moveTo'](ox + x + d * 7 + Math.sin(i * 0.9 + t * 3 + b * 6) * 2.4, y0 - i * 2.6);
-					g.stroke();
+					const f = mod(t * 0.16 + a, 1);
+					const n = mod(step + Math.floor(b * 8), 8);
+					g.globalAlpha = Math.sin(f * Math.PI);
+					put(
+						g,
+						stamp(`tremble${n}`, 24, scale, (k) => tremble(k, (n / 8) * TAU)),
+						ox + x,
+						oy + y - f * 26,
+						side
+					);
 				}
 			});
+			// Water steams, and woods smoulder.
+			if (density > 0.3)
+				each1(density < 0.6 ? 2 : 1, (_, x, y, c, q) => {
+					if (c !== 'water' && c !== 'wood') return;
+					for (let i = 0; i < (c === 'water' ? 3 : 5) * density; i++) {
+						const [u, v, a] = [x + (q() - 0.5) * 56, y + (q() - 0.5) * 50, q()];
+						const f = mod(t * (0.13 + a * 0.08) + a * 7, 1);
+						const up = v - f * 34;
+						if (c === 'water') {
+							const s = 13 + f * 26;
+							g.globalAlpha = Math.sin(f * Math.PI) * 0.95;
+							g.drawImage(B().fog, u - s / 2 + Math.sin(f * 6 + a * 9) * 4, up - s / 2, s, s);
+						} else {
+							g.globalAlpha = Math.sin(f * Math.PI);
+							g.drawImage(B().fire, u - 7, up - 7, 14, 14);
+							g.fillStyle = '#fff2b0';
+							g.fillRect(u - 1.1, up - 1.1, 2.2, 2.2);
+						}
+					}
+				});
+			g.globalAlpha = 1;
 		}
 		if (k === 'drought') {
-			tint('#c8752a', 0.2);
+			tint('#c8752a', 0.3);
 			ground();
 			each((ox, oy) => {
 				for (const [x, y, a, b] of p) {
@@ -379,7 +398,7 @@ export class Weather {
 			g.globalAlpha = 1;
 		}
 		if (k === 'frost') {
-			tint('#bfe2f5', 0.38);
+			tint('#bfe2f5', 0.45);
 			ground();
 			const twinkle = spark('frost', g.getTransform().a, '#fff', 'rgba(70,125,165,.8)');
 			each((ox, oy, n) => {

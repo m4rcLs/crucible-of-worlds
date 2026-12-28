@@ -32,6 +32,8 @@ export type Motion = 'full' | 'reduced' | 'still';
 export interface Marks {
 	/** Symbols attract the pointer, for choosing things instead of land. */
 	snap?: boolean;
+	/** Names of peoples can be chosen as well. */
+	names?: boolean;
 	selected: number;
 	/** Hexes that would change, or possible targets. */
 	area: number[];
@@ -43,7 +45,9 @@ export interface Marks {
 
 interface Options {
 	onPick?(hex: number, ev: PointerEvent | KeyboardEvent): void;
-	onHover?(hex: number, x: number, y: number): void;
+	/** The name or picture of a people on the map was chosen. The hex is the one it stands on. */
+	onRace?(race: string, hex: number): void;
+	onHover?(hex: number, x: number, y: number, race?: string): void;
 	onView?(): void;
 	/** Fill the box instead of showing the whole map. */
 	cover?: boolean;
@@ -123,6 +127,8 @@ export class MapView {
 	private glide: { x: number; y: number; scale: number } | null = null;
 	private off: (() => void)[] = [];
 	private paths = new Map<string, { hexes: number[]; line: Path2D }>();
+	/** Where the names of peoples stand, in world units. */
+	private signs: { race: string; hex: number; box: [number, number, number, number] }[] = [];
 
 	constructor(box: HTMLElement, low: HTMLCanvasElement, top: HTMLCanvasElement, opt: Options = {}) {
 		this.box = box;
@@ -296,7 +302,7 @@ export class MapView {
 			this.aura = new Aura(this.L);
 			this.life = new Life(this.L, THEMES[this.look]);
 			this.life.setMap(map);
-			this.weather.setMap(map.climate);
+			this.weather.setMap(map.climate, map.terrain);
 			this.aura.setMap(map);
 			this.paths.clear();
 			this.moves.clear();
@@ -317,7 +323,7 @@ export class MapView {
 			this.keep(old, map);
 			this.ground.setMap(map);
 			this.life.setMap(map);
-			if (old.climate !== map.climate) this.weather.setMap(map.climate);
+			if (old.climate !== map.climate || old.terrain !== map.terrain) this.weather.setMap(map.climate, map.terrain);
 			if (old.align !== map.align) this.aura.setMap(map);
 		}
 		if (!old || old.owner !== map.owner || old.w !== map.w) this.territories();
@@ -463,6 +469,13 @@ export class MapView {
 		}
 		return best;
 	}
+	/** The people whose name lies under the pointer. While something is being placed, names are out of the way. */
+	private raceAt(e: PointerEvent) {
+		if (!this.L || !this.opt.onRace || !this.marks.names) return undefined;
+		const [x, y] = this.world(...this.local(e));
+		const room = (e.pointerType === 'mouse' ? 3 : 10) / this.cam.scale;
+		return this.signs.find(({ box: b }) => x > b[0] - room && x < b[2] + room && y > b[1] - room && y < b[3] + room);
+	}
 	private down(e: PointerEvent) {
 		this.top.setPointerCapture(e.pointerId);
 		const [x, y] = this.local(e);
@@ -474,7 +487,9 @@ export class MapView {
 		const [x, y] = this.local(e);
 		const p = this.pointers.get(e.pointerId);
 		if (!p) {
-			this.opt.onHover?.(this.hexAt(e), x, y);
+			const sign = this.raceAt(e);
+			this.top.style.cursor = sign ? 'pointer' : '';
+			this.opt.onHover?.(this.hexAt(e), x, y, sign?.race);
 			return;
 		}
 		const dx = x - p.x;
@@ -495,8 +510,10 @@ export class MapView {
 	private up(e: PointerEvent, ok: boolean) {
 		const had = this.pointers.delete(e.pointerId);
 		if (ok && had && !this.pointers.size && this.moved <= (e.pointerType === 'mouse' ? 5 : 10) && e.button === 0) {
+			const sign = this.raceAt(e);
 			const h = this.hexAt(e);
-			if (h >= 0) this.opt.onPick?.(h, e);
+			if (sign) this.opt.onRace?.(sign.race, sign.hex);
+			else if (h >= 0) this.opt.onPick?.(h, e);
 		}
 		this.pinch = 0;
 	}
@@ -699,7 +716,8 @@ export class MapView {
 		}
 		if (live) this.lights(g, line);
 		if (s && layers.tokens) this.things(g, s, v, zoom, live);
-		if (layers.labels) this.labels(g, v, zoom);
+		if (live) this.signs = [];
+		if (layers.labels) this.labels(g, v, zoom, live);
 		if (!live) return;
 		const ring = (h: number, c: string, w: number, dash: number[]) => {
 			if (h < 0 || h >= L.n) return;
@@ -826,7 +844,7 @@ export class MapView {
 		g.textBaseline = 'middle';
 		g.fillText(text, x, y + 0.8 * k);
 	}
-	private labels(g: Ctx, v: View, zoom: number) {
+	private labels(g: Ctx, v: View, zoom: number, live: boolean) {
 		const { L, map, game: s } = this;
 		const placed: [number, number, number, number][] = [];
 		const write = (
@@ -835,7 +853,7 @@ export class MapView {
 			y: number,
 			px: number,
 			opt: { italic?: boolean; space?: number; color?: string; weight?: number } = {}
-		) => {
+		): [number, number, number, number] | undefined => {
 			if (!text || x < v.x - 200 || x > v.x + v.w + 200 || y < v.y - 40 || y > v.y + v.h + 40) return;
 			const size = px / zoom;
 			g.font = `${opt.italic ? 'italic ' : ''}${opt.weight ?? 600} ${size}px ${SERIF}`;
@@ -852,6 +870,7 @@ export class MapView {
 			g.fillStyle = opt.color ?? '#241f1a';
 			g.fillText(text, x, y);
 			g.letterSpacing = '0px';
+			return box;
 		};
 		const middle = (hexes: number[]): [number, number] => {
 			const x = hexes.reduce((n, h) => n + L.x[h], 0) / hexes.length;
@@ -895,7 +914,7 @@ export class MapView {
 				)
 					? 34 + 22 * k
 					: 34;
-				write(race.name.toUpperCase(), x, y - up, Math.min(22, 11 + Math.sqrt(p.hexes.length) * 1.4), {
+				const sign = write(race.name.toUpperCase(), x, y - up, Math.min(22, 11 + Math.sqrt(p.hexes.length) * 1.4), {
 					space: 2.5,
 					color: raceColor(s, r),
 					weight: 700
@@ -908,6 +927,11 @@ export class MapView {
 					return Math.hypot(L.x[c.hex] + dx - x, L.y[c.hex] + dy - at) < 28 * k;
 				});
 				if (im && free) medal(g, im, x, at, 16 * k, raceColor(s, r));
+				if (live && sign) {
+					const hex = p.hexes.find((h) => L.x[h] === x && L.y[h] === y)!;
+					this.signs.push({ race: r, hex, box: sign });
+					if (im && free) this.signs.push({ race: r, hex, box: [x - 18 * k, at - 18 * k, x + 18 * k, at + 18 * k] });
+				}
 			}
 		if (zoom > 0.35)
 			for (const r of Object.values(map!.rivers)) {

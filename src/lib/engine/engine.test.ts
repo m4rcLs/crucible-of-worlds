@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { area, connected, distance, neighbours } from './hex.ts';
-import { alive, cost, explain, generate, newGame, readMap, replay, total, voided } from './index.ts';
+import { area, connected, distance, neighbours, sizeFor } from './hex.ts';
+import { alive, cost, explain, generate, nameless, newGame, readMap, replay, total, voided } from './index.ts';
 import { COSTS, costKeys, defaults } from './settings.ts';
 import { plan } from './field.ts';
 import { ground } from './war.ts';
@@ -265,6 +265,84 @@ describe('conflict', () => {
 	});
 });
 
+describe('named regions', () => {
+	const shape = (t: Table, terrain: string, hexes: number[]) => {
+		t.give(t.turn, 60);
+		t.must(t.turn, { do: 'act', action: { do: 'shapeLand', terrain, hexes } });
+	};
+	const names = (t: Table, h: number) =>
+		Object.values(t.state.map!.places)
+			.filter((p) => p.hexes.includes(h))
+			.map((p) => p.name);
+	/** A row of six connected hexes of plain land. */
+	const row = (t: Table) =>
+		t.landHexes().find((h) => h % 12 < 6 && [1, 2, 3, 4, 5].every((n) => t.state.map!.terrain[h + n] === 'grass'))!;
+
+	it('grow with their land, and two that meet both stay', () => {
+		const t = new Table().begin();
+		const h = row(t);
+		shape(t, 'forest', [h]);
+		t.must('a', { do: 'place', hexes: [h], name: 'Dimwood' });
+		shape(t, 'forest', [h + 1]);
+		expect(names(t, h + 1)).toEqual(['Dimwood']);
+		shape(t, 'forest', [h + 3, h + 4]);
+		expect(names(t, h + 3)).toEqual([]);
+		t.must('a', { do: 'place', hexes: nameless(t.state.map!, h + 3), name: 'Farwood' });
+		shape(t, 'forest', [h + 2]);
+		expect(names(t, h + 2)).toHaveLength(1);
+		expect([names(t, h), names(t, h + 4)]).toEqual([['Dimwood'], ['Farwood']]);
+		// Land that already has a name cannot get a second one.
+		expect(nameless(t.state.map!, h)).toEqual([]);
+		expect(t.send('a', { do: 'place', hexes: [h], name: 'Again' })).toMatchObject({ ok: false });
+	});
+	it('take in what lies behind new land, and lose what becomes something else', () => {
+		const t = new Table().begin();
+		const h = row(t);
+		shape(t, 'forest', [h, h + 1]);
+		t.must('a', { do: 'place', hexes: [h, h + 1], name: 'Dimwood' });
+		shape(t, 'forest', [h + 3]);
+		shape(t, 'forest', [h + 2]);
+		expect(names(t, h + 3)).toEqual(['Dimwood']);
+		shape(t, 'desert', [h]);
+		expect(names(t, h)).toEqual([]);
+		// Changed as a whole, the land keeps its name.
+		shape(t, 'swamp', [h + 1, h + 2, h + 3]);
+		expect(names(t, h + 2)).toEqual(['Dimwood']);
+		t.must(t.turn, { do: 'undo' });
+		expect(t.state.map!.terrain[h + 2]).toBe('forest');
+	});
+});
+describe('mixed lands', () => {
+	const world = (mixed: number | undefined, seed = 5) => {
+		const s = new Table().state;
+		return generate(s, { ...s.gen, seed, template: 'one', land: 60, mixed });
+	};
+	it('cover the wanted share and leave the rest of the map alone', () => {
+		const [none, old, some, all] = [world(0), world(undefined), world(40), world(100)];
+		expect(old).toEqual(none);
+		expect(world(40)).toEqual(some);
+		const plain = (m: typeof none) => m.terrain.filter((t) => t === 'grass').length;
+		expect(1 - plain(some) / plain(none)).toBeCloseTo(0.4, 1);
+		expect(plain(all)).toBe(0);
+		expect(some.rivers).toEqual(none.rivers);
+		for (const m of [some, all])
+			m.terrain.forEach((t, i) => none.terrain[i] !== 'grass' && expect(t).toBe(none.terrain[i]));
+		expect(new Set(all.terrain).size).toBeGreaterThan(8);
+		// Lands lie together instead of being scattered.
+		const alone = all.terrain.filter((t, i) => !neighbours(all, i).some((n) => all.terrain[n] === t)).length;
+		expect(alone / all.terrain.length).toBeLessThan(0.06);
+	});
+	it('contain nothing the group has forbidden', () => {
+		const s = structuredClone(new Table().state);
+		s.lands.terrains.desert = s.lands.terrains.jungle = false;
+		const m = generate(s, { ...s.gen, mixed: 100 });
+		expect(m.terrain).not.toContain('desert');
+		expect(m.terrain).not.toContain('jungle');
+	});
+	it('suggest a size for the number of players', () => {
+		expect([1, 2, 3, 4, 5, 7, 8].map(sizeFor)).toEqual(['tiny', 'tiny', 'small', 'small', 'medium', 'medium', 'large']);
+	});
+});
 describe('rounds, votes and undo', () => {
 	it('moves to the next age by majority after 5 rounds, or by one player after 10', () => {
 		const t = new Table().begin();

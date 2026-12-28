@@ -12,6 +12,7 @@
 	const sliders = [
 		['land', 5, 95],
 		['rough', 0, 100],
+		['mixed', 0, 100],
 		['mountains', 0, 40],
 		['rivers', 0, 20]
 	] as const;
@@ -54,16 +55,17 @@
 		</button>
 		{#each sliders as [k, min, max] (k)}
 			<label class="mb-4 block">
-				<span class="label">{t(`gen_${k}`)}: {g[k]}{k === 'rivers' ? '' : ' %'}</span>
+				<span class="label">{t(`gen_${k}`)}: {g[k] ?? 0}{k === 'rivers' ? '' : ' %'}</span>
 				<input
 					type="range"
 					class="accent-accent w-full"
 					{min}
 					{max}
 					disabled={off}
-					value={g[k]}
+					value={g[k] ?? 0}
 					onchange={(e) => save({ [k]: Number(e.currentTarget.value) })}
 				/>
+				{#if k === 'mixed'}<span class="hint block">{t('gen_mixed_note')}</span>{/if}
 			</label>
 		{/each}
 		<label class="label" for="seed">{t('seed')}</label>

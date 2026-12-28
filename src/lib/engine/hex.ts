@@ -5,10 +5,15 @@ export interface Size {
 }
 
 export const SIZES = {
+	tiny: { w: 21, h: 14, area: 3 },
 	small: { w: 30, h: 20, area: 3 },
 	medium: { w: 45, h: 30, area: 3 },
 	large: { w: 60, h: 40, area: 7 }
 } as const;
+
+/** Enough room for everybody without empty corners: about 150 hexes for each player. */
+export const sizeFor = (players: number): keyof typeof SIZES =>
+	players <= 2 ? 'tiny' : players <= 4 ? 'small' : players <= 7 ? 'medium' : 'large';
 
 /** Possible area sizes; a player can go up step by step (D-62). */
 export const AREAS = [1, 3, 7, 19] as const;

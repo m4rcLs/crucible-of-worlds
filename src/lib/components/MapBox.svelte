@@ -17,6 +17,7 @@
 		layers = null,
 		view = $bindable(null),
 		onpick,
+		onrace,
 		onhover,
 		children
 	}: {
@@ -28,6 +29,8 @@
 		view?: MapView | null;
 		onpick?: (hex: number) => void;
 		onhover?: (hex: number) => void;
+		/** The name of a people on the map was chosen. */
+		onrace?: (race: string, hex: number) => void;
 		children?: Snippet;
 	} = $props();
 
@@ -36,7 +39,7 @@
 	let low: HTMLCanvasElement;
 	let top: HTMLCanvasElement;
 	let cursor = $state(-1);
-	let hover = $state.raw({ hex: -1, x: 0, y: 0 });
+	let hover = $state.raw<{ hex: number; x: number; y: number; race?: string }>({ hex: -1, x: 0, y: 0 });
 	let width = $state(0);
 	let choose = $state(false);
 	const shown = $derived(map ?? game.map);
@@ -48,9 +51,13 @@
 				cursor = h;
 				onpick?.(h);
 			},
-			onHover: (hex, x, y) => {
+			onRace: (race, hex) => {
+				cursor = hex;
+				onrace?.(race, hex);
+			},
+			onHover: (hex, x, y, race) => {
 				if (hex !== hover.hex) onhover?.(hex);
-				hover = { hex, x, y };
+				hover = { hex, x, y, race };
 			}
 		});
 		view = v;
@@ -76,7 +83,16 @@
 	$effect(() => view?.set({ game: map ? { ...game, map } : game }));
 	$effect(() =>
 		view?.set({
-			marks: { snap: true, selected: -1, area: [], ok: true, targets: null, cursor: focused ? cursor : -1, ...marks }
+			marks: {
+				snap: true,
+				names: !!onrace,
+				selected: -1,
+				area: [],
+				ok: true,
+				targets: null,
+				cursor: focused ? cursor : -1,
+				...marks
+			}
 		})
 	);
 
@@ -136,7 +152,9 @@
 			style:left="{Math.min(hover.x + 16, width - 230)}px"
 			style:top="{hover.y + 18}px"
 		>
-			{hexLine(game, hover.hex, shown)}
+			{#if hover.race}<strong>{game.races[hover.race]?.name}</strong>
+				<span class="hint">{t('people_open')}</span>
+			{:else}{hexLine(game, hover.hex, shown)}{/if}
 		</div>
 	{/if}
 	<div class="absolute right-3 bottom-3 z-10 grid gap-1.5">

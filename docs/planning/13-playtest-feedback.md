@@ -1,6 +1,6 @@
 # Feedback from the first play test
 
-Two hours with a real group in December 2026. The numbers are those of the group's list. Package 1 is built, the others are proposals.
+Two hours with a real group in December 2026. The numbers are those of the group's list. Packages 1 and 2 are built, the others are proposals.
 
 ## Package 1: bugs and quick fixes
 
@@ -19,13 +19,23 @@ Two hours with a real group in December 2026. The numbers are those of the group
 | 24 | Rivers beside the sea | Drawn on into the water |
 | 25 | Time of an entry | Shown in the chronicle, with the full date as a tooltip |
 
+## Package 2: map
+
+| Nr. | Wish | What was done |
+|---|---|---|
+| 3, 17 | Climates that can be seen | Every climate leaves something on the ground, and it depends on the land: drought shows sandbanks in water, withers woods and cracks open ground; heat makes water steam and woods smoulder; fog has banks with an outline; frost closes water with pack ice; snow covers trees |
+| 5 | Mixed start | "Mixed lands" from 0 to 100 % for the generator. Connected lands that suit each other, only those the group allows |
+| 11 | Names that grow | New land of the same kind joins the named region beside it, and what becomes something else leaves it. Where two regions meet, both names stay |
+| 13 | Map size | "Tiny" (21 × 14), free width and height, and a mark at the size that fits the number of players |
+| 21 | Canyons and chasms as one shape | Neighbouring hexes become one gorge that grows with its land |
+| 30 | Finding a people | Its name and picture on the map can be chosen. The panel of a hex has a card for the people with its cities, armies and orders |
+
 ## Still open
 
 | Package | Content |
 |---|---|
-| 2: map | 3 and 17 clearer drought, heat and fog for each kind of land, 21 canyons and chasms as one shape, 11 names that grow with their land, 5 mixed start, 13 more map sizes, 30 finding a people on the map |
 | 3: stories | 12 questions with conditions, 31 mentions with @ |
 | 4: together | 6 pointer for everyone, 26 Discord mentions, 27 one window at a time |
 | 5: optional rules | 28 a people starts with a city, 29 purify or corrupt a whole people, 15 everyone plays at once |
 
-Questions to the group: what 7 ("Power and Power Actions") meant, whether 18 (avatar without a people) should stay possible, and whether 13 means a map size that follows the number of players.
+Questions to the group: what 7 ("Power and Power Actions") meant, whether 18 (avatar without a people) should stay possible, and whether 13 means a map size that follows the number of players. For now the app only suggests one.

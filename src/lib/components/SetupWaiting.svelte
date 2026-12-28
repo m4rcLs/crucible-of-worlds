@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
 	import { toast } from '#lib/client/toast.svelte.ts';
-	import { houseRules, optionalRules } from '#lib/engine/settings.ts';
-	import { SIZES } from '#lib/engine/hex.ts';
+	import { houseRules, LIMITS, optionalRules } from '#lib/engine/settings.ts';
+	import { sizeFor, SIZES } from '#lib/engine/hex.ts';
 	import { locale, t } from '#lib/i18n.ts';
 	import { download, readJson } from '#lib/client/files.ts';
 	import { styleOf } from '#lib/names/index.ts';
@@ -19,6 +19,8 @@
 	const off = $derived(!lobby.isLead);
 	const others = $derived(lobby.people.filter((p) => p.id !== lobby.me).map((p) => p.color));
 	const size = $derived(Object.entries(SIZES).find(([, x]) => x.w === set.map.w && x.h === set.map.h)?.[0] ?? 'own');
+	/** Fits the players who are here now. */
+	const fit = $derived(sizeFor(lobby.people.length));
 	const extras = [...optionalRules, 'citySize', 'avatars'] as const;
 	const preset = $derived(
 		[...extras, ...houseRules].every((k) => !set.rules[k])
@@ -89,8 +91,34 @@
 					aria-pressed={size === k}
 					onclick={() => save(['map.w', x.w], ['map.h', x.h], ['map.area', x.area])}
 				>
-					{t(`size_map_${k}`)} <span class="hint">{x.w} × {x.h}</span>
+					{t(`size_map_${k}`)} <span class="hint">{x.w} × {x.h}</span>{#if k === fit}<span class="text-good">
+							<Icon name="check" size={16} />
+						</span>{/if}
 				</button>
+			{/each}
+		</div>
+		<p class="hint mt-1.5 flex items-center gap-1">
+			<span class="text-good"><Icon name="check" size={16} /></span>{t('map_size_fit', { n: lobby.people.length })}
+		</p>
+		<div class="mt-2 flex flex-wrap items-end gap-3">
+			{#each ['w', 'h'] as const as k (k)}
+				{@const [min, max] = LIMITS[`map.${k}`]}
+				<label class="block">
+					<span class="label">{t(`map_${k}`)} <span class="hint font-normal">{min}–{max}</span></span>
+					<input
+						type="number"
+						class="field !w-28"
+						{min}
+						{max}
+						disabled={off}
+						value={set.map[k]}
+						onchange={(e) => {
+							const n = Math.min(max, Math.max(min, Math.round(Number(e.currentTarget.value)) || set.map[k]));
+							e.currentTarget.value = String(n);
+							save([`map.${k}`, n]);
+						}}
+					/>
+				</label>
 			{/each}
 		</div>
 		<p class="hint mt-1">{t('map_size_note', { n: set.map.area })}</p>

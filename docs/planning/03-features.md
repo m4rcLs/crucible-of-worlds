@@ -21,7 +21,7 @@ Release **1.0** is the first public version (after M8). **Later** features have 
 |---|---|---|
 | F-10 | Three map sizes with matching area sizes | 1.0 |
 | F-11 | Default terrain and climate, set by the GM or the group | 1.0 |
-| F-12 | Random generator with seed, land share, roughness and a few rivers and mountains | 1.0 |
+| F-12 | Random generator with seed, land share, roughness, a few rivers and mountains, and a share of mixed lands | 1.0 |
 | F-13 | Templates: one continent, two continents, archipelago, inland sea, blank | 1.0 |
 | F-14 | Start from an exported world | 1.0 |
 | F-15 | Simple set-up with rulebook values, and advanced options for everything else | 1.0 |
@@ -42,7 +42,7 @@ Release **1.0** is the first public version (after M8). **Later** features have 
 | F-21 | Terrain, climate, rivers, landmarks, cities, armies, orders, avatars, territory | 1.0 |
 | F-22 | Switchable layers: terrain, climate, alignment, territory, who shaped what | 1.0 |
 | F-23 | Hex details: all values, who and what is there, defence bonuses, history of the hex | 1.0 |
-| F-24 | Name regions, seas, mountains and rivers | 1.0 |
+| F-24 | Name regions, seas, mountains and rivers. A region grows and shrinks with its land | 1.0 |
 | F-25 | Preview an action on the map with its cost before confirming | 1.0 |
 | F-26 | Clean and atlas look, chosen by each player | 1.0 |
 

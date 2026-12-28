@@ -4,6 +4,7 @@ import type { WorldMap } from '#lib/engine/types.ts';
 import { Chunks, type Rect } from './chunks.ts';
 import { COL, type Ctx, hash, HW, INK, type Look, R, rng, sheet, SYM, type Theme, THEMES } from './ink.ts';
 import type { Layout } from './layout.ts';
+import { drawGorge, type Gorge, gorges } from './gorge.ts';
 import { course } from './river.ts';
 
 export const isWater = (t: Terrain) => has(t, 'water') || t === 'floating';
@@ -20,6 +21,7 @@ export class Ground {
 		rough: (g, x, y, size) => this.rough(g, x, y, size),
 		solid: true
 	});
+	private deep: Gorge[] = [];
 	private spots = new Map<string, [number, number, number][]>();
 	private water!: HTMLCanvasElement;
 	private land!: HTMLCanvasElement;
@@ -30,6 +32,7 @@ export class Ground {
 		this.map = map;
 		this.T = THEMES[look];
 		this.grid = grid;
+		this.deep = gorges(L, map);
 		this.texture();
 		this.wash();
 	}
@@ -49,6 +52,12 @@ export class Ground {
 		if (old.terrain !== map.terrain) {
 			map.terrain.forEach((t, i) => t !== old.terrain[i] && hit.add(i));
 			if (hit.size) this.wash();
+			// A gorge changes as a whole when its land grows or shrinks.
+			const before = this.deep;
+			this.deep = gorges(this.L, map);
+			const same = (a: Gorge, b: Gorge) => a.kind === b.kind && a.hexes.join() === b.hexes.join();
+			for (const x of before) if (!this.deep.some((y) => same(x, y))) x.hexes.forEach((h) => hit.add(h));
+			for (const x of this.deep) if (!before.some((y) => same(x, y))) x.hexes.forEach((h) => hit.add(h));
 		}
 		if (old.rivers !== map.rivers)
 			for (const r of [...Object.values(old.rivers), ...Object.values(map.rivers)])
@@ -196,15 +205,24 @@ export class Ground {
 				g.fill();
 			}
 		}
-		this.rivers(g, new Set(wide));
+		const near = new Set(wide);
+		const joined = new Set<number>();
+		for (const x of this.deep) {
+			if (!x.hexes.some((h) => near.has(h))) continue;
+			drawGorge(g, T, x);
+			x.hexes.forEach((h) => joined.add(h));
+		}
+		this.rivers(g, near);
 		const items: [number, () => void][] = [];
 		for (const i of wide) {
 			const t = map.terrain[i];
 			const at = { x: L.x[i], y: L.y[i], r: Math.floor(i / L.w) };
 			const q = () => rng(i * 31 + 7);
 			if (t === 'volcano') items.push([at.y + 22, () => INK.volcano(g, q(), T, at)]);
-			if (t === 'canyon') items.push([at.y - 20, () => INK.rift(g, q(), T, at, 11, T.par ? T.paper : '#c98d62', 14)]);
-			if (t === 'chasm') items.push([at.y - 20, () => INK.rift(g, q(), T, at, 13, T.par ? '#3b2716' : '#2a2530', 7)]);
+			if (t === 'canyon' && !joined.has(i))
+				items.push([at.y - 20, () => INK.rift(g, q(), T, at, 11, T.par ? T.paper : '#c98d62', 14)]);
+			if (t === 'chasm' && !joined.has(i))
+				items.push([at.y - 20, () => INK.rift(g, q(), T, at, 13, T.par ? '#3b2716' : '#2a2530', 7)]);
 			const s = SYM[t];
 			if (!s) continue;
 			for (const [x, y, seed] of this.symbols(i)) {

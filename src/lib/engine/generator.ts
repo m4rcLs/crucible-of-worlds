@@ -1,4 +1,5 @@
 import { createNoise2D } from 'simplex-noise';
+import { mix } from './biomes.ts';
 import type { Climate, Terrain } from './catalog.ts';
 import { neighbours } from './hex.ts';
 import type { Game, GenSettings, WorldMap } from './types.ts';
@@ -100,6 +101,9 @@ export function generate(s: Pick<Game, 'settings' | 'lands'>, gen: GenSettings):
 	high.slice(0, count).forEach((i, n) => {
 		m.terrain[i] = n < count * 0.55 && ok.mountains ? 'mountains' : ok.hills ? 'hills' : m.terrain[i];
 	});
+
+	const plain = land === sea || land === 'sea' ? (ok.grass ? 'grass' : land) : land;
+	mix(m, plain, ok, gen.mixed ?? 0, seeded(gen.seed ^ 0x5bd1e995));
 
 	const water = (i: number) => m.terrain[i] === 'sea' || m.terrain[i] === 'coast' || m.terrain[i] === 'lake';
 	const sources = high.length ? high.slice(0, Math.max(count, 12)) : inner;

@@ -7,8 +7,7 @@
 	import { coordinate, mood } from '#lib/content/hex.ts';
 	import { stories, tales, touches } from '#lib/content/lore.ts';
 	import { has, TERRAINS } from '#lib/engine/catalog.ts';
-	import { zone } from '#lib/engine/hex.ts';
-	import { alive, carried, livingAvatars, refill, troopsOf, type Ref } from '#lib/engine/index.ts';
+	import { alive, carried, livingAvatars, nameless, refill, troopsOf, type Ref } from '#lib/engine/index.ts';
 	import { troopList } from '#lib/content/war.ts';
 	import { t } from '#lib/i18n.ts';
 	import { raceColor } from '#lib/colors.ts';
@@ -22,7 +21,7 @@
 	import Term from './Term.svelte';
 
 	/** Everything about one hex as text, and what can be done here. */
-	let { hex, onclose }: { hex: number; onclose?: () => void } = $props();
+	let { hex, onclose, onplace }: { hex: number; onclose?: () => void; onplace?: (hex: number) => void } = $props();
 	const lobby = getLobby();
 	const tool = getTool();
 	const view = getMapView();
@@ -37,6 +36,17 @@
 	const places = $derived(Object.values(m.places).filter((p) => p.hexes.includes(hex)));
 	const rivers = $derived(Object.values(m.rivers).filter((r) => r.hexes.includes(hex)));
 	const race = $derived(m.owner[hex] ? s.races[m.owner[hex]!] : undefined);
+	/** What belongs to the people of this place, to go there. */
+	const folk = $derived(
+		race
+			? ([
+					['cities', 'city', alive(s.cities).filter((x) => x.race === race.id)],
+					['armies', 'army', alive(s.armies).filter((x) => x.race === race.id)],
+					['orders', 'order', alive(s.orders).filter((x) => x.race === race.id)]
+				] as const)
+			: []
+	);
+	const go = (h: number) => (onplace ? onplace(h) : view()?.centre(h, true));
 	const history = $derived(
 		lobby.log
 			.filter((e) => e.seq >= s.startSeq && !e.data.quiet && e.type !== 'story' && touches(e, hex))
@@ -83,9 +93,7 @@
 						: 'land'
 	) as 'land';
 	function region() {
-		const wet = has(terrain, 'water');
-		const same = zone(m, hex, (i) => (wet ? has(m.terrain[i], 'water') : m.terrain[i] === terrain));
-		naming = { hexes: same, kind: areaKind, name: '' };
+		naming = { hexes: nameless(m, hex), kind: areaKind, name: '' };
 	}
 	async function save() {
 		if (!naming) return;
@@ -154,6 +162,44 @@
 			{#if m.shaped[hex]}<dt class="text-muted">{t('shaped_by')}</dt>
 				<dd>{s.seats[m.shaped[hex]!]?.name}</dd>{/if}
 		</dl>
+
+		{#if race}
+			<section class="well p-3" aria-label={t('race')} style:border-color={raceColor(s, race.id)}>
+				{@render head(
+					'race',
+					race.creators[0] ?? null,
+					race.name,
+					lore('race', race.id),
+					[
+						race.kind === 'custom' ? race.custom : t(`kind_${race.kind}`),
+						race.parent && s.races[race.parent] && t('people_of', { name: s.races[race.parent].name }),
+						mood(race.align)
+					]
+						.filter(Boolean)
+						.join(' · ')
+				)}
+				{#each folk as [key, icon, list] (key)}
+					{#if list.length}
+						<p class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+							<Icon name={icon} size={14} /><span class="text-muted">{t(key)}:</span>
+							{#each list as x (x.id)}<button type="button" class="underline" onclick={() => go(x.hex)}>
+									{x.name}
+								</button>{/each}
+						</p>
+					{/if}
+				{/each}
+				{#if lobby.mine}
+					<div class="mt-2 flex flex-wrap gap-1.5">
+						<button type="button" class="btn small" onclick={() => start('commandRace', { race: race.id })}>
+							{t('power_commandRace')}
+						</button>
+						<button type="button" class="btn small" onclick={() => start('advance', {}, `race:${race.id}`)}>
+							{t('power_advance')}
+						</button>
+					</div>
+				{/if}
+			</section>
+		{/if}
 
 		{#if lines.length}
 			<section aria-label={t('hex_stories')}>
@@ -335,9 +381,9 @@
 							</button>
 						</li>{/each}
 				</ul>
-				<button type="button" class="btn small mt-1.5" onclick={region}>
-					<Icon name="pen" size={14} />{t('name_region')}
-				</button>
+				{#if !places.some((p) => p.region)}<button type="button" class="btn small mt-1.5" onclick={region}>
+						<Icon name="pen" size={14} />{t('name_region')}
+					</button>{/if}
 			</section>
 		{/if}
 		{#if history.length}

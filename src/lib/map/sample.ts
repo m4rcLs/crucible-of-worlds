@@ -14,6 +14,9 @@ export function tile(terrain: Terrain, look: Look): string {
 	if (old) return old;
 	const L = new Layout(3, 3, 10);
 	const map = emptyMap(3, 3, 1, terrain, 'temperate');
+	// Seen from close by, a gorge only shows with land beside it.
+	if (terrain === 'canyon' || terrain === 'chasm')
+		map.terrain = map.terrain.map((t, i) => (Math.floor(i / 3) === 1 ? t : 'grass'));
 	const ground = new Ground(L, map, look, false);
 	const [c, g] = sheet(R * 2, R * 2, 2);
 	const [x, y] = [L.x[4], L.y[4]];

@@ -97,7 +97,7 @@ export function defaults(): Settings {
 	};
 }
 
-const LIMITS: Record<string, [number, number]> = {
+export const LIMITS: Record<string, [number, number]> = {
 	'map.w': [10, 60],
 	'map.h': [8, 40],
 	'map.factor': [1, 10],
