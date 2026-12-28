@@ -23,7 +23,10 @@
 		alive,
 		areaSteps,
 		cityAgent,
+		cityAt,
 		duration,
+		find,
+		followers,
 		refill,
 		enemiesAt,
 		livingAvatars,
@@ -132,6 +135,12 @@
 		// The style of the race is stored with it, so it has to be part of the action.
 		if ((key === 'createRace' || key === 'createSubrace') && !a.style && styleNow !== 'world') a.style = styleNow;
 	});
+	/** Cities and orders that can change together with their people. */
+	const along = $derived(
+		tool.target.startsWith('race:') ? followers(s, tool.target.slice(5)).map((r) => find(s, r).name as string) : []
+	);
+	/** Someone else lives here already, so a new people gets no city. */
+	const crowded = $derived(tool.hexes.length > 0 && (!!s.map!.owner[tool.hexes[0]] || !!cityAt(s, tool.hexes[0])));
 	const pledges = $derived(Object.values(s.seats).filter((p) => p.pledge?.to === me && !p.removed));
 	const inside = $derived.by(() => {
 		if (key !== 'catastrophe') return [];
@@ -326,6 +335,17 @@
 				<button type="button" class="btn small ml-1" onclick={() => (picking = true)}>{t('change')}</button>
 			</p>
 			{@render naming('people')}
+			{#if key === 'createRace' && s.settings.rules.firstCity}
+				{#if crowded}<p class="hint">{t('first_city_none')}</p>
+				{:else}<NameField
+						bind:value={a.city}
+						kind="place"
+						style={styleNow}
+						label={t('first_city')}
+						optional
+						plain
+					/>{/if}
+			{/if}
 			{@render choose('align', t('alignment'), [
 				[-1, t('towards_chaotic')],
 				[0, t('neutral')],
@@ -422,6 +442,15 @@
 				label={t('target')}
 				filter={(x, k) => k !== 'avatar' || x.alive}
 			/>
+			{#if s.settings.rules.wholePeople && along.length}
+				<label class="flex items-start gap-2">
+					<input type="checkbox" class="accent-accent mt-1 size-4 shrink-0" bind:checked={a.whole} />
+					<span>
+						{t('align_whole', { n: along.length })}
+						<span class="hint block">{along.join(', ')}</span>
+					</span>
+				</label>
+			{/if}
 		{:else if key === 'advance'}
 			<ThingSelect bind:value={tool.target} types={['race', 'city']} label={t('target')} />
 			{@render naming(a.sea ? 'ships' : a.military ? 'war' : 'advance', false, t('advance_name'))}

@@ -1,7 +1,7 @@
 import { AREAS } from './hex.ts';
 import type { CostKey } from './settings.ts';
 import type { Action, CostItem, Game, SeatId } from './types.ts';
-import { find, leaning } from './query.ts';
+import { find, followers, FOLLOWERS_MAX, leaning } from './query.ts';
 
 const base = (s: Game, key: CostKey): CostItem => ({ key, value: s.settings.costs[key][s.age] });
 
@@ -67,7 +67,10 @@ export function cost(s: Game, seat: SeatId, a: Action): CostItem[] {
 		}
 		case 'align': {
 			const race = a.target?.t === 'race';
-			return [base(s, a.dir > 0 ? (race ? 'purifyRace' : 'purifyCity') : race ? 'corruptRace' : 'corruptCity')];
+			const items = [base(s, a.dir > 0 ? (race ? 'purifyRace' : 'purifyCity') : race ? 'corruptRace' : 'corruptCity')];
+			const n = race && a.whole && s.settings.rules.wholePeople ? followers(s, a.target.id).length : 0;
+			if (n) items.push({ key: 'followers', value: Math.min(n, FOLLOWERS_MAX), params: { n } });
+			return items;
 		}
 		case 'createRace': {
 			const items = [base(s, 'createRace')];

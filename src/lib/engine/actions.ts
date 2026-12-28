@@ -6,6 +6,7 @@ import {
 	cityAgent,
 	cityAt,
 	find,
+	followers,
 	hexesOf,
 	leaning,
 	livingAvatars,
@@ -117,7 +118,7 @@ function atPlace(s: Game, a: Action, hex: number | null, race: string | null) {
 	need(near || (race && s.map!.owner[v.hex] === race), 'avatarFar', { name: v.name });
 }
 
-function addRace(tx: Tx, seat: SeatId, a: Action, parent: string | null) {
+function addRace(tx: Tx, seat: SeatId, a: Action, parent: string | null): string {
 	const s = tx.s;
 	const hex = hexOk(s, a.hex);
 	const name = nameOf(a.name);
@@ -191,6 +192,7 @@ function addRace(tx: Tx, seat: SeatId, a: Action, parent: string | null) {
 		tx.set(`avatars.${a.via}.madeRace`, true);
 		levelUp(tx, a.via);
 	}
+	return id;
 }
 
 function foundCity(tx: Tx, seat: SeatId, a: Action, race: string) {
@@ -604,9 +606,29 @@ const run: Record<string, (tx: Tx, seat: SeatId, a: Action) => void> = {
 			need(ref.t === 'city', 'target');
 			atPlace(tx.s, a, x.hex, null);
 		}
-		once(tx, [`align:${ref.id}`]);
+		// Its cities and orders move along, as one single deed.
+		const along = a.whole && ref.t === 'race' && tx.s.settings.rules.wholePeople ? followers(tx.s, ref.id) : [];
+		once(
+			tx,
+			[ref, ...along].map((r) => `align:${r.id}`)
+		);
+		const names = along.map((r) => {
+			const y = find(tx.s, r);
+			put(tx, r, 'align', y.align + dir);
+			tx.set(`swing.${r.id}`, dir);
+			return y.name;
+		});
 		put(tx, ref, 'align', x.align + dir);
-		tx.log('align', { dir, name: x.name, kind: ref.t, value: x.align + dir, ref, hex: x.hex ?? x.home, ...note(a) });
+		tx.log('align', {
+			dir,
+			name: x.name,
+			kind: ref.t,
+			value: x.align + dir,
+			ref,
+			hex: x.hex ?? x.home,
+			...(names.length ? { along: names } : {}),
+			...note(a)
+		});
 	},
 	createRace(tx, seat, a) {
 		if (a.via) {
@@ -614,7 +636,12 @@ const run: Record<string, (tx: Tx, seat: SeatId, a: Action) => void> = {
 			need(!tx.s.avatars[a.via].madeRace, 'raceOnce');
 			atPlace(tx.s, a, hexOk(tx.s, a.hex), null);
 		}
-		addRace(tx, seat, a, null);
+		const id = addRace(tx, seat, a, null);
+		const race = tx.s.races[id];
+		const free = tx.s.map!.owner[race.home] === race.id && !cityAt(tx.s, race.home);
+		if (!tx.s.settings.rules.firstCity || !free) return;
+		const city = { do: 'commandRace', hex: race.home, name: text(a.city, 60) || race.name, reason: a.reason };
+		foundCity(tx, seat, city, race.id);
 	},
 	createSubrace(tx, seat, a) {
 		addRace(tx, seat, a, thing<{ id: string }>(tx.s, 'race', a.parent).id);

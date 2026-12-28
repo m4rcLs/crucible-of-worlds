@@ -2,11 +2,12 @@ import { has } from './catalog.ts';
 import { neighbours } from './hex.ts';
 import { alive, members, players } from './query.ts';
 import { Reject, Tx } from './tx.ts';
-import type { Pending, Seat } from './types.ts';
+import type { Pending, Seat, SeatId } from './types.ts';
 import { perform } from './actions.ts';
 import { arrive } from './battle.ts';
 import { dealGods, reveal } from './gods.ts';
 import { layGoals } from './goals.ts';
+import { acting, finishPart, together } from './turns.ts';
 import { price } from './watch.ts';
 
 /** Average power of the players already in the game, for late joiners (D-32). */
@@ -53,16 +54,17 @@ export function startRound(tx: Tx) {
 		}
 		return [...by.entries()].sort((a, b) => b[0] - a[0]).flatMap(([, g]) => sort(g, depth + 1));
 	};
-	let order = sort(all).map((p) => p.id);
+	let order = (together(s) ? all : sort(all)).map((p) => p.id);
 	if (s.settings.turns.gmFirst && s.gm && order.includes(s.gm)) order = [s.gm, ...order.filter((x) => x !== s.gm)];
 	tx.set('order', order);
-	tx.set('active', 0);
+	tx.set('active', together(s) ? -1 : 0);
 	tx.set('rolls', rolls);
 	freshTurn(tx);
 	tx.log('round', { rolls: Object.fromEntries(Object.entries(rolls).map(([k, r]) => [k, r])), order }, { seat: null });
 }
 
 function freshTurn(tx: Tx) {
+	if (together(tx.s)) tx.set('parts', {});
 	tx.set('used', []);
 	tx.set('deeds', {});
 	tx.set('undo', []);
@@ -75,14 +77,21 @@ function freshTurn(tx: Tx) {
 	if (tx.s.goals) tx.set('goals.done', false);
 }
 
-export function endTurn(tx: Tx, how: 'done' | 'skipped' | 'left' = 'done') {
-	const id = tx.s.order[tx.s.active];
+export function endTurn(tx: Tx, how: 'done' | 'skipped' | 'left' = 'done', id: SeatId = tx.s.order[tx.s.active]) {
 	const p = tx.s.seats[id];
 	if (p) {
 		const { low, lowMax } = tx.s.settings.power;
 		const bonus = p.power <= low ? Math.min(lowMax, p.low + 1) : 0;
 		tx.set(`seats.${id}.low`, bonus);
 		tx.log('endTurn', { how, power: p.power, bonus }, { seat: id });
+	}
+	if (together(tx.s)) {
+		finishPart(tx, id, p?.low ?? 0);
+		if (acting(tx.s).length) return;
+		tx.set('acts', []);
+		freshTurn(tx);
+		endRound(tx);
+		return;
 	}
 	if (tx.s.acts.length)
 		tx.set(

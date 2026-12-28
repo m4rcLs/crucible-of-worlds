@@ -26,7 +26,7 @@
 
 {#if show}
 	<div class="ribbon cloth" aria-hidden="true">
-		<span><Badge seat={lobby.seat} size={28} />{t('your_turn')}</span>
+		<span><Badge seat={lobby.seat} size={28} />{t(lobby.together ? 'all_turn' : 'your_turn')}</span>
 	</div>
 {/if}
 

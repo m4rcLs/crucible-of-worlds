@@ -53,7 +53,9 @@
 					{roll.dice.join(' + ')}{roll.bonus ? ` + ${roll.bonus}` : ''}{roll.goal ? ` + ${roll.goal}` : ''}
 				</span>{/if}
 		</div>
-		{#if !lobby.mine && now}<p class="hint mb-3">{t('not_your_turn', { name: s.seats[now].name })}</p>{/if}
+		{#if !lobby.mine && lobby.together && lobby.waiting.length && lobby.seat?.inGame}<p class="hint mb-3">
+				{t('finished_wait')}
+			</p>{:else if !lobby.mine && now}<p class="hint mb-3">{t('not_your_turn', { name: s.seats[now].name })}</p>{/if}
 		{#if !lobby.seat?.inGame}<p class="hint mb-3">{t('waiting_round')}</p>{/if}
 		{#if tips.length}
 			<section class="well !border-accent/40 !bg-accent/8 mb-4 p-3">

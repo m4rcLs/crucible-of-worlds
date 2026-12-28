@@ -1,6 +1,15 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import * as webpush from 'web-push';
-import { activeSeat, teller, type Game, type GameEvent, type Lang, type SeatId } from '#lib/engine/index.ts';
+import {
+	acting,
+	activeSeat,
+	teller,
+	together,
+	type Game,
+	type GameEvent,
+	type Lang,
+	type SeatId
+} from '#lib/engine/index.ts';
 import { sentence } from '#lib/content/chronicle.ts';
 import { t as text } from '#lib/i18n.ts';
 import { discordUser } from '#lib/shared.ts';
@@ -50,10 +59,11 @@ type Notice = { seat: SeatId; kind: string; key: string; params: Record<string, 
 export function notices(before: Game, after: Game, events: GameEvent[]): Notice[] {
 	const out: Notice[] = [];
 	const by = events[0]?.seat;
-	const now = activeSeat(after);
 	const world = { world: after.name };
-	if (now && (now !== activeSeat(before) || before.round !== after.round))
-		out.push({ seat: now, kind: 'turn', key: 'push_turn', params: world });
+	const old = acting(before);
+	const key = together(after) ? 'push_round' : 'push_turn';
+	for (const seat of acting(after))
+		if (before.round !== after.round || !old.includes(seat)) out.push({ seat, kind: 'turn', key, params: world });
 	const next = teller(after)?.seat;
 	if (next && next !== teller(before)?.seat)
 		out.push({ seat: next, kind: 'turn', key: 'push_epilogue', params: world });
@@ -149,13 +159,18 @@ async function discord(id: string, before: Game, s: Game, events: GameEvent[]) {
 	if (!hook) return;
 	const wanted: string[] = JSON.parse(hook.events);
 	const lines = events.filter((e) => wanted.includes(KIND[e.type]) && !e.data.quiet).map((e) => sentence(e, s, s.lang));
-	const next = notices(before, s, events).find((n) => n.kind === 'turn')?.seat;
-	const now = events.some((e) => e.type === 'endTurn' || e.type === 'round') ? activeSeat(s) : undefined;
-	const turn = wanted.includes('turn') ? (next ?? now) : undefined;
-	if (turn) lines.push(text('discord_msg_turn', { name: s.seats[turn].name }, s.lang));
+	const turn = wanted.includes('turn');
+	const next = turn ? notices(before, s, events).filter((n) => n.kind === 'turn') : [];
+	if (together(s) && acting(s).length) {
+		if (turn && events.some((e) => e.type === 'round')) lines.push(text('discord_msg_round', {}, s.lang));
+	} else {
+		const now = events.some((e) => e.type === 'endTurn' || e.type === 'round') ? activeSeat(s) : undefined;
+		const seat = next[0]?.seat ?? now;
+		if (turn && seat) lines.push(text('discord_msg_turn', { name: s.seats[seat].name }, s.lang));
+	}
 	await postDiscord(unseal(hook.address), s.name, lines, `${publicOrigin()}/l/${id}`, {
-		user: next && turn ? discordOf(next) : null,
-		text: text('push_turn', {}, s.lang)
+		users: next.map((n) => discordOf(n.seat)).filter((x) => x !== null),
+		text: text(together(s) ? 'push_round' : 'push_turn', {}, s.lang)
 	});
 }
 /** The Discord user a player wants to be mentioned as. */
@@ -168,19 +183,20 @@ export async function postDiscord(
 	world: string,
 	lines: string[],
 	url: string,
-	ping?: { user: string | null; text: string }
+	ping?: { users: string[]; text: string }
 ): Promise<boolean> {
 	const to = discordAddress(address);
 	if (!to || !lines.length) return false;
+	const users = [...new Set(ping?.users ?? [])];
 	const r = await fetch(to, {
 		method: 'POST',
 		redirect: 'error',
 		signal: AbortSignal.timeout(10_000),
 		headers: { 'content-type': 'application/json' },
-		// Pings only the one player who asked for it, whatever players put into names.
+		// Pings only players who asked for it, whatever players put into names.
 		body: JSON.stringify({
-			...(ping?.user && { content: `<@${ping.user}> ${ping.text}` }),
-			allowed_mentions: { parse: [], ...(ping?.user && { users: [ping.user] }) },
+			...(users.length && { content: `${users.map((x) => `<@${x}>`).join(' ')} ${ping!.text}` }),
+			allowed_mentions: { parse: [], ...(users.length && { users }) },
 			embeds: [{ title: world.slice(0, 200), url, description: lines.join('\n').slice(0, 3900) }]
 		})
 	});

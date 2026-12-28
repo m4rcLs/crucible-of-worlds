@@ -1,8 +1,11 @@
 import { createContext } from 'svelte';
 import {
+	acting,
 	activeSeat,
 	evolve,
 	members,
+	together,
+	turnOf,
 	type Command,
 	type Game,
 	type GameEvent,
@@ -57,7 +60,8 @@ export async function api(path: string, method: 'GET' | 'POST' | 'DELETE' = 'GET
 /** The world as this browser knows it, kept up to date by the server. */
 export class Lobby {
 	readonly id: string;
-	s = $state.raw<Game>(null!);
+	/** The world as the server sends it. */
+	private world = $state.raw<Game>(null!);
 	log = $state.raw<LogEntry[]>([]);
 	chat = $state.raw<ChatLine[]>([]);
 	present = $state.raw<SeatId[]>([]);
@@ -79,11 +83,18 @@ export class Lobby {
 	private fading = new Map<SeatId, ReturnType<typeof setTimeout>>();
 	private next: { x: number; y: number; tap: boolean } | null = null;
 	private sending = false;
+	/** The world with the own turn, which matters when everyone plays at once. */
+	s = $derived(turnOf(this.world, this.me));
 	seq = 0;
 	private source: EventSource | null = null;
 	private closed = false;
 
 	mine = $derived(!!this.me && activeSeat(this.s) === this.me);
+	/** Who can act now, and whether that is everyone at once. */
+	acting = $derived(acting(this.s));
+	together = $derived(together(this.s));
+	/** The others who still play this round. */
+	waiting = $derived(this.acting.filter((id) => id !== this.me));
 	seat = $derived(this.me ? this.s.seats[this.me] : undefined);
 	isHost = $derived(!!this.me && this.s.host === this.me);
 	isLead = $derived(!!this.me && (this.s.host === this.me || this.s.gm === this.me));
@@ -94,7 +105,7 @@ export class Lobby {
 		this.take(first);
 	}
 	private take(x: Snapshot) {
-		this.s = x.state;
+		this.world = x.state;
 		this.seq = x.seq;
 		this.log = x.log;
 		this.chat = x.chat;
@@ -151,9 +162,9 @@ export class Lobby {
 				const next = m.events.filter((e) => e.seq > this.seq);
 				if (!next.length) return;
 				if (next[0].seq !== this.seq + 1) return void this.reload();
-				let s = this.s;
+				let s = this.world;
 				for (const e of next) s = evolve(s, e);
-				this.s = s;
+				this.world = s;
 				this.seq = next.at(-1)!.seq;
 				this.log = [...this.log, ...next.filter(known).map(({ p: _p, ...rest }) => rest)];
 				this.fresh = next;
@@ -165,7 +176,7 @@ export class Lobby {
 				if (last <= this.seq) return;
 				if (m.events[0].cmd !== this.seq + 1) return void this.reload();
 				// The rest of the world stays the very same, so nothing on the page starts anew.
-				this.s = keep(this.s, m.state);
+				this.world = keep(this.world, m.state);
 				this.seq = last;
 				this.log = [
 					...this.log.filter((e) => e.keep || e.seq < m.from),

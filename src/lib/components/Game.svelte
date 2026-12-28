@@ -66,7 +66,11 @@
 	});
 	/** The panels take their places, unless the whole page is just being turned. */
 	const enter = !ui.turning;
-	const turn = $derived(activeSeat(s));
+	const turn = $derived(lobby.together ? null : activeSeat(s));
+	/** Players who have finished while others still play. */
+	const finished = $derived(
+		lobby.together && lobby.acting.length ? s.order.filter((id) => !lobby.acting.includes(id)) : []
+	);
 	const votes = $derived(
 		Object.values(s.votes).filter(
 			(v) => lobby.me && v.eligible.includes(lobby.me) && v.ballots[lobby.me] === undefined && v.subject.k !== 'bonus'
@@ -193,6 +197,7 @@
 						></span>
 					</span>
 					<span class="max-w-24 truncate text-sm max-xl:hidden">{p.name}</span>
+					{#if finished.includes(id)}<Icon name="check" size={14} label={t('has_finished')} />{/if}
 					<span class="text-sm font-semibold"><Points><Count value={p.power} /></Points></span>
 				</li>
 			{/each}

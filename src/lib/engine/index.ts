@@ -9,6 +9,7 @@ import { generate } from './generator.ts';
 import { activeSeat, find, members, players, TABLE } from './query.ts';
 import { endTurn, startRound } from './rounds.ts';
 import { sizeFor } from './hex.ts';
+import { acting, enter, together } from './turns.ts';
 import { cleanSetting, defaults, linked, isSize, readSettings } from './settings.ts';
 import { need, Reject, Tx } from './tx.ts';
 import type { Action, Command, Context, Decision, Game, Lang, Phase, SeatId, Subject, WorldMap } from './types.ts';
@@ -69,6 +70,7 @@ export function newGame(name: string, lang: Lang): Game {
 		swing: {},
 		prophecies: {},
 		epilogue: null,
+		parts: {},
 		used: [],
 		deeds: {},
 		undo: [],
@@ -161,7 +163,7 @@ function fit(tx: Tx, anew = false) {
 function removeSeat(tx: Tx, id: SeatId, kicked: boolean) {
 	const s = tx.s;
 	const p = s.seats[id];
-	const turn = activeSeat(s) === id;
+	const turn = acting(s).includes(id);
 	const paletteTurn = s.phase === 'palette' && !s.palette.done && s.palette.order[s.palette.turn] === id;
 	tx.set(`seats.${id}.removed`, true);
 	tx.set(`seats.${id}.pledge`, null);
@@ -185,7 +187,7 @@ function removeSeat(tx: Tx, id: SeatId, kicked: boolean) {
 			tryRoll(tx, b.id);
 		}
 	}
-	if (turn && members(tx.s).length) endTurn(tx, 'left');
+	if (turn && members(tx.s).length) endTurn(tx, 'left', id);
 	if (teller(tx.s)?.seat === id) nextTeller(tx);
 	if (inSetup(tx.s) && members(tx.s).length) checkReady(tx);
 }
@@ -413,16 +415,18 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		cast(tx, String(c.vote), me(tx), typeof c.option === 'number' ? c.option : c.yes === true);
 	},
 	/** Host and GM can skip an absent player directly. */
-	skip(tx) {
+	skip(tx, c) {
 		lead(tx);
-		need(activeSeat(tx.s), 'notNow');
-		endTurn(tx, 'skipped');
+		const seat = together(tx.s) ? c.seat : activeSeat(tx.s);
+		need(acting(tx.s).includes(seat), 'notNow');
+		endTurn(tx, 'skipped', seat);
 	},
 	timeout(tx) {
 		need(tx.ctx.seat === null, 'bad');
 		const hours = tx.s.settings.turns.timer;
-		need(hours && activeSeat(tx.s) && tx.ctx.now - tx.s.turnAt >= hours * 3_600_000, 'notNow');
-		endTurn(tx, 'skipped');
+		const late = acting(tx.s);
+		need(hours && late.length && tx.ctx.now - tx.s.turnAt >= hours * 3_600_000, 'notNow');
+		for (const id of late) endTurn(tx, 'skipped', id);
 	},
 	act(tx, c) {
 		const id = me(tx);
@@ -517,6 +521,16 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 	endTurn(tx) {
 		need(activeSeat(tx.s) === me(tx), 'notYourTurn');
 		endTurn(tx);
+	},
+	/** Whoever has finished can go on, as long as the others still play. */
+	resume(tx) {
+		const id = me(tx);
+		need(together(tx.s) && acting(tx.s).length, 'notNow');
+		const p = tx.s.parts[id];
+		need(p?.done, 'notNow');
+		tx.set(`seats.${id}.low`, p.low ?? 0);
+		tx.set(`parts.${id}.done`, false);
+		tx.log('resume', { quiet: true });
 	},
 	undo(tx) {
 		const id = me(tx);
@@ -722,7 +736,9 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		if (skip) tx.log('epilogueSkip', { quiet: true }, { seat: now.seat });
 	}
 };
-const turnNumber = (s: Game) => s.round * 100 + (s.stage === 'turns' ? s.active : 99);
+const turnNumber = (s: Game) => s.round * 100 + (s.stage !== 'turns' ? 99 : together(s) ? 0 : s.active);
+/** Commands that belong to the own turn. */
+const OWN_TURN = new Set(['act', 'hurry', 'endTurn', 'undo', 'fulfil', 'prophecy']);
 export const commandKeys = Object.keys(commands);
 
 /** Checks a map from a world file completely before it is used. */
@@ -777,7 +793,11 @@ export function decide(state: Game, command: Command, ctx: Context): Decision {
 	try {
 		need(command && Object.hasOwn(commands, command.do ?? ''), 'bad');
 		const tx = new Tx(state, { ...ctx });
+		if (OWN_TURN.has(command.do)) enter(tx, ctx.seat);
 		commands[command.do](tx, command);
+		// Undoing would take back what someone else has done since, so it ends here.
+		if (together(tx.s) && tx.s.undo.length && ctx.seat !== activeSeat(tx.s) && tx.events.some((e) => !e.keep))
+			tx.set('undo', []);
 		return { ok: true, events: tx.finish(), state: tx.s };
 	} catch (e) {
 		if (e instanceof Reject) return { ok: false, code: e.code, params: e.params };
@@ -793,6 +813,7 @@ export function tryAction(state: Game, seat: SeatId, action: Action): Decision {
 export * from './types.ts';
 export * from './cost.ts';
 export * from './query.ts';
+export { acting, together, turnOf } from './turns.ts';
 export * from './explain.ts';
 export { chosen, options } from './votes.ts';
 export { choosing, drawn, godOf, GODS, reward, share, teller } from './gods.ts';

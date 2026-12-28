@@ -5,6 +5,7 @@ import { need, Tx } from './tx.ts';
 import type { SeatId, Subject, Vote } from './types.ts';
 import { endTurn, startRound } from './rounds.ts';
 import { tryRoll } from './battle.ts';
+import { acting, together } from './turns.ts';
 
 const setup = new Set(['preset', 'kind', 'terrain', 'climate', 'landPreset', 'default']);
 /** Here players can want different things. Each picks one, and the most wanted wins. */
@@ -42,10 +43,10 @@ function check(tx: Tx, x: Subject) {
 			need(!x.terrain || s.lands.terrains[x.terrain], 'terrainForbidden', { terrain: x.terrain });
 			return need(!x.climate || s.lands.climates[x.climate], 'climateForbidden', { climate: x.climate });
 		case 'setting':
-			need(!isSize(x.path), 'bad');
+			need(!isSize(x.path) && x.path !== 'turns.together', 'bad');
 			return need(cleanSetting(x.path, x.value) !== undefined, 'bad');
 		case 'skip':
-			return need(s.phase === 'playing' && s.stage === 'turns' && s.order[s.active] === x.seat, 'notTheirTurn');
+			return need(acting(s).includes(x.seat), 'notTheirTurn');
 		case 'host':
 			return need(s.seats[x.seat] && !s.seats[x.seat].removed && s.host !== x.seat, 'bad');
 		case 'reopen':
@@ -219,7 +220,8 @@ function bonus(tx: Tx, x: Extract<Subject, { k: 'bonus' }>, on: boolean) {
 
 /** Takes back everything from this command on. The state itself is rebuilt from the history. */
 export function takeBack(tx: Tx, from: number, why: string, reason = '', by: SeatId | null = tx.ctx.seat) {
-	tx.set('turnAt', tx.ctx.now);
+	// The time of the others does not start again when one player undoes something.
+	if (why !== 'self' || !together(tx.s)) tx.set('turnAt', tx.ctx.now);
 	// Undoing something oneself is no news. What the group takes back stays in the chronicle.
 	const told = why === 'self' ? { quiet: true } : tx.ctx.entry?.(from);
 	const e = tx.log('undo', { from, why, reason, ...told }, { seat: by });
@@ -268,7 +270,7 @@ function apply(tx: Tx, x: Subject, by: SeatId | null) {
 			dropEntry(tx, x.id);
 			break;
 		case 'skip':
-			if (s.order[s.active] === x.seat) endTurn(tx, 'skipped');
+			if (acting(s).includes(x.seat)) endTurn(tx, 'skipped', x.seat);
 			break;
 		case 'host':
 			tx.set('host', x.seat);

@@ -216,6 +216,16 @@
 
 	<section>
 		<h3 class="mb-1">{t('pace')}</h3>
+		<label class="mb-3 flex items-start gap-2.5">
+			<input
+				type="checkbox"
+				class="accent-accent mt-1 size-5 shrink-0"
+				disabled={off}
+				checked={set.turns.together}
+				onchange={(e) => save(['turns.together', e.currentTarget.checked])}
+			/>
+			<span>{t('set_turns_together')}<span class="hint block">{t('together_note')}</span></span>
+		</label>
 		<label class="label" for="timer">{t('set_turns_timer')}</label>
 		<select
 			id="timer"

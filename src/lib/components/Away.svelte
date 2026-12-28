@@ -34,7 +34,11 @@
 		<p class="hint mb-3">
 			{t('away_last', { when: ago() })}{#if news.rounds}&nbsp;· {t('away_rounds', { n: news.rounds })}{/if}
 		</p>
-		{#if lobby.mine}<p class="mb-3 font-semibold">{t('your_turn')}</p>
+		{#if lobby.mine}<p class="mb-3 font-semibold">{t(lobby.together ? 'all_turn' : 'your_turn')}</p>
+		{:else if lobby.together && lobby.waiting.length}<p class="mb-3">
+				{t('still_playing')}
+				{lobby.waiting.map((id) => s.seats[id].name).join(', ')}
+			</p>
 		{:else if activeSeat(s)}<p class="mb-3">{t('not_your_turn', { name: s.seats[activeSeat(s)!].name })}</p>{/if}
 		<ul class="space-y-1">
 			{#each news.lines as { e, mine }, i (e.seq)}

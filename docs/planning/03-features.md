@@ -63,6 +63,7 @@ Release **1.0** is the first public version (after M8). **Later** features have 
 | F-39 | Avatar levels, bonuses, equipped artifacts and duels | 1.0 |
 | F-40 | City size | 1.0 |
 | F-44 | Optional terrain, climate and alignment rules, individually switchable | 1.0 |
+| F-49 | Everyone plays at once, a people begins with a city, purify or corrupt a whole people | Built, off by default |
 | F-47 | Three name suggestions wherever something is named, always editable | 1.0 |
 | F-48 | 24 naming styles with description and live examples, chosen per race | 1.0 |
 | F-41 | HellMarch battles, loose, with odds shown in simple words | Built (M9), off by default |

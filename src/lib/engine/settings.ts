@@ -38,7 +38,7 @@ export const optionalRules = [
 	'spread'
 ] as const;
 /** Additions of our own, not from the rulebook (docs/table-rules.md). */
-export const houseRules = ['gods', 'goals', 'orders'] as const;
+export const houseRules = ['gods', 'goals', 'orders', 'firstCity', 'wholePeople'] as const;
 export type HouseRule = (typeof houseRules)[number];
 export type OptionalRule = (typeof optionalRules)[number];
 
@@ -47,7 +47,8 @@ export interface Settings {
 	map: { w: number; h: number; auto: boolean; area: number; larger: boolean; factor: number };
 	ages: { min: number[]; free: number[]; years: number[] };
 	power: { start: number; low: number; lowMax: number; save: number };
-	turns: { gmFirst: boolean; timer: number; late: boolean };
+	/** Together means that everyone plays at once. It cannot change after the beginning. */
+	turns: { gmFirst: boolean; timer: number; late: boolean; together: boolean };
 	costs: Record<CostKey, number[]>;
 	extra: {
 		religious: number;
@@ -82,7 +83,7 @@ export function defaults(): Settings {
 		map: { w: 45, h: 30, auto: false, area: 3, larger: true, factor: 2 },
 		ages: { min: [5, 5, 5], free: [10, 10, 10], years: [500, 100, 5] },
 		power: { start: 0, low: 5, lowMax: 3, save: 0 },
-		turns: { gmFirst: false, timer: 0, late: true },
+		turns: { gmFirst: false, timer: 0, late: true, together: false },
 		costs: Object.fromEntries(costKeys.map((k) => [k, [...COSTS[k]]])) as unknown as Settings['costs'],
 		extra: { religious: 10, order: 5, avatar: 10, markup: 50, monstrous: 3, titanic: 8, hurry: 3, resurrectLevel: 1 },
 		limits: { alignOnce: true, armies: 1, deeds: 1, avatarRace: true, attackMin: 1, palette: 3 },

@@ -28,7 +28,7 @@ export const POST: RequestHandler = async (e) => {
 		state.name,
 		[t('discord_mention_hello', { name: state.seats[seat].name }, state.lang)],
 		`${publicOrigin()}/l/${id}`,
-		{ user, text: '' }
+		{ users: [user], text: '' }
 	).catch(() => false);
 	if (!works) error(400, 'webhook');
 	db.update(seats)

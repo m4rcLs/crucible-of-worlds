@@ -34,10 +34,10 @@
 	<table class="w-full text-sm">
 		<thead>
 			<tr class="text-muted text-left">
-				<th class="font-normal">{t('order_of_turns')}</th><th class="font-normal"><Points n={t('power_gain')} /></th><th
-					class="font-normal"
-				>
-					{t('initiative')}
+				<th class="font-normal">{t(lobby.together ? 'players' : 'order_of_turns')}</th><th class="font-normal">
+					<Points n={t('power_gain')} />
+				</th><th class="font-normal">
+					{#if !lobby.together}{t('initiative')}{/if}
 				</th>
 			</tr>
 		</thead>
@@ -47,9 +47,10 @@
 				<tr class="rise border-line border-t" style:--i={i + 1}>
 					<td class="py-1.5 pr-2">
 						<span class="flex items-center gap-2">
-							<span class="w-4 tabular-nums">{i + 1}.</span><Badge seat={s.seats[id]} size={20} /><span
-								class="truncate"
-							>
+							{#if !lobby.together}<span class="w-4 tabular-nums">{i + 1}.</span>{/if}<Badge
+								seat={s.seats[id]}
+								size={20}
+							/><span class="truncate">
 								{s.seats[id]?.name}
 							</span>
 						</span>

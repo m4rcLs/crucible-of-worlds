@@ -14,7 +14,7 @@
 	const groups: [string, string[]][] = [
 		['power', ['power.start', 'power.low', 'power.lowMax', 'power.save']],
 		['ages', [0, 1, 2].flatMap((a) => [`ages.min.${a}`, `ages.free.${a}`, `ages.years.${a}`])],
-		['turns', ['turns.gmFirst', 'turns.timer', 'turns.late']],
+		['turns', ['turns.together', 'turns.gmFirst', 'turns.timer', 'turns.late']],
 		['map', ['map.area', 'map.larger', 'map.factor']],
 		['extra', Object.keys(base.extra).map((k) => `extra.${k}`)],
 		['limits', Object.keys(base.limits).map((k) => `limits.${k}`)],
@@ -32,12 +32,13 @@
 </script>
 
 {#snippet edit(path: string, label = '')}
-	{@const v = get(set, path)}
 	{@const normal = get(base, path)}
+	{@const v = get(set, path) ?? normal}
+	{@const fixed = readonly || (propose && path === 'turns.together')}
 	{#if path === 'map.area'}
 		<select
 			class="field !w-20"
-			disabled={readonly}
+			disabled={fixed}
 			value={v}
 			aria-label={label}
 			onchange={(e) => save(path, Number(e.currentTarget.value))}
@@ -48,7 +49,7 @@
 		<input
 			type="checkbox"
 			class="accent-accent size-5 shrink-0"
-			disabled={readonly}
+			disabled={fixed}
 			checked={v}
 			aria-label={label}
 			onchange={(e) => save(path, e.currentTarget.checked)}
@@ -58,7 +59,7 @@
 			type="number"
 			class="field !w-20 text-right tabular-nums"
 			class:!border-accent={v !== normal}
-			disabled={readonly}
+			disabled={fixed}
 			value={v}
 			min="0"
 			aria-label={label}

@@ -11,6 +11,9 @@
 	const lobby = getLobby();
 	const s = $derived(lobby.s);
 	const turn = $derived(activeSeat(s));
+	/** Finished before the others, while everyone plays at once. */
+	const rest = $derived(lobby.together && !lobby.mine && lobby.waiting.length > 0);
+	const played = $derived(!!lobby.me && s.order.includes(lobby.me));
 	const power = $derived(lobby.seat?.power ?? 0);
 	const bonus = $derived(
 		power <= s.settings.power.low ? Math.min(s.settings.power.lowMax, (lobby.seat?.low ?? 0) + 1) : 0
@@ -64,7 +67,7 @@
 	{:else}
 		{#if lobby.mine}
 			<p class="flex-1 max-sm:basis-full sm:min-w-72">
-				<strong>{t('your_turn')}</strong>
+				<strong>{t(lobby.together ? 'all_turn' : 'your_turn')}</strong>
 				<span class="hint">
 					<Say text={t('keep_power', { n: points(power) })} />
 					{#if bonus}<Term id="lowbonus" text={t('keep_bonus', { n: bonus })} />{:else}<Term
@@ -72,7 +75,35 @@
 							text={t('keep_none')}
 						/>{/if}
 				</span>
+				{#if left !== null && lobby.together}<span class="hint">{t('timer_left', { n: left })}</span>{/if}
 			</p>
+		{:else if rest}
+			<div class="flex min-w-48 flex-1 flex-wrap items-center gap-x-3 gap-y-1 max-sm:basis-full">
+				{#if played}<strong>{t('you_finished')}</strong>{/if}
+				<span class="hint">{t('still_playing')}</span>
+				{#each lobby.waiting as id (id)}
+					{@const p = s.seats[id]}
+					<span class="flex items-center gap-1.5">
+						<Badge seat={p} size={22} />{p.name}
+						{#if lobby.isLead}<button
+								type="button"
+								class="btn small"
+								aria-label="{t('skip')}: {p.name}"
+								onclick={() => confirm(t('skip_confirm', { name: p.name })) && lobby.run({ do: 'skip', seat: id })}
+							>
+								{t('skip')}
+							</button>
+						{:else if lobby.me && !lobby.present.includes(id)}<button
+								type="button"
+								class="btn small"
+								onclick={() => lobby.run({ do: 'propose', subject: { k: 'skip', seat: id } })}
+							>
+								{t('propose_skip')}
+							</button>{/if}
+					</span>
+				{/each}
+				{#if left !== null}<span class="hint">{t('timer_left', { n: left })}</span>{/if}
+			</div>
 		{:else if turn}
 			<p class="flex min-w-48 flex-1 items-center gap-2">
 				<Badge seat={s.seats[turn]} size={22} />
@@ -120,12 +151,17 @@
 				type="button"
 				class="btn"
 				disabled={!s.undo.length || lobby.busy}
+				title={lobby.together ? t('undo_together') : undefined}
 				onclick={() => lobby.run({ do: 'undo' })}
 			>
 				<Icon name="undo" /><span class="max-sm:sr-only">{t('undo')}</span>
 			</button>
 			<button type="button" class="btn main glint" disabled={lobby.busy} onclick={() => lobby.run({ do: 'endTurn' })}>
-				{t('end_turn')}<Icon name="right" />
+				{t(lobby.together ? 'finish_round' : 'end_turn')}<Icon name={lobby.together ? 'check' : 'right'} />
+			</button>
+		{:else if rest && played}
+			<button type="button" class="btn" disabled={lobby.busy} onclick={() => lobby.run({ do: 'resume' })}>
+				{t('go_on')}
 			</button>
 		{/if}
 	{/if}

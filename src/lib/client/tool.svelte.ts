@@ -126,6 +126,7 @@ export class Tool {
 				a.do = 'align';
 				a.dir = this.key === 'purify' ? 1 : -1;
 				a.target = target;
+				if (target?.t !== 'race') delete a.whole;
 				break;
 			case 'advance':
 			case 'event':

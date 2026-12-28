@@ -45,10 +45,16 @@ Two hours with a real group in December 2026. The numbers are those of the group
 | 26 | Discord mentions | Players can enter their Discord user ID and are mentioned in the channel of the world when it is their turn. Direct messages would need a bot of our own |
 | 27 | One window at a time | A window opened from another one takes its place and has a "Back" button. Windows that open by themselves wait until the others are closed. On the map, the dice and the story question take turns |
 
-## Still open
+## Package 5: optional rules
 
-| Package | Content |
-|---|---|
-| 5: optional rules | 28 a people starts with a city, 29 purify or corrupt a whole people, 15 everyone plays at once |
+All three are off unless the group chooses them. The first two can also be proposed in a running world.
+
+| Nr. | Wish | What was done |
+|---|---|---|
+| 28 | A people begins with a city | Whoever creates a people gets a city of the lowest level at its home, at no extra price, with a name of its own. Not for a subrace, and not where somebody already lives |
+| 29 | Corrupting a people, its city and its cult costs too much | Its cities and orders can change together with it: the price of the people plus 1 for each, at most 3 more. In the Third Age, one city and one cult cost 5 instead of 7 |
+| 15 | Everyone plays at once | Chosen before the beginning (D-106). Everyone acts and says when they are finished; then battles and the new round follow. Whoever has finished can go on as long as others still play |
+
+## Still open
 
 Questions to the group: what 7 ("Power and Power Actions") meant, and whether 18 (avatar without a people) should stay possible.

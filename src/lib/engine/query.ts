@@ -41,6 +41,21 @@ export const cityAt = (s: Game, hex: number): City | undefined => alive(s.cities
 
 export const livingAvatars = (s: Game): Avatar[] => alive(s.avatars).filter((a) => a.alive);
 
+/** Cities and orders whose alignment moves along with their people, unless it has already moved this turn. */
+export const followers = (s: Game, race: string): Ref[] => {
+	const free = (x: { id: string; race: string }) => x.race === race && !s.used.includes(`align:${x.id}`);
+	return [
+		...alive(s.cities)
+			.filter((c) => c.level > 0 && free(c))
+			.map((c): Ref => ({ t: 'city', id: c.id })),
+		...alive(s.orders)
+			.filter(free)
+			.map((o): Ref => ({ t: 'order', id: o.id }))
+	];
+};
+/** Most that the followers of a people can add to its price. */
+export const FOLLOWERS_MAX = 3;
+
 /** Own order within the race, or own avatar in its territory. */
 export function raceAgent(s: Game, seat: SeatId, race: string): Ref | null {
 	const order = alive(s.orders).find((o) => o.by === seat && o.race === race);

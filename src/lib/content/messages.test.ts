@@ -190,6 +190,7 @@ describe('texts', () => {
 			'alignLand',
 			'align',
 			'endTurn',
+			'resume',
 			'voteEnd',
 			'eventMark',
 			'fate',

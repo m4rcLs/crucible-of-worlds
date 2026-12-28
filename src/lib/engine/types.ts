@@ -384,6 +384,8 @@ export interface Game {
 	swing: Record<string, number>;
 	prophecies: Record<string, Prophecy>;
 	epilogue: Epilogue | null;
+	/** The turns of the other players, if everyone plays at once. */
+	parts: Record<SeatId, Part>;
 	/** Limits that count per turn, such as "corrupt:r3". */
 	used: string[];
 	/** Free further mortal deeds, by avatar. */
@@ -393,6 +395,21 @@ export interface Game {
 	/** First event of the game itself. Nothing before it can be rolled back. */
 	startSeq: number;
 	nextId: number;
+}
+
+/** What counts for one player's turn, while someone else acted last. */
+export interface Part {
+	used: string[];
+	deeds: Game['deeds'];
+	/** How often each god was fed, and which hexes were changed or became rivers. */
+	turn: number[];
+	hexes: number[];
+	made: number[];
+	/** An objective has been fulfilled. */
+	goal: boolean;
+	done?: boolean;
+	/** The bonus for low power from before, in case the player goes on after all. */
+	low?: number;
 }
 
 /** What a player does with their power. `via` names the avatar who performs it. */

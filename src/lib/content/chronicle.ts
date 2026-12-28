@@ -115,6 +115,10 @@ export function sentence(e: Entry, s: Game, lang?: Locale): string {
 		case 'align':
 			p.value = d.value > 0 ? `+${d.value}` : d.value < 0 ? `−${-d.value}` : '0';
 			key = d.dir > 0 ? 'ev_purify' : 'ev_corrupt';
+			if (d.along?.length) {
+				key += 'Along';
+				p.along = list(d.along, lang);
+			}
 			break;
 		case 'alignFree':
 			dir();

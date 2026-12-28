@@ -464,6 +464,32 @@ describe('messages', () => {
 		expect(app.notify.discordOf(next)).toBeNull();
 	});
 
+	test('when everyone plays at once, a new round calls all of them', async () => {
+		const { id, a, b } = world(200, [['turns.together', true]]);
+		const address = 'https://discord.com/api/webhooks/123/secret-part';
+		app.db
+			.insert(app.schema.webhook)
+			.values({ lobby: id, address: app.crypto.seal(address), events: '["turn"]' })
+			.run();
+		const users: Record<string, string> = { [a.seat]: '123456789012345678', [b.seat]: '223456789012345678' };
+		for (const [seat, user] of Object.entries(users))
+			app.db
+				.update(app.schema.seat)
+				.set({ discord: app.crypto.seal(user) })
+				.where(eq(app.schema.seat.id, seat))
+				.run();
+		await settle();
+		fetched.mockClear();
+		run(id, a.seat, { do: 'endTurn' });
+		await settle();
+		expect(fetched).not.toHaveBeenCalled();
+		run(id, b.seat, { do: 'endTurn' });
+		await settle();
+		const sent = JSON.parse(fetched.mock.calls[0][1].body);
+		expect(sent.allowed_mentions.users.sort()).toEqual(Object.values(users));
+		expect(sent.embeds[0].description).toBe('A new round begins. Everyone plays at once.');
+	});
+
 	test('a Discord ID is a number, copied as such or as a mention', () => {
 		expect(discordUser(' 123456789012345678 ')).toBe('123456789012345678');
 		expect(discordUser('<@!123456789012345678>')).toBe('123456789012345678');

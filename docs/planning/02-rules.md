@@ -27,6 +27,8 @@ Summary in our own words. Every number here is a default that can be changed bef
 3. **Turns.** On their turn, players spend power, save it or pass.
 4. **End of round.** Due pending actions complete in the order they were declared. Then the age vote opens if it is allowed.
 
+Optionally everyone takes step 3 at the same time (D-106). Then there is no initiative, and the round ends when all have finished.
+
 ### Low-power bonus
 
 - Ending a turn with **5 points or fewer** raises the bonus for the next round by 1, up to **+3**.

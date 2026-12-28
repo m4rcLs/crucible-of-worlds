@@ -1,4 +1,5 @@
 import {
+	acting,
 	decide,
 	evolve,
 	gist,
@@ -108,7 +109,7 @@ export class Table {
 		const r = this.state.round;
 		while (this.state.round === r && this.state.phase === 'playing') {
 			if (this.state.stage === 'battles') this.settle();
-			else this.must(this.turn, { do: 'endTurn' });
+			else this.must(acting(this.state)[0], { do: 'endTurn' });
 		}
 	}
 	/** Sets something directly, as a shortcut in tests. */
