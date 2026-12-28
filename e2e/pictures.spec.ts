@@ -99,5 +99,20 @@ test('a picture is confirmed, cropped, shown to everyone and removed', async ({ 
 		now.waitForEvent('filechooser'),
 		now.getByRole('button', { name: 'Add a picture' }).click()
 	]);
-	expect(again).toBeTruthy();
+	// A large photo keeps enough pixels for the large view, and the server accepts it.
+	const wide = await now.evaluate(() => {
+		const c = document.createElement('canvas');
+		[c.width, c.height] = [2400, 1600];
+		const g = c.getContext('2d')!;
+		for (let i = 0; i < 6000; i++) {
+			g.fillStyle = `hsl(${(i * 47) % 360} 60% ${30 + (i % 40)}%)`;
+			g.fillRect((i * 733) % 2400, (i * 389) % 1600, 90, 60);
+		}
+		return c.toDataURL('image/jpeg', 0.9).split(',')[1];
+	});
+	await again.setFiles({ name: 'wide.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(wide, 'base64') });
+	await crop.getByRole('button', { name: 'Save' }).click();
+	await expect
+		.poll(() => shown.evaluate((x: HTMLImageElement) => [x.naturalWidth, x.naturalHeight]))
+		.toEqual([1024, 1024]);
 });

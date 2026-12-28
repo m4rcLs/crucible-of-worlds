@@ -3,13 +3,14 @@
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
 	import { unfold } from '#lib/client/motion.ts';
 	import { sentence } from '#lib/content/chronicle.ts';
-	import { stories } from '#lib/content/lore.ts';
+	import { asked, stories, tales } from '#lib/content/lore.ts';
 	import { locale, t } from '#lib/i18n.ts';
 	import type { LogEntry } from '#lib/shared.ts';
 	import Badge from './Badge.svelte';
 	import Chat from './Chat.svelte';
 	import Dice from './Dice.svelte';
 	import Icon from './Icon.svelte';
+	import Tale from './Tale.svelte';
 	import Say from './Say.svelte';
 	import { entry } from '#lib/client/points.ts';
 
@@ -80,6 +81,7 @@
 		table: [
 			'voteOpen',
 			'voteEnd',
+			'undo',
 			'join',
 			'leave',
 			'kick',
@@ -130,9 +132,7 @@
 				if (who && e.seat !== who) return false;
 				return (
 					!x ||
-					(sentence(e, s) + (e.data.story ?? '') + (told.get(e.seq) ?? []).map((y) => y.text).join(' '))
-						.toLowerCase()
-						.includes(x)
+					[sentence(e, s), ...tales(e, told).map((y) => `${asked(y)} ${y.text}`)].join(' ').toLowerCase().includes(x)
 				);
 			})
 			.toReversed();
@@ -141,15 +141,6 @@
 	const comments = (seq: number) => lobby.chat.filter((c) => c.event === seq).length;
 	const own = (e: LogEntry) =>
 		(told.get(e.seq) ?? []).find((x) => x.seat === lobby.me)?.text ?? (e.seat === lobby.me ? (e.data.story ?? '') : '');
-	const texts = (e: LogEntry) => {
-		const later = told.get(e.seq) ?? [];
-		return [
-			...(e.data.story && !later.some((x) => x.seat === e.seat)
-				? [{ seat: e.seat, text: e.data.story as string }]
-				: []),
-			...later
-		];
-	};
 	/** Entries that arrived while the reader was looking. */
 	const start = untrack(() => lobby.seq);
 	const isNew = (e: LogEntry) => e.seq > start && lobby.fresh.some((x) => x.seq === e.seq);
@@ -164,10 +155,18 @@
 		const later = new Set(lobby.log.filter((x) => x.cmd >= e.cmd && !x.keep && x.type !== 'story').map((x) => x.cmd))
 			.size;
 		const reason = prompt(t(k === 'object' ? 'object_ask' : 'rollback_ask', { n: later }));
-		if (reason !== null) await lobby.run({ do: 'propose', subject: { k, seq: e.cmd, reason, entry: null } });
+		if (reason !== null) await lobby.run({ do: 'propose', subject: { k, seq: e.cmd, reason } });
 	}
 	const back = (e: LogEntry) =>
 		lobby.me && s.phase !== 'waiting' && e.cmd >= s.startSeq && starts.get(e.cmd) !== undefined;
+	const [day, hour, full] = [
+		{ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' },
+		{ hour: '2-digit', minute: '2-digit' },
+		{ dateStyle: 'full', timeStyle: 'short' }
+	].map((o) => new Intl.DateTimeFormat(locale(), o as Intl.DateTimeFormatOptions));
+	/** Time of an entry in real life. Today needs no date. */
+	const when = (at: number, exact = false) =>
+		(exact ? full : new Date(at).toDateString() === new Date().toDateString() ? hour : day).format(at);
 	const icon = (e: LogEntry) => Object.entries(TYPES).find(([, l]) => l.includes(e.type))?.[0];
 	const ICON: Record<string, string> = {
 		land: 'shape',
@@ -223,14 +222,9 @@
 							</p>
 						{/if}
 						{#if e.data.reason}<p class="hint">{t('reason')}: {e.data.reason}</p>{/if}
-						{#each texts(e) as x, n (n)}<blockquote
-								class="border-accent/50 mt-1 border-l-2 pl-2.5 font-serif whitespace-pre-line italic"
-							>
-								{x.text}{#if x.seat !== e.seat}<span class="hint not-italic">
-										– {s.seats[x.seat ?? '']?.name}
-									</span>{/if}
-							</blockquote>{/each}
+						{#each tales(e, told) as x, n (n)}<Tale of={x} by={x.seat !== e.seat} />{/each}
 						<div class="text-muted mt-0.5 flex flex-wrap gap-x-3 text-sm">
+							<time datetime={new Date(e.at).toISOString()} title={when(e.at, true)}>{when(e.at)}</time>
 							{#if e.data.hex !== undefined && onplace}<button
 									type="button"
 									class="hover:text-text underline"

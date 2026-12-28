@@ -7,6 +7,8 @@ import { endTurn, startRound } from './rounds.ts';
 import { tryRoll } from './battle.ts';
 
 const setup = new Set(['preset', 'kind', 'terrain', 'climate', 'landPreset', 'default']);
+/** Here players can want different things. Each picks one, and the most wanted wins. */
+const polls = new Set(['preset', 'kind', 'landPreset', 'default']);
 const all = new Set(['setting', 'paletteAdd', 'paletteRemove', 'paletteKeep']);
 
 /** With a GM the GM decides alone. Skipping an absent player and electing a host stay with the group. */
@@ -36,7 +38,7 @@ function check(tx: Tx, x: Subject) {
 		case 'landPreset':
 			return need(x.preset === 'all' || x.preset === 'real', 'bad');
 		case 'default':
-			need(x.terrain || x.climate, 'bad');
+			need(!x.terrain !== !x.climate, 'bad');
 			need(!x.terrain || s.lands.terrains[x.terrain], 'terrainForbidden', { terrain: x.terrain });
 			return need(!x.climate || s.lands.climates[x.climate], 'climateForbidden', { climate: x.climate });
 		case 'setting':
@@ -69,17 +71,42 @@ function check(tx: Tx, x: Subject) {
 
 const same = (a: Subject, b: Subject) => {
 	const key = (x: any) =>
-		JSON.stringify([x.k, x.kind, x.id, x.seat, x.path, x.seq, x.battle, x.mod, x.text, x.target?.id]);
+		JSON.stringify([x.k, x.kind, x.id, x.seat, x.path, x.seq, x.battle, x.mod, x.text, x.target?.id, !!x.terrain]);
 	return key(a) === key(b);
+};
+/** What exactly is wanted, where several things can be proposed. */
+const wish = (x: any) => x.terrain ?? x.climate ?? x.state ?? x.preset;
+export const options = (v: Vote): Subject[] => (polls.has(v.subject.k) ? (v.options ?? [v.subject]) : []);
+/** Number of the option somebody chose, or -1 if everything should stay as it is. */
+export const chosen = (v: Vote, seat: SeatId): number | undefined => {
+	const b = v.ballots[seat];
+	return typeof b === 'boolean' ? (b ? 0 : -1) : b;
 };
 
 /** Opens a vote. If the proposer alone decides, it takes effect at once. */
 export function openVote(tx: Tx, subject: Subject, by: SeatId | null) {
 	check(tx, subject);
+	if (subject.k === 'object' || subject.k === 'rollback')
+		subject = { ...subject, entry: tx.ctx.entry?.(subject.seq)?.what ?? null };
 	const old = Object.values(tx.s.votes).find((v) => same(v.subject, subject));
 	if (old) {
 		// A suggestion by the app never gets in the way of an open one.
 		if (!by) return;
+		if (polls.has(subject.k)) {
+			const list = options(old);
+			let i = list.findIndex((x) => wish(x) === wish(subject));
+			if (i < 0) {
+				i = list.length;
+				tx.set(`votes.${old.id}.options`, [...list, subject]);
+			}
+			// With a tie the others may still come round, so a proposal alone never tosses the coin.
+			if (old.eligible.includes(by)) return choose(tx, tx.s.votes[old.id], options(tx.s.votes[old.id]), by, i, false);
+			tx.log('voteOpen', { subject, vote: old.id, quiet: true }, { seat: by });
+			return;
+		}
+		// Whoever objects to the same thing agrees, even with another reason.
+		if ((subject.k === 'object' || subject.k === 'rollback') && old.eligible.includes(by))
+			return cast(tx, old.id, by, true);
 		// Proposing something else on the same matter replaces the earlier proposal.
 		if (JSON.stringify(old.subject) === JSON.stringify(subject)) return cast(tx, old.id, by, true);
 		tx.remove(`votes.${old.id}`);
@@ -90,6 +117,7 @@ export function openVote(tx: Tx, subject: Subject, by: SeatId | null) {
 	const vote: Vote = {
 		id,
 		subject,
+		...(polls.has(subject.k) ? { options: [subject] } : {}),
 		by,
 		eligible: voters(tx, subject),
 		ballots: {},
@@ -101,10 +129,12 @@ export function openVote(tx: Tx, subject: Subject, by: SeatId | null) {
 	tx.log('voteOpen', { subject, vote: id, quiet: setup.has(subject.k) }, { seat: by });
 }
 
-export function cast(tx: Tx, id: string, seat: SeatId, yes: boolean) {
+export function cast(tx: Tx, id: string, seat: SeatId, yes: boolean | number) {
 	const v = tx.s.votes[id];
 	need(v, 'missing');
 	need(v.eligible.includes(seat), 'notEligible');
+	const list = options(v);
+	if (list.length) return choose(tx, v, list, seat, yes);
 	tx.set(`votes.${id}.ballots.${seat}`, yes === true);
 	const now = tx.s.votes[id];
 	const n = now.eligible.length;
@@ -133,9 +163,40 @@ export function cast(tx: Tx, id: string, seat: SeatId, yes: boolean) {
 		coin,
 		quiet: setup.has(v.subject.k) || (n === 1 && v.subject.k !== 'setting')
 	});
-	if (result) apply(tx, v.subject);
+	if (result) apply(tx, v.subject, v.by);
 	else if (v.subject.k === 'paletteKeep') dropEntry(tx, v.subject.id);
 	else if (v.subject.k === 'bonus') bonus(tx, v.subject, !v.subject.on);
+}
+
+/** One of several proposals. More than half decide at once; when all have chosen, the most wanted wins. */
+function choose(tx: Tx, v: Vote, list: Subject[], seat: SeatId, pick: boolean | number, toss = true) {
+	const i = typeof pick === 'number' ? pick : pick ? 0 : -1;
+	need(Number.isInteger(i) && i >= -1 && i < list.length, 'bad');
+	tx.set(`votes.${v.id}.ballots.${seat}`, i < 0 ? false : i);
+	const now = tx.s.votes[v.id];
+	const n = now.eligible.length;
+	const given = now.eligible.map((x) => chosen(now, x)).filter((x) => x !== undefined);
+	const count = (o: number) => given.filter((x) => x === o).length;
+	const all = [-1, ...list.keys()];
+	let win = all.find((o) => count(o) > n / 2);
+	let coin = false;
+	if (win === undefined && given.length === n) {
+		const top = Math.max(...all.map(count));
+		const first = all.filter((o) => count(o) === top);
+		// A tie is settled by a coin that everyone sees (D-45).
+		coin = first.length > 1;
+		if (!coin) win = first[0];
+		else if (toss) win = first[Math.floor(tx.random() * first.length)];
+	}
+	if (win === undefined) {
+		tx.log('ballot', { vote: v.id, quiet: true }, { seat });
+		return;
+	}
+	const pro = win < 0 ? 0 : count(win);
+	tx.remove(`votes.${v.id}`);
+	const subject = win < 0 ? v.subject : list[win];
+	tx.log('voteEnd', { subject, yes: win >= 0, pro, con: given.length - pro, coin, quiet: true });
+	if (win >= 0) apply(tx, subject, v.by);
 }
 
 function dropEntry(tx: Tx, id: string) {
@@ -157,13 +218,15 @@ function bonus(tx: Tx, x: Extract<Subject, { k: 'bonus' }>, on: boolean) {
 }
 
 /** Takes back everything from this command on. The state itself is rebuilt from the history. */
-export function takeBack(tx: Tx, from: number, why: string, reason = '') {
+export function takeBack(tx: Tx, from: number, why: string, reason = '', by: SeatId | null = tx.ctx.seat) {
 	tx.set('turnAt', tx.ctx.now);
-	const e = tx.log('undo', { from, why, reason });
+	// Undoing something oneself is no news. What the group takes back stays in the chronicle.
+	const told = why === 'self' ? { quiet: true } : tx.ctx.entry?.(from);
+	const e = tx.log('undo', { from, why, reason, ...told }, { seat: by });
 	need(e.seq > from, 'tooOld');
 }
 
-function apply(tx: Tx, x: Subject) {
+function apply(tx: Tx, x: Subject, by: SeatId | null) {
 	const s = tx.s;
 	switch (x.k) {
 		case 'preset':
@@ -185,6 +248,8 @@ function apply(tx: Tx, x: Subject) {
 				tx.set(`lands.terrains.${t}`, x.preset === 'all' || !has(t, 'fantasy') || s.lands.terrain === t);
 			break;
 		case 'default':
+			// It may have been taken off the list in the meantime.
+			if (x.terrain ? !s.lands.terrains[x.terrain] : !s.lands.climates[x.climate!]) break;
 			if (x.terrain) tx.set('lands.terrain', x.terrain);
 			if (x.climate) tx.set('lands.climate', x.climate);
 			break;
@@ -230,10 +295,10 @@ function apply(tx: Tx, x: Subject) {
 			bonus(tx, x, x.on);
 			break;
 		case 'object':
-			takeBack(tx, x.seq, 'object', x.reason);
+			takeBack(tx, x.seq, 'object', x.reason, by);
 			break;
 		case 'rollback':
-			takeBack(tx, x.seq, 'rollback', x.reason);
+			takeBack(tx, x.seq, 'rollback', x.reason, by);
 			break;
 	}
 }

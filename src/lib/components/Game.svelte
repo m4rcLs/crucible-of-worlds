@@ -8,6 +8,9 @@
 	import { ui } from '#lib/client/ui.svelte.ts';
 	import { activeSeat, choosing } from '#lib/engine/index.ts';
 	import { locale, t } from '#lib/i18n.ts';
+	import { toast } from '#lib/client/toast.svelte.ts';
+	import { sentence } from '#lib/content/chronicle.ts';
+	import { known } from '#lib/shared.ts';
 	import type { MapView } from '#lib/map/view.ts';
 	import ActionPanel from './ActionPanel.svelte';
 	import AgeDialog from './AgeDialog.svelte';
@@ -88,6 +91,9 @@
 	$effect(() => {
 		const list = lobby.fresh;
 		untrack(() => {
+			// What the group takes back must not simply vanish.
+			const back = list.find((e) => e.type === 'undo' && known(e));
+			if (back) toast(sentence(back, s));
 			if (list.some((e) => e.type === 'round')) dice = true;
 			const next = list.find((e) => e.type === 'age');
 			if (next) age = next.data.age;
@@ -108,9 +114,12 @@
 	});
 	function pick(hex: number) {
 		if (tool.key && tool.pick(hex)) return;
+		const small = matchMedia('(max-width: 1023px)').matches;
+		// The same place again lets go of it. On small screens the panel lies over the map and has its own cross.
+		if (hex === selected && !small) return void (selected = -1);
 		selected = hex;
 		side = 'place';
-		if (matchMedia('(max-width: 1023px)').matches) part = 'side';
+		if (small) part = 'side';
 	}
 	function place(h: number) {
 		selected = h;
@@ -130,7 +139,9 @@
 		snap: !tool.key || !tool.mode || tool.mode === 'thing' || tool.mode === 'to'
 	});
 	function key(e: KeyboardEvent) {
-		if (e.key === 'Escape' && tool.key && !document.querySelector('dialog[open]')) tool.stop();
+		if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+		if (tool.key) tool.stop();
+		else selected = -1;
 	}
 </script>
 
@@ -138,6 +149,7 @@
 
 <div class="flex h-dvh flex-col overflow-hidden {enter ? 'enter' : ''}">
 	<header class="cloth top border-line flex items-center gap-1.5 border-b px-3 py-1.5 sm:gap-3">
+		<a class="btn small icon" href="/" aria-label={t('home')} title={t('home')}><Icon name="home" /></a>
 		<div class="min-w-0">
 			<h1 class="truncate text-lg leading-tight sm:text-xl">{s.name}</h1>
 			<p class="hint truncate leading-tight">
@@ -238,6 +250,12 @@
 						<button type="button" class="btn sm:hidden" onclick={() => (part = 'actions')}>{t('details')}</button>
 					</div>
 				{/if}
+				{#if tool.key && tool.count}<p
+						class="card high pointer-events-none absolute top-3 left-1/2 z-10 -translate-x-1/2 px-3 py-1 text-sm font-semibold tabular-nums"
+						role="status"
+					>
+						{t('picked', { n: tool.count.n, max: tool.count.max })}
+					</p>{/if}
 				<TurnBanner />
 				<StoryQuestion />
 			</MapBox>
@@ -276,7 +294,10 @@
 			</div>
 			<div class="min-h-0 flex-1">
 				{#key side}<div class="appear scroll-y h-full">
-						{#if side === 'place'}<HexPanel hex={selected} />
+						{#if side === 'place'}<HexPanel
+								hex={selected}
+								onclose={() => ((selected = -1), part === 'side' && (part = 'map'))}
+							/>
 						{:else if side === 'chronicle'}<Chronicle short onplace={place} />
 						{:else if side === 'gods'}<GodPanel />
 						{:else}<Chat />{/if}

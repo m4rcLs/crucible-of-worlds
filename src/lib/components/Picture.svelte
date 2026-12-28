@@ -19,6 +19,7 @@
 			width={size}
 			height={size}
 			loading="lazy"
+			decoding="async"
 			class="border-line size-full rounded-lg border object-cover"
 		/>
 		<button

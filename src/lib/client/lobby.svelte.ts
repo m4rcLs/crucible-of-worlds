@@ -11,7 +11,8 @@ import {
 } from '#lib/engine/index.ts';
 import { reject } from '#lib/content/chronicle.ts';
 import { t } from '#lib/i18n.ts';
-import type { ChatLine, LogEntry, Own, Pictures, StreamMessage } from '#lib/shared.ts';
+import { known, type ChatLine, type LogEntry, type Own, type Pictures, type StreamMessage } from '#lib/shared.ts';
+import { keep } from './keep.ts';
 import { prefs } from './prefs.svelte.ts';
 import { refusal } from './points.ts';
 import { toast } from './toast.svelte.ts';
@@ -141,12 +142,23 @@ export class Lobby {
 				for (const e of next) s = evolve(s, e);
 				this.s = s;
 				this.seq = next.at(-1)!.seq;
-				this.log = [
-					...this.log,
-					...next.filter((e) => !e.data.quiet || e.type === 'story').map(({ p: _p, ...rest }) => rest)
-				];
+				this.log = [...this.log, ...next.filter(known).map(({ p: _p, ...rest }) => rest)];
 				this.fresh = next;
 				if (s.name !== prefs.worlds[0]?.name) prefs.visit(this.id, s.name);
+				return;
+			}
+			case 'back': {
+				const last = m.events.at(-1)!.seq;
+				if (last <= this.seq) return;
+				if (m.events[0].cmd !== this.seq + 1) return void this.reload();
+				// The rest of the world stays the very same, so nothing on the page starts anew.
+				this.s = keep(this.s, m.state);
+				this.seq = last;
+				this.log = [
+					...this.log.filter((e) => e.keep || e.seq < m.from),
+					...m.events.filter(known).map(({ p: _p, ...rest }) => rest)
+				];
+				this.fresh = m.events;
 				return;
 			}
 			case 'own':

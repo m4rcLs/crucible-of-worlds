@@ -6,6 +6,7 @@ import { concerns } from './lore.ts';
 export const WEIGHT: Record<string, number> = {
 	...{ age: 60, end: 60, gods: 45, reopen: 45 },
 	...{ outcome: 50, fate: 50, catastrophe: 50, duel: 45, clash: 30, attackEmpty: 40 },
+	...{ undo: 32 },
 	...{ war: 40, alliance: 35, peace: 40, declare: 35, challenge: 35 },
 	...{ race: 30, city: 25, avatar: 28, order: 24, artifact: 24, resurrect: 34, prophecyTrue: 26, epilogue: 26 },
 	...{ event: 20, eventAlign: 20, eventMark: 20, eventSize: 20, build: 14, army: 16, prophecy: 14, landmark: 12 },

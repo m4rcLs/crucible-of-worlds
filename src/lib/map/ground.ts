@@ -4,6 +4,7 @@ import type { WorldMap } from '#lib/engine/types.ts';
 import { Chunks, type Rect } from './chunks.ts';
 import { COL, type Ctx, hash, HW, INK, type Look, R, rng, sheet, SYM, type Theme, THEMES } from './ink.ts';
 import type { Layout } from './layout.ts';
+import { course } from './river.ts';
 
 export const isWater = (t: Terrain) => has(t, 'water') || t === 'floating';
 const WASH = 0.14;
@@ -219,8 +220,9 @@ export class Ground {
 		for (const r of Object.values(map.rivers)) {
 			if (!r.hexes.some((h) => wide.has(h))) continue;
 			const q = rng(hash(r.id));
-			const p = r.hexes.map((h, i): [number, number] => {
-				const end = i === 0 || i === r.hexes.length - 1;
+			const way = course(map, r.hexes);
+			const p = way.map((h, i): [number, number] => {
+				const end = i === 0 || i === way.length - 1;
 				return [L.x[h] + (end ? 0 : (q() - 0.5) * 26), L.y[h] + (end ? 0 : (q() - 0.5) * 22)];
 			});
 			const line = new Path2D();

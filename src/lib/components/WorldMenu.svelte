@@ -5,10 +5,10 @@
 	import { prefs } from '#lib/client/prefs.svelte.ts';
 	import { pushState, subscribe, unsubscribe } from '#lib/client/push.ts';
 	import { toast } from '#lib/client/toast.svelte.ts';
-	import { ui } from '#lib/client/ui.svelte.ts';
 	import { t } from '#lib/i18n.ts';
 	import { DISCORD, NOTICES } from '#lib/shared.ts';
 	import Badge from './Badge.svelte';
+	import DisplayChoices from './DisplayChoices.svelte';
 	import Icon from './Icon.svelte';
 	import LookPicker from './LookPicker.svelte';
 	import Modal from './Modal.svelte';
@@ -20,7 +20,7 @@
 	const lobby = getLobby();
 	const s = $derived(lobby.s);
 	const started = $derived(['playing', 'finished'].includes(s.phase));
-	const tabs = $derived(['people', 'share', 'notify', 'palette', 'rules', 'world']);
+	const tabs = $derived(['people', 'share', 'notify', 'palette', 'rules', 'display', 'world']);
 	// svelte-ignore state_referenced_locally
 	let now = $state(tab);
 
@@ -241,6 +241,8 @@
 	{:else if now === 'palette'}
 		<p class="hint mb-3">{t('palette_later')}</p>
 		<PaletteLists edit={started} />
+	{:else if now === 'display'}
+		<DisplayChoices />
 	{:else if now === 'rules'}
 		<SettingsEditor readonly={!started && !lobby.isLead} propose={started} />
 	{:else}
@@ -259,9 +261,6 @@
 			</div>
 		{/if}
 		<div class="flex flex-wrap gap-2">
-			<button type="button" class="btn" onclick={() => (ui.display = true)}>
-				<Icon name="settings" />{t('display')}
-			</button>
 			<a class="btn" href="/"><Icon name="home" />{t('home')}</a>
 			<button type="button" class="btn" onclick={() => confirm(t('forget_confirm')) && lobby.run({ do: 'forget' })}>
 				{t('forget_name')}

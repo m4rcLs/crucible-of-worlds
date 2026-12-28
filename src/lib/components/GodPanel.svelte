@@ -116,7 +116,7 @@
 					</tr>
 				</tbody>
 			</table>
-			{#if g.age === 2}<p class="hint mt-1">{t('epilogue_text')}</p>{/if}
+			<p class="hint mt-1">{t(g.age === 2 ? 'epilogue_text' : 'god_scale_more')}</p>
 		</section>
 	</div>
 {/if}

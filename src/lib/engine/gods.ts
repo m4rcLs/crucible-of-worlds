@@ -204,6 +204,9 @@ export const SCALE = [
 ] as const;
 export const reward = (marks: number, n: number): number => {
 	const m = n > 5 ? Math.ceil(marks / 2) : marks;
+	const [top] = SCALE;
+	// Beyond the scale, every five further marks are worth one more.
+	if (m >= top[0]) return top[1] + Math.floor((m - top[0]) / 5);
 	return SCALE.find(([from]) => m >= from)?.[1] ?? 0;
 };
 export const share = (marks: number, n: number): number => {

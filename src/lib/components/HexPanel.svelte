@@ -5,7 +5,7 @@
 	import { getTool } from '#lib/client/tool.svelte.ts';
 	import { sentence } from '#lib/content/chronicle.ts';
 	import { coordinate, mood } from '#lib/content/hex.ts';
-	import { touches } from '#lib/content/lore.ts';
+	import { stories, tales, touches } from '#lib/content/lore.ts';
 	import { has, TERRAINS } from '#lib/engine/catalog.ts';
 	import { zone } from '#lib/engine/hex.ts';
 	import { alive, carried, livingAvatars, refill, troopsOf, type Ref } from '#lib/engine/index.ts';
@@ -18,10 +18,11 @@
 	import Modal from './Modal.svelte';
 	import NameField from './NameField.svelte';
 	import Picture from './Picture.svelte';
+	import Tale from './Tale.svelte';
 	import Term from './Term.svelte';
 
 	/** Everything about one hex as text, and what can be done here. */
-	let { hex }: { hex: number } = $props();
+	let { hex, onclose }: { hex: number; onclose?: () => void } = $props();
 	const lobby = getLobby();
 	const tool = getTool();
 	const view = getMapView();
@@ -42,6 +43,16 @@
 			.toReversed()
 			.slice(0, 25)
 	);
+	const told = $derived(stories(lobby.log));
+	/** What was told about this place, latest first. */
+	const lines = $derived(
+		lobby.log
+			.filter((e) => e.seq >= s.startSeq && !e.data.quiet && e.type !== 'story' && touches(e, hex))
+			.map((e) => ({ e, list: tales(e, told) }))
+			.filter((x) => x.list.length)
+			.toReversed()
+	);
+	let every = $state(false);
 	const traits = $derived(TERRAINS[terrain] as readonly string[] | undefined);
 	const rules = $derived(s.settings.rules);
 	const defence = $derived(
@@ -119,6 +130,9 @@
 			>
 				<Icon name="place" />
 			</button>
+			{#if onclose}<button type="button" class="btn icon small ghost" aria-label={t('close')} onclick={onclose}>
+					<Icon name="close" />
+				</button>{/if}
 		</header>
 		<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
 			<dt class="text-muted"><Term id="climate" /></dt>
@@ -140,6 +154,21 @@
 			{#if m.shaped[hex]}<dt class="text-muted">{t('shaped_by')}</dt>
 				<dd>{s.seats[m.shaped[hex]!]?.name}</dd>{/if}
 		</dl>
+
+		{#if lines.length}
+			<section aria-label={t('hex_stories')}>
+				<h3 class="mb-1.5">{t('hex_stories')}</h3>
+				<ul class="space-y-2.5">
+					{#each every ? lines : lines.slice(0, 4) as { e, list } (e.seq)}<li>
+							<p class="hint">{t('round_n', { n: e.round })}: {sentence(e, s)}</p>
+							{#each list as x, n (n)}<Tale of={x} by />{/each}
+						</li>{/each}
+				</ul>
+				{#if lines.length > 4 && !every}<button type="button" class="btn small mt-2" onclick={() => (every = true)}>
+						{t('show_more')} ({lines.length - 4})
+					</button>{/if}
+			</section>
+		{/if}
 
 		{#each cities as c (c.id)}
 			<section class="well p-3">

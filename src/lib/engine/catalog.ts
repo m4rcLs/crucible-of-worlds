@@ -66,6 +66,7 @@ export const KINDS = {
 	fiendblood: 'eerie',
 	insectfolk: 'eerie',
 	undead: 'ancient',
+	vampire: 'eerie',
 	construct: 'ancient',
 	wolffolk: 'celtic',
 	catfolk: 'celtic',
@@ -104,7 +105,8 @@ export const PRESETS = {
 		fiendblood: 'extra',
 		giantkin: 'extra',
 		lizardfolk: 'extra',
-		merfolk: 'extra'
+		merfolk: 'extra',
+		vampire: 'extra'
 	},
 	animal: {
 		wolffolk: 'ok',

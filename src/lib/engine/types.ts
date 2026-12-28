@@ -246,8 +246,8 @@ export type Subject =
 	| { k: 'paletteAdd'; list: 'yes' | 'no'; text: string }
 	| { k: 'paletteRemove'; id: string; text: string }
 	| { k: 'paletteKeep'; id: string; text: string }
-	| { k: 'object'; seq: number; reason: string; entry: string | null }
-	| { k: 'rollback'; seq: number; reason: string }
+	| { k: 'object'; seq: number; reason: string; entry?: Entry | null }
+	| { k: 'rollback'; seq: number; reason: string; entry?: Entry | null }
 	| { k: 'skip'; seat: SeatId }
 	| { k: 'host'; seat: SeatId }
 	| { k: 'reopen' }
@@ -319,9 +319,12 @@ export interface Epilogue {
 export interface Vote {
 	id: string;
 	subject: Subject;
+	/** Where players can want different things on the same matter: everything proposed so far. */
+	options?: Subject[];
 	by: SeatId | null;
 	eligible: SeatId[];
-	ballots: Record<SeatId, boolean>;
+	/** Yes or no, or the number of an option. No then means that everything stays as it is. */
+	ballots: Record<SeatId, boolean | number>;
 	unanimous: boolean;
 	round: number;
 }
@@ -423,6 +426,9 @@ export interface GameEvent {
 	keep?: true;
 }
 
+/** What happened, as far as the chronicle needs it to tell of it later. */
+export type Entry = Pick<GameEvent, 'type' | 'seat' | 'age' | 'round' | 'year' | 'data'>;
+
 /** What only the server knows. It never becomes part of the state or of an event. */
 export interface Hidden {
 	/** Fixed, secret order of the cards 0 to n - 1 of a pack. */
@@ -443,6 +449,8 @@ export interface Context {
 	random(): number;
 	/** Is this event the start of a command that has not been taken back? */
 	isStart?(seq: number): boolean;
+	/** What the command starting at this event did, and how many steps it and everything after it are. */
+	entry?(seq: number): { what: Entry; steps: number } | undefined;
 	hidden?: Hidden;
 	/** Seat that issued the command starting at this event. */
 	issuer?(seq: number): SeatId | null;

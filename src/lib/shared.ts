@@ -1,8 +1,11 @@
 import type { Orders } from './engine/field.ts';
-import type { GameEvent, SeatId } from './engine/types.ts';
+import type { Game, GameEvent, SeatId } from './engine/types.ts';
 
 /** An event without its changes, enough for the chronicle. */
 export type LogEntry = Omit<GameEvent, 'p'>;
+/** Whether the chronicle knows of it. Undoing something of one's own is no news. */
+export const known = (e: LogEntry): boolean =>
+	e.type === 'story' || (!e.data.quiet && !(e.type === 'undo' && e.data.why === 'self'));
 export interface ChatLine {
 	id: number;
 	seat: SeatId;
@@ -20,6 +23,8 @@ export interface Own {
 export type StreamMessage =
 	| { t: 'own'; own: Own | null }
 	| { t: 'events'; events: GameEvent[] }
+	/** Something was taken back: entries from `from` on are gone, unless they are kept, and `state` is the world now. */
+	| { t: 'back'; from: number; state: Game; events: GameEvent[] }
 	| { t: 'reload' }
 	| { t: 'chat'; line: ChatLine }
 	| { t: 'hide'; id: number }
@@ -32,8 +37,9 @@ export type StreamMessage =
 export const PICTURE_KINDS = ['race', 'city', 'order', 'avatar'] as const;
 /** Version of the notice that everyone confirms before the first upload. A higher number asks again. */
 export const PICTURE_RULES = 1;
-export const PICTURE_SIDE = 512;
-export const PICTURE_SIZE = 200_000;
+/** Longest side in pixels and most bytes of a stored picture. Sharp enough for the large view. */
+export const PICTURE_SIDE = 1024;
+export const PICTURE_SIZE = 400_000;
 export interface Pictures {
 	/** Whether players may add pictures here. */
 	on: boolean;

@@ -37,7 +37,7 @@ export const GET: RequestHandler = (e) => {
 			write('retry: 2000\n\n');
 			off = lobbies.listen(id, seat, since, (m: StreamMessage) => {
 				if (m.t === 'bye') return stop();
-				const n = m.t === 'events' ? `id: ${m.events.at(-1)?.seq}\n` : '';
+				const n = m.t === 'events' || m.t === 'back' ? `id: ${m.events.at(-1)?.seq}\n` : '';
 				write(`${n}data: ${JSON.stringify(m)}\n\n`);
 			});
 		},

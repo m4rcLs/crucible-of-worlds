@@ -121,7 +121,9 @@ function checkReady(tx: Tx) {
 /** Moves to the next player in the palette. After the first pass everyone else gets one last entry. */
 function paletteNext(tx: Tx, passed: boolean) {
 	const p = tx.s.palette;
-	const here = p.order.filter((x) => tx.s.seats[x] && !tx.s.seats[x].removed);
+	const most = tx.s.settings.limits.palette ?? 0;
+	const free = (x: SeatId) => !most || p.entries.filter((e) => e.by === x).length < most;
+	const here = p.order.filter((x) => tx.s.seats[x] && !tx.s.seats[x].removed && free(x));
 	const at = p.order[p.turn % Math.max(1, p.order.length)];
 	const following = [...p.order.slice(p.order.indexOf(at) + 1), ...p.order.slice(0, p.order.indexOf(at))].filter((x) =>
 		here.includes(x)
@@ -133,8 +135,9 @@ function paletteNext(tx: Tx, passed: boolean) {
 		tx.set('palette.last', true);
 		if (!left.length) tx.set('palette.done', true);
 	} else {
-		const next = following[0] ?? at;
-		tx.set('palette.turn', p.order.indexOf(next));
+		const next = following[0] ?? (here.includes(at) ? at : undefined);
+		if (next) tx.set('palette.turn', p.order.indexOf(next));
+		else tx.set('palette.done', true);
 	}
 }
 
@@ -376,7 +379,7 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		openVote(tx, x, id);
 	},
 	vote(tx, c) {
-		cast(tx, String(c.vote), me(tx), c.yes === true);
+		cast(tx, String(c.vote), me(tx), typeof c.option === 'number' ? c.option : c.yes === true);
 	},
 	/** Host and GM can skip an absent player directly. */
 	skip(tx) {
@@ -567,7 +570,9 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 	story(tx, c) {
 		me(tx);
 		need(Number.isInteger(c.seq) && c.seq >= tx.s.startSeq && c.seq < tx.ctx.seq, 'missing');
-		tx.log('story', { of: c.seq, text: text(c.text, 4000), quiet: true });
+		// The question it answers belongs to the story, otherwise nobody understands it later.
+		const ask = /^ask_[a-z]+_\d+$/.test(c.ask) ? { ask: c.ask } : {};
+		tx.log('story', { of: c.seq, text: text(c.text, 4000), ...ask, quiet: true });
 	},
 	place(tx, c) {
 		const id = me(tx);
@@ -755,9 +760,10 @@ export * from './types.ts';
 export * from './cost.ts';
 export * from './query.ts';
 export * from './explain.ts';
+export { chosen, options } from './votes.ts';
 export { choosing, drawn, godOf, GODS, reward, share, teller } from './gods.ts';
 export { goalCards, matches, needsWord, VALUE, type Match } from './goals.ts';
-export { evolve, replay, voided, patch, Reject } from './tx.ts';
+export { evolve, gist, replay, voided, patch, Reject } from './tx.ts';
 export { generate, seeded } from './generator.ts';
 export { duration, marchInfo, enemiesAt, carried } from './actions.ts';
 export { sum } from './battle.ts';

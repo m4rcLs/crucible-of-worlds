@@ -48,6 +48,8 @@ When the age ends, everyone turns over their card. Read your god's marks from th
 |---|---:|---:|---:|---:|---:|---:|
 | **Power** | 0 | 2 | 4 | 6 | 8 | 10 |
 
+Beyond 13, every five further marks are worth 1 more power: 18 marks bring 11, 23 bring 12.
+
 **6 or more players:** halve the marks first and round up.
 
 You get the power at once. Then draw new gods for the next age.

@@ -10,6 +10,8 @@
 	const p = $derived(s.palette);
 	const turn = $derived(p.done ? null : p.order[p.turn]);
 	const mine = $derived(turn === lobby.me);
+	const most = $derived(s.settings.limits.palette ?? 0);
+	const given = $derived(p.entries.filter((e) => e.by === lobby.me).length);
 	let text = $state('');
 	let list = $state<'yes' | 'no'>('yes');
 	async function add(e: Event) {
@@ -21,6 +23,28 @@
 	}
 </script>
 
+{#if !p.done}
+	<div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+		{#if lobby.isLead}
+			<label class="flex items-center gap-2">
+				{t('set_limits_palette')}
+				<select
+					class="field !w-auto"
+					value={most}
+					onchange={(e) => lobby.run({ do: 'setting', path: 'limits.palette', value: Number(e.currentTarget.value) })}
+				>
+					{#each [...new Set([1, 2, 3, 4, 5, 8, most])].filter(Boolean).sort((a, b) => a - b) as n (n)}<option
+							value={n}
+						>
+							{n}
+						</option>{/each}
+					<option value={0}>{t('palette_free')}</option>
+				</select>
+			</label>
+		{/if}
+		{#if most}<p class="hint tabular-nums">{t('palette_given', { n: given, max: most })}</p>{/if}
+	</div>
+{/if}
 {#if turn}
 	<p class="card mb-4 flex items-center gap-3 p-3" role="status">
 		<Badge seat={s.seats[turn]} />

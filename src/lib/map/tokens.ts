@@ -18,7 +18,7 @@ export interface Token {
 	faded: boolean;
 	kind?: string;
 }
-export type Drawn = HTMLImageElement | undefined;
+export type Drawn = HTMLCanvasElement | undefined;
 
 /** Everything that stands on the map, in the order in which it is drawn. */
 export function tokensOf(s: Game): Token[] {
@@ -87,7 +87,7 @@ export function slot(k: Token, index: number): [number, number] {
 }
 
 /** A round picture with its owner's colour as a ring. */
-export function medal(g: Ctx, im: HTMLImageElement, x: number, y: number, r: number, color: string) {
+export function medal(g: Ctx, im: HTMLCanvasElement, x: number, y: number, r: number, color: string) {
 	g.save();
 	g.beginPath();
 	g.arc(x, y, r, 0, TAU);

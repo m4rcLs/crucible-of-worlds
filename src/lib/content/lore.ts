@@ -122,13 +122,30 @@ export const KINDS: { t: Thingy; table: 'races' | 'cities' | 'avatars' | 'orders
 	{ t: 'army', table: 'armies' }
 ];
 
+export interface Story {
+	seat: string | null;
+	text: string;
+	/** The question it answers, if the app asked one. */
+	ask?: string;
+}
+/** The question in the reader's language, if there still is one. */
+export const asked = (x: Story): string => (x.ask && t(x.ask) !== x.ask ? t(x.ask) : '');
+/** Everything told about an entry: with the deed itself, or later. */
+export const tales = (e: LogEntry, told: Map<number, Story[]>): Story[] => {
+	const later = told.get(e.seq) ?? [];
+	const first = e.data.story && !later.some((x) => x.seat === e.seat);
+	return first ? [{ seat: e.seat, text: e.data.story }, ...later] : later;
+};
 /** Later texts replace earlier ones for the same entry and author. */
-export function stories(log: LogEntry[]): Map<number, { seat: string | null; text: string }[]> {
-	const out = new Map<number, { seat: string | null; text: string }[]>();
+export function stories(log: LogEntry[]): Map<number, Story[]> {
+	const out = new Map<number, Story[]>();
 	for (const e of log) {
 		if (e.type !== 'story') continue;
-		const list = (out.get(e.data.of) ?? []).filter((x) => x.seat !== e.seat);
-		if (e.data.text) list.push({ seat: e.seat, text: e.data.text });
+		const before = out.get(e.data.of) ?? [];
+		const list = before.filter((x) => x.seat !== e.seat);
+		// Whoever rewrites an answer still answers the same question.
+		const ask = e.data.ask ?? before.find((x) => x.seat === e.seat)?.ask;
+		if (e.data.text) list.push({ seat: e.seat, text: e.data.text, ...(ask ? { ask } : {}) });
 		out.set(e.data.of, list);
 	}
 	return out;
@@ -148,10 +165,9 @@ export function markdown(s: Game, log: LogEntry[], chat: ChatLine[]): string {
 			out.push('', `### ${t('round_n', { n: (round = e.round) })} · ${t('year_n', { n: e.year })}`, '');
 		if (e.type === 'round') continue;
 		out.push(`- ${plain(sentence(e, s))}`);
-		const story =
-			e.data.story && !told.get(e.seq)?.some((x) => x.seat === e.seat) ? [{ seat: e.seat, text: e.data.story }] : [];
-		for (const x of [...story, ...(told.get(e.seq) ?? [])])
+		for (const x of tales(e, told))
 			out.push(
+				...(asked(x) ? [`  > *${plain(asked(x))}*`, '  >'] : []),
 				...plain(x.text)
 					.split('\n')
 					.map((l) => `  > ${l}`)

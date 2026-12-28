@@ -58,7 +58,15 @@ export interface Settings {
 		hurry: number;
 		resurrectLevel: number;
 	};
-	limits: { alignOnce: boolean; armies: number; deeds: number; avatarRace: boolean; attackMin: number };
+	limits: {
+		alignOnce: boolean;
+		armies: number;
+		deeds: number;
+		avatarRace: boolean;
+		attackMin: number;
+		/** Entries per player in the palette. 0 is no limit. Worlds from before this rule do not have it. */
+		palette?: number;
+	};
 	need: { race: boolean; city: boolean; subrace: number; march: number };
 	durations: Record<CostKey | 'attack', number>;
 	battle: { defenderTies: boolean; tired: number; maxBonus: number; rounds: number };
@@ -75,7 +83,7 @@ export function defaults(): Settings {
 		turns: { gmFirst: false, timer: 0, late: true },
 		costs: Object.fromEntries(costKeys.map((k) => [k, [...COSTS[k]]])) as unknown as Settings['costs'],
 		extra: { religious: 10, order: 5, avatar: 10, markup: 50, monstrous: 3, titanic: 8, hurry: 3, resurrectLevel: 1 },
-		limits: { alignOnce: true, armies: 1, deeds: 1, avatarRace: true, attackMin: 1 },
+		limits: { alignOnce: true, armies: 1, deeds: 1, avatarRace: true, attackMin: 1, palette: 3 },
 		need: { race: true, city: true, subrace: 3, march: 0 },
 		durations: Object.fromEntries(
 			[...costKeys, 'attack'].map((k) => [k, k === 'attack' ? 1 : 0])
@@ -98,6 +106,7 @@ const LIMITS: Record<string, [number, number]> = {
 	'ages.years.2': [1, 100000],
 	'turns.timer': [0, 720],
 	'battle.rounds': [0, 6],
+	'limits.palette': [0, 20],
 	'ages.min.0': [1, 100],
 	'ages.min.1': [1, 100],
 	'ages.min.2': [1, 100],

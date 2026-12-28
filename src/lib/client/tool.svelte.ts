@@ -1,6 +1,7 @@
 import { createContext } from 'svelte';
 import {
 	alive,
+	areaSteps,
 	cityAt,
 	cost,
 	hexesOf,
@@ -14,7 +15,9 @@ import {
 	type Ref
 } from '#lib/engine/index.ts';
 import { area, connected, distance, neighbours } from '#lib/engine/hex.ts';
+import { t } from '#lib/i18n.ts';
 import type { Lobby } from './lobby.svelte.ts';
+import { toast } from './toast.svelte.ts';
 
 export type Mode = 'area' | 'path' | 'hex' | 'to' | 'thing' | null;
 
@@ -153,6 +156,12 @@ export class Tool {
 		const { area: size } = this.s.settings.map;
 		return this.hexes.length <= size ? size : ([3, 7, 19].find((n) => n >= this.hexes.length && n >= size) ?? 19);
 	});
+	private longest = $derived(Math.max(...areaSteps(this.s).map((x) => x.size)));
+	/** How many hexes are chosen and how many can be, where they are chosen one by one. */
+	count = $derived.by((): { n: number; max: number } | null => {
+		if (this.mode === 'area' && this.free) return { n: this.hexes.length, max: this.size };
+		return this.mode === 'path' ? { n: this.hexes.length, max: this.longest } : null;
+	});
 	items = $derived.by((): CostItem[] => (this.action && this.lobby.me ? cost(this.s, this.lobby.me, this.action) : []));
 	price = $derived(total(this.items));
 	/** Result of a trial run in the browser. The server decides again with the same rules. */
@@ -180,30 +189,31 @@ export class Tool {
 		switch (this.mode) {
 			case 'area': {
 				if (!this.free) {
-					this.hexes = area(m, hex, this.size);
+					const next = area(m, hex, this.size);
+					// The same place again lets go of it.
+					this.hexes = next.join() === this.hexes.join() ? [] : next;
 					return true;
 				}
 				const has = this.hexes.includes(hex);
-				const next = has ? this.hexes.filter((h) => h !== hex) : [...this.hexes, hex];
-				this.hexes = !has && (next.length > this.size || !connected(m, next)) ? [hex] : next;
+				if (has) this.hexes = this.hexes.filter((h) => h !== hex);
+				else if (this.hexes.length >= this.size) toast(t('pick_full', { n: this.size }));
+				else if (!connected(m, [...this.hexes, hex])) toast(t('x_connected'));
+				else this.hexes = [...this.hexes, hex];
 				return true;
 			}
 			case 'path': {
 				const last = this.hexes.at(-1);
 				if (hex === last) this.hexes = this.hexes.slice(0, -1);
-				else if (
-					last !== undefined &&
-					neighbours(m, last).includes(hex) &&
-					!this.hexes.includes(hex) &&
-					this.hexes.length < 19
-				)
-					this.hexes = [...this.hexes, hex];
-				else this.hexes = [hex];
+				else if (last === undefined) this.hexes = [hex];
+				else if (this.hexes.includes(hex)) this.hexes = this.hexes.slice(0, this.hexes.indexOf(hex) + 1);
+				else if (this.hexes.length >= this.longest) toast(t('pick_full', { n: this.longest }));
+				else if (!neighbours(m, last).includes(hex)) toast(t('pick_apart'));
+				else this.hexes = [...this.hexes, hex];
 				return true;
 			}
 			case 'hex':
 			case 'to':
-				this.hexes = [hex];
+				this.hexes = this.hexes[0] === hex ? [] : [hex];
 				return true;
 			case 'thing': {
 				const s = this.s;

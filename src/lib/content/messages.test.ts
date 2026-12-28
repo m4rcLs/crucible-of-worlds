@@ -7,6 +7,7 @@ import { SIZES } from '#lib/engine/hex.ts';
 import { recordKeys, steps, sums } from '#lib/engine/tally.ts';
 import { goalCards, GODS } from '#lib/engine/index.ts';
 import { DISCORD, NOTICES } from '#lib/shared.ts';
+import { sentence } from './chronicle.ts';
 import { groups, terms } from './glossary.ts';
 import { TOPICS } from './questions.ts';
 
@@ -154,6 +155,18 @@ describe('texts', () => {
 		codes.delete('needReason');
 		expect(codes.size).toBeGreaterThan(50);
 		expect([...codes].filter((c) => !(`x_${c}` in en))).toEqual([]);
+	});
+	test('what the group took back is told with who, why and what', () => {
+		const s = { seats: { a: { name: 'Ann' }, b: { name: 'Ben' } } } as any;
+		const base = { age: 1, round: 1, year: 0 };
+		const what = { ...base, type: 'river', seat: 'b', data: {} };
+		const line = (data: object) => sentence({ ...base, type: 'undo', seat: 'a', data: { what, ...data } }, s, 'en');
+		expect(line({ why: 'object', reason: 'too wet', steps: 1 })).toMatch(
+			/^The objection of Ann \(too wet\) succeeds\. Taken back: Ben /
+		);
+		expect(line({ why: 'rollback', reason: '', steps: 3 })).toMatch(
+			/^On the proposal of Ann, the world goes back 3 steps, .*Ben /
+		);
 	});
 	test('every event of the chronicle has a sentence', () => {
 		const types = new Set([...all(/\.log\(\s*'(\w+)'/g, 'engine/')]);

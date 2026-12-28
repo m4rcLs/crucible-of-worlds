@@ -135,7 +135,7 @@ function addRace(tx: Tx, seat: SeatId, a: Action, parent: string | null) {
 		need(custom, 'kindName');
 	} else {
 		need(C.kinds.includes(kind as C.Kind), 'kind');
-		need(s.raceList.any || s.raceList.kinds[kind as C.Kind] !== 'no', 'kindForbidden');
+		need(s.raceList.any || (s.raceList.kinds[kind as C.Kind] ?? 'no') !== 'no', 'kindForbidden');
 	}
 	const id = tx.id('r');
 	// Everyone who paid gets a sect within the new race.

@@ -120,7 +120,7 @@
 	const rounds = $derived(tool.action ? duration(s, tool.action) : 0);
 	const fail = $derived(tool.check && !tool.check.ok ? tool.check : null);
 	const needsReason = $derived(fail?.code === 'needReason' || !!a.reason);
-	const kindList = $derived(kinds.filter((k) => s.raceList.any || s.raceList.kinds[k] !== 'no'));
+	const kindList = $derived(kinds.filter((k) => s.raceList.any || (s.raceList.kinds[k] ?? 'no') !== 'no'));
 	const styleNow = $derived(
 		a.style ||
 			(a.kind && a.kind !== 'custom' ? KINDS[a.kind as Kind] : '') ||
@@ -650,6 +650,9 @@
 			</label>
 		{/if}
 		{#if hint}<p class="flex gap-2 text-sm"><Icon name="place" />{hint}</p>{/if}
+		{#if tool.count}<p class="text-sm font-semibold tabular-nums">
+				{t('picked', { n: tool.count.n, max: tool.count.max })}
+			</p>{/if}
 		{#if deed}
 			<label class="block">
 				<span class="label">{t('performed_by')}</span>

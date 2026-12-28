@@ -38,7 +38,7 @@
 	const close = () => ((now = null), (open = false));
 	async function save() {
 		if (!text.trim() || !now) return close();
-		if ((await lobby.run({ do: 'story', seq: now.e.seq, text })).ok) {
+		if ((await lobby.run({ do: 'story', seq: now.e.seq, text, ask: now.key })).ok) {
 			toast(t('ask_thanks'));
 			close();
 		}

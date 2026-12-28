@@ -48,6 +48,15 @@ interface Options {
 	/** Fill the box instead of showing the whole map. */
 	cover?: boolean;
 }
+/** On the map, pictures are tiny. Shrinking the large file again for every frame would be slow. */
+function thumb(im: HTMLImageElement): HTMLCanvasElement {
+	const c = document.createElement('canvas');
+	c.width = c.height = Math.min(256, im.naturalWidth);
+	const g = c.getContext('2d')!;
+	g.imageSmoothingQuality = 'high';
+	g.drawImage(im, 0, 0, c.width, c.height);
+	return c;
+}
 
 const SERIF =
 	'"Alegreya Variable", "Iowan Old Style", "Palatino Linotype", Palatino, "URW Palladio L", P052, Georgia, serif';
@@ -69,7 +78,7 @@ export class MapView {
 	private game: Game | null = null;
 	private tokens: Token[] = [];
 	/** Pictures by creation, such as "avatar:v3". */
-	private album = new Map<string, HTMLImageElement>();
+	private album = new Map<string, { src: string; small?: HTMLCanvasElement }>();
 	private look: Look = 'clean';
 	private layers: Layers = allLayers;
 	private motion: Motion = 'full';
@@ -183,12 +192,18 @@ export class MapView {
 			this.album = new Map(
 				Object.entries(p.pictures).map(([k, src]) => {
 					const known = old.get(k);
-					if (known?.dataset.src === src) return [k, known];
+					if (known?.src === src) return [k, known];
+					const entry: { src: string; small?: HTMLCanvasElement } = { src };
 					const im = new Image();
-					im.dataset.src = src;
-					im.onload = () => (this.overlay = true);
+					const keep = () => {
+						entry.small ??= thumb(im);
+						this.overlay = true;
+					};
 					im.src = src;
-					return [k, im];
+					// Unpacking a large picture beforehand keeps the map moving.
+					if (im.complete && im.naturalWidth) keep();
+					else im.decode().then(keep, () => {});
+					return [k, entry];
 				})
 			);
 			this.overlay = true;
@@ -718,9 +733,8 @@ export class MapView {
 		g.globalAlpha = 1;
 	}
 	/** The picture of a creation, once it has arrived. */
-	private pictureOf(key: string): HTMLImageElement | undefined {
-		const im = this.layers.pictures ? this.album.get(key) : undefined;
-		return im?.complete && im.naturalWidth ? im : undefined;
+	private pictureOf(key: string): HTMLCanvasElement | undefined {
+		return this.layers.pictures ? this.album.get(key)?.small : undefined;
 	}
 	private size(zoom: number) {
 		// Symbols shrink more slowly than the map, so that they stay readable.

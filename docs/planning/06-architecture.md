@@ -77,7 +77,9 @@ explain(state, seat)            → possible actions, costs, locks
 
 ### Undo and rollback
 
-Undoing adds an event stating that a range of events no longer counts. Nothing is deleted, and the chronicle hides the undone part or shows it on request.
+Undoing adds an event stating that a range of events no longer counts. Nothing is deleted, and the chronicle hides the undone part.
+What the group takes back leaves one line in the chronicle: who objected, why, and what it was. Undoing something of one's own leaves none.
+The browsers receive the world as it is afterwards and keep every part that has not changed, so nothing is loaded anew.
 Allowed without consent: your own events since the start of your turn, until a die is rolled or somebody else has acted on them.
 
 ## Data model

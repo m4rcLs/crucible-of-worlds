@@ -337,6 +337,80 @@ describe('rounds, votes and undo', () => {
 		t.nextRound();
 		expect(t.state.seats.d.inGame).toBe(true);
 	});
+	it('keeps in the chronicle who objected and what was taken back', () => {
+		const t = new Table().begin();
+		const id = t.turn;
+		t.give(id, 20);
+		const [hex, more] = t.landHexes();
+		t.must(id, { do: 'act', action: { do: 'shapeLand', terrain: 'forest', hexes: [hex], story: 'Dark.' } });
+		const seq = t.events.at(-1)!.cmd;
+		t.must(id, { do: 'act', action: { do: 'shapeLand', terrain: 'swamp', hexes: [more] } });
+		const others = ['a', 'b', 'c'].filter((x) => x !== id);
+		const forged = { type: 'end', seat: id, data: {} };
+		t.must(others[0], { do: 'propose', subject: { k: 'object', seq, reason: 'too dark', entry: forged } });
+		expect(Object.values(t.state.votes)[0].subject).toMatchObject({ entry: { type: 'land', seat: id } });
+		// The same objection with other words is a yes, not a new vote.
+		t.must(others[1], { do: 'propose', subject: { k: 'object', seq, reason: 'too many trees' } });
+		const undo = t.events.at(-1)!;
+		expect(undo).toMatchObject({ type: 'undo', seat: others[0] });
+		expect(undo.data).toMatchObject({ reason: 'too dark', steps: 2, what: { type: 'land', seat: id } });
+		expect(undo.data.what.data.story).toBeUndefined();
+		expect(t.state.map!.terrain[hex]).toBe('grass');
+	});
+	it('lets the group choose between several proposals on the same matter', () => {
+		const t = new Table();
+		while (t.state.phase !== 'lands') t.must('a', { do: 'advance' });
+		const begin = (seat: string, x: object) => t.must(seat, { do: 'propose', subject: { k: 'default', ...x } });
+		const votes = () => Object.values(t.state.votes);
+		begin('a', { terrain: 'forest' });
+		begin('b', { climate: 'rain' });
+		begin('c', { terrain: 'swamp' });
+		expect(votes()).toHaveLength(2);
+		expect(votes()[0].options).toHaveLength(2);
+		// Two of three want the same, whichever way they say so.
+		begin('b', { terrain: 'swamp' });
+		expect(t.state.lands).toMatchObject({ terrain: 'swamp', climate: 'temperate' });
+		t.must('a', { do: 'vote', vote: votes()[0].id, option: -1 });
+		expect(t.send('c', { do: 'vote', vote: votes()[0].id, option: 5 })).toMatchObject({ code: 'bad' });
+		t.must('c', { do: 'vote', vote: votes()[0].id, option: -1 });
+		expect(votes()).toHaveLength(0);
+		expect(t.state.lands.climate).toBe('temperate');
+	});
+	it('tosses the coin for a tie only when somebody asks for it', () => {
+		const t = new Table(1, ['a', 'b']);
+		while (t.state.phase !== 'lands') t.must('a', { do: 'advance' });
+		t.must('a', { do: 'propose', subject: { k: 'default', terrain: 'forest' } });
+		t.must('b', { do: 'propose', subject: { k: 'default', terrain: 'swamp' } });
+		const [vote] = Object.values(t.state.votes);
+		expect(vote.ballots).toEqual({ a: 0, b: 1 });
+		t.must('a', { do: 'vote', vote: vote.id, option: 0 });
+		expect(t.events.find((e) => e.type === 'voteEnd')!.data).toMatchObject({ yes: true, coin: true });
+		expect(['forest', 'swamp']).toContain(t.state.lands.terrain);
+	});
+	it('gives the world to the most wanted proposal once everyone has chosen', () => {
+		const t = new Table(1, ['a', 'b', 'c', 'd', 'e']);
+		while (t.state.phase !== 'lands') t.must('a', { do: 'advance' });
+		const wish = { a: 'forest', b: 'swamp', c: 'desert', d: 'forest', e: 'hills' };
+		for (const [seat, terrain] of Object.entries(wish))
+			t.must(seat, { do: 'propose', subject: { k: 'default', terrain } });
+		expect(t.state.lands.terrain).toBe('forest');
+		expect(t.events.at(-1)!.data).toMatchObject({ yes: true, pro: 2, con: 3, coin: false });
+	});
+	it('ends the palette when everyone has used up their entries', () => {
+		const t = new Table();
+		t.must('a', { do: 'setting', path: 'limits.palette', value: 1 });
+		t.must('a', { do: 'advance' });
+		t.must('a', { do: 'palette', list: 'yes', text: 'Flying islands' });
+		t.must('b', { do: 'palette', list: 'yes', text: 'Talking trees' });
+		expect(t.state.palette.done).toBe(false);
+		t.must('c', { do: 'palette', list: 'no', text: 'Gunpowder' });
+		expect(t.state.palette.done).toBe(true);
+		const free = new Table();
+		free.must('a', { do: 'setting', path: 'limits.palette', value: 0 });
+		free.must('a', { do: 'advance' });
+		for (let i = 0; i < 15; i++) free.must(['a', 'b', 'c'][i % 3], { do: 'palette', list: 'yes', text: `Wonder ${i}` });
+		expect(free.state.palette.done).toBe(false);
+	});
 	it('lets everyone add a last entry to the palette after the first pass', () => {
 		const t = new Table();
 		t.must('a', { do: 'advance' });

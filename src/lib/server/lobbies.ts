@@ -1,9 +1,19 @@
 import { and, asc, desc, eq, gt, gte, inArray, lt } from 'drizzle-orm';
-import { choosing, decide, drawn, ENGINE_VERSION, newGame, readOrders, replay, voided } from '#lib/engine/index.ts';
+import {
+	choosing,
+	decide,
+	drawn,
+	ENGINE_VERSION,
+	gist,
+	newGame,
+	readOrders,
+	replay,
+	voided
+} from '#lib/engine/index.ts';
 import type { Command, Game, GameEvent, Hidden, Lang, SeatId } from '#lib/engine/index.ts';
 import type { Orders } from '#lib/engine/field.ts';
 import { tally, type Sums, type Tally } from '#lib/engine/tally.ts';
-import type { ChatLine, LogEntry, Own, StreamMessage } from '#lib/shared.ts';
+import { known, type ChatLine, type LogEntry, type Own, type StreamMessage } from '#lib/shared.ts';
 import { d6, hash, newCode, newId, newToken, random, shuffled } from './crypto.ts';
 import { db } from './db.ts';
 import { announce } from './notify.ts';
@@ -180,7 +190,8 @@ export function run(id: string, seat: SeatId | null, command: Command, receipt?:
 		d6,
 		random,
 		hidden: hidden(id),
-		isStart: starts
+		isStart: starts,
+		entry: (n) => gist(lobby.log, lobby.gone, n)
 	});
 	if (!result.ok) return result;
 
@@ -254,8 +265,15 @@ export function run(id: string, seat: SeatId | null, command: Command, receipt?:
 		lobby.gone = voided(lobby.log as GameEvent[]);
 		pictures.prune(id, state);
 	}
-	send(lobby, back.length ? { t: 'reload' } : { t: 'events', events: JSON.parse(JSON.stringify(events)) });
-	if (events.some((e) => ['deal', 'godKept', 'round', 'gods', 'orders', 'field', 'bonuses'].includes(e.type)))
+	if (back.length) {
+		const left = events.filter((e) => !lobby.gone.has(e.seq)).map((e) => ({ ...e, p: [] }));
+		send(lobby, { t: 'back', from: Math.min(...back), state, events: JSON.parse(JSON.stringify(left)) });
+		showPictures(id);
+	} else send(lobby, { t: 'events', events: JSON.parse(JSON.stringify(events)) });
+	if (
+		back.length ||
+		events.some((e) => ['deal', 'godKept', 'round', 'gods', 'orders', 'field', 'bonuses'].includes(e.type))
+	)
 		for (const [l, who] of lobby.listeners) if (who) l({ t: 'own', own: own(lobby, who) });
 	announce(id, before, state, events);
 	return { ok: true as const, seq: lobby.seq };
@@ -364,10 +382,16 @@ export function view(id: string, seat: SeatId | null) {
 		.reverse();
 	const last = seat ? db.select().from(t.seat).where(eq(t.seat.id, seat)).get() : undefined;
 	return {
-		seen: last?.seenAt ? { seq: last.seen, at: last.seenAt } : null,
+		// Whoever is connected misses nothing, however long ago they came.
+		seen:
+			seat && present(id).includes(seat)
+				? { seq: lobby.seq, at: Date.now() }
+				: last?.seenAt
+					? { seq: last.seen, at: last.seenAt }
+					: null,
 		state: lobby.state,
 		seq: lobby.seq,
-		log: lobby.log.filter((e) => !lobby.gone.has(e.seq) && e.type !== 'undo' && (!e.data.quiet || e.type === 'story')),
+		log: lobby.log.filter((e) => !lobby.gone.has(e.seq) && known(e)),
 		chat: lines.filter((x) => !x.hidden).map(line),
 		present: present(id),
 		own: own(lobby, seat),

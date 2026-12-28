@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
+import { PICTURE_SIZE } from '#lib/shared.ts';
 
 const push = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock('web-push', () => ({
@@ -162,7 +163,7 @@ describe('pictures', () => {
 		const key = `race:${race(id, first)}`;
 		expect(p.put(id, first, key, file)).toBe('notice');
 		p.agree(first);
-		expect(p.put(id, first, key, new Uint8Array(300_000))).toBe('size');
+		expect(p.put(id, first, key, new Uint8Array(PICTURE_SIZE + 1))).toBe('size');
 		expect(p.put(id, first, key, new Uint8Array(30))).toBe('file');
 		expect(p.put(id, first, key, file)).toBeNull();
 		expect(app.lobbies.view(id, null).pictures).toMatchObject({
@@ -216,6 +217,31 @@ describe('while away', () => {
 		run(id, turn(id), { do: 'endTurn' });
 		expect(app.lobbies.view(id, a.seat).seen!.seq).toBeLessThan(app.lobbies.get(id)!.seq);
 		expect(app.lobbies.view(id, null).seen).toBeNull();
+	});
+	test('nobody who is connected counts as away, however long the evening', () => {
+		const { id, a } = world();
+		const stop = app.lobbies.listen(id, a.seat, 0, () => {});
+		const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 7_200_000);
+		run(id, turn(id), { do: 'endTurn' });
+		expect(app.lobbies.view(id, a.seat).seen).toEqual({ seq: app.lobbies.get(id)!.seq, at: Date.now() });
+		clock.mockRestore();
+		stop();
+	});
+	test('taking something back tells browsers what remains, without a reload', () => {
+		const { id, a } = world();
+		const got: any[] = [];
+		const seat = turn(id);
+		const stop = app.lobbies.listen(id, a.seat, app.lobbies.get(id)!.seq, (m: any) => got.push(m));
+		run(id, seat, { do: 'act', action: { do: 'shapeLand', terrain: 'desert', hexes: [land(id)] } });
+		const from = app.lobbies.get(id)!.seq;
+		run(id, seat, { do: 'undo' });
+		expect(got.some((m) => m.t === 'reload')).toBe(false);
+		const back = got.find((m) => m.t === 'back');
+		expect(back).toMatchObject({ from, state: state(id) });
+		expect(back.events.map((e: any) => e.type)).toEqual(['undo']);
+		// One's own undo is no news.
+		expect(app.lobbies.view(id, a.seat).log.some((e) => e.type === 'undo')).toBe(false);
+		stop();
 	});
 });
 

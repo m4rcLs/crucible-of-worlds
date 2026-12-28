@@ -95,7 +95,9 @@ describe('table rules and app agree', () => {
 		});
 	});
 	it('on the scale', () => {
-		expect([0, 1, 2, 3, 5, 6, 8, 9, 12, 13, 40].map((m) => reward(m, 4))).toEqual([0, 2, 2, 4, 4, 6, 6, 8, 8, 10, 10]);
+		expect([0, 1, 2, 3, 5, 6, 8, 9, 12, 13, 17, 18, 23, 40].map((m) => reward(m, 4))).toEqual([
+			0, 2, 2, 4, 4, 6, 6, 8, 8, 10, 10, 11, 12, 15
+		]);
 		expect([1, 5, 6, 25].map((m) => reward(m, 6))).toEqual([2, 4, 4, 10]);
 		expect([0, 5, 6, 12, 13].map((m) => share(m, 4))).toEqual([1, 1, 2, 2, 3]);
 	});

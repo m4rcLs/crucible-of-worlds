@@ -26,6 +26,8 @@ The idea comes from *Microscope* by Ben Robbins. The group makes two lists:
 2. As soon as someone passes, everyone else gets one last entry.
 3. Any entry can be questioned and discussed in its own comments. A disputed entry only stays if everyone agrees in the end (D-60).
 
+Each player has at most three entries, so that the phase stays short. The host or GM can change the number or lift the limit.
+
 **During the game** the palette is always one click away. The No list is binding, the Yes list is an invitation. The app does not judge free text.
 Any player can object to an action by pointing to an entry, and the dispute is settled as usual (D-61).
 Changes after the start need the GM or everyone's agreement (D-57). Late joiners are shown the palette when they join.
@@ -46,7 +48,7 @@ Each kind of race has one of three states:
 |---|---|---|
 | Human realms | Humans of different cultures | none |
 | Classic high fantasy | Humans, elves, dwarves, halflings, orcs, goblins | Trolls, giants, tree folk, dragons |
-| Heroic adventure | As above, plus gnomes and half-bloods | Dragonfolk, fiend-blooded, giantkin, lizardfolk, merfolk |
+| Heroic adventure | As above, plus gnomes and half-bloods | Dragonfolk, fiend-blooded, giantkin, lizardfolk, merfolk, vampires |
 | Animal folk | Wolf, cat, fox, bear, bird, rabbit and reptile folk | Humans, insect folk, dragons |
 | Anything goes | Everything, freely named | none |
 

@@ -39,14 +39,15 @@
 </script>
 
 <div class="flex h-dvh flex-col overflow-hidden">
-	<header class="cloth top border-line flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-3 py-2">
-		<h1 class="min-w-0 truncate text-xl">{s.name}</h1>
+	<header class="cloth top border-line flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-3 py-2 sm:gap-x-4">
+		<a class="btn small icon" href="/" aria-label={t('home')} title={t('home')}><Icon name="home" size={18} /></a>
+		<h1 class="min-w-0 truncate text-xl max-sm:max-w-28">{s.name}</h1>
 		<ol class="flex flex-1 flex-wrap items-center gap-1 text-sm">
 			{#each steps as p, i (p)}
 				<li class="flex items-center gap-1" aria-current={i === at ? 'step' : undefined}>
 					{#if i}<span class="max-md:hidden"><Icon name="right" size={14} /></span>{/if}
 					<span
-						class="rounded-full px-2 py-0.5 transition-colors duration-500 {i === at
+						class="rounded-full px-2 py-0.5 whitespace-nowrap transition-colors duration-500 {i === at
 							? 'bg-accent text-(--on-accent) font-semibold'
 							: i < at
 								? ''
@@ -59,7 +60,7 @@
 			{/each}
 		</ol>
 		<button type="button" class="btn small relative" aria-pressed={chat} onclick={() => (chat = !chat)}>
-			<Icon name="chat" size={16} />{t('chat')}{#if unread > 0}<span
+			<Icon name="chat" size={16} /><span class="max-sm:sr-only">{t('chat')}</span>{#if unread > 0}<span
 					class="bg-bad rounded-full px-1.5 text-xs text-white"
 				>
 					{unread}

@@ -71,7 +71,8 @@ export function cost(s: Game, seat: SeatId, a: Action): CostItem[] {
 		}
 		case 'createRace': {
 			const items = [base(s, 'createRace')];
-			const state = a.kind === 'custom' ? (s.raceList.any ? 'ok' : 'extra') : s.raceList.kinds[a.kind as 'human'];
+			const state =
+				a.kind === 'custom' ? (s.raceList.any ? 'ok' : 'extra') : (s.raceList.kinds[a.kind as 'human'] ?? 'no');
 			if (state === 'extra' && !s.raceList.any)
 				items.push({ key: 'markup', value: Math.ceil((items[0].value * x.markup) / 100) });
 			return items;

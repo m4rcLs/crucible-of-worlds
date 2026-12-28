@@ -54,6 +54,19 @@ export function voided(events: GameEvent[]): Set<number> {
 	return out;
 }
 
+/** What a command did, in one entry, and how many steps it and everything after it are. */
+export function gist(log: Omit<GameEvent, 'p'>[], gone: Set<number>, cmd: number) {
+	const all = log.slice(cmd - 1).filter((e) => !gone.has(e.seq));
+	const main = all.find((e) => e.cmd === cmd && !e.data.quiet) ?? all[0];
+	if (!main) return undefined;
+	const { type, seat, age, round, year, data } = main;
+	const { story: _story, fed: _fed, ...rest } = data;
+	// Votes and small matters in between are no steps to a reader.
+	const deeds = all.filter((e) => !e.keep && !e.data.quiet && !/^vote/.test(e.type));
+	const steps = Math.max(1, new Set(deeds.map((e) => e.cmd)).size);
+	return { what: { type, seat, age, round, year, data: rest }, steps };
+}
+
 /** State after all events. `from` can be a snapshot that is older than everything taken back. */
 export function replay(from: Game, events: GameEvent[]): Game {
 	const gone = voided(events);

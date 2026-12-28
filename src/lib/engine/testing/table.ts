@@ -1,6 +1,7 @@
 import {
 	decide,
 	evolve,
+	gist,
 	newGame,
 	readOrders,
 	replay,
@@ -57,7 +58,8 @@ export class Table {
 			d6: () => this.dice.shift() ?? 1 + Math.floor(this.random() * 6),
 			random: this.random,
 			hidden: this.hidden,
-			isStart: (n) => this.events.some((e) => e.cmd === n && e.seq === n) && !gone.has(n)
+			isStart: (n) => this.events.some((e) => e.cmd === n && e.seq === n) && !gone.has(n),
+			entry: (n) => gist(this.events, gone, n)
 		});
 		if (!result.ok) return result;
 		if (command.do === 'keepGod') this.kept[`${this.state.gods!.deal}:${seat}`] = command.n;

@@ -1,6 +1,5 @@
-import type { Game, SeatId } from '#lib/engine/index.ts';
+import type { Entry, Game, SeatId } from '#lib/engine/index.ts';
 import { t, type Locale } from '#lib/i18n.ts';
-import type { LogEntry } from '#lib/shared.ts';
 import { godName, godTitle, goalName } from './house.ts';
 
 const list = (names: unknown[], lang?: Locale) => {
@@ -42,7 +41,7 @@ export function subject(x: any, s: Game, lang?: Locale): string {
 		case 'object':
 		case 'rollback':
 			p.reason = x.reason ? `: ${x.reason}` : '';
-			break;
+			return t(`vote_${x.k}`, p, lang) + (x.entry ? ` (${sentence(x.entry, s, lang)})` : '');
 		case 'skip':
 		case 'host':
 			p.name = seat(x.seat);
@@ -61,6 +60,17 @@ export function subject(x: any, s: Game, lang?: Locale): string {
 		}
 	}
 	return t(`vote_${x.k}`, p, lang);
+}
+
+/** What an open choice between several proposals is about. */
+export function matter(x: any): string {
+	if (x.k === 'default') return t(x.terrain ? 'poll_terrain' : 'poll_climate');
+	return x.k === 'kind' ? t(`kind_${x.kind}`) : t(`poll_${x.k}`);
+}
+/** One of these proposals. */
+export function proposal(x: any): string {
+	if (x.k === 'default') return x.terrain ? t(`terrain_${x.terrain}`) : t(`climate_${x.climate}`);
+	return x.k === 'kind' ? t(`state_${x.state}`) : t(x.k === 'preset' ? `preset_${x.preset}` : `lands_${x.preset}`);
 }
 
 export function modName(m: { key: string; note?: string }, lang?: Locale): string {
@@ -82,7 +92,7 @@ export function settingName(path: string, lang?: Locale): string {
 }
 
 /** One sentence for the chronicle, in the reader's language. Names stay as players typed them. */
-export function sentence(e: LogEntry, s: Game, lang?: Locale): string {
+export function sentence(e: Entry, s: Game, lang?: Locale): string {
 	const d = e.data;
 	const p: Record<string, any> = { ...d, who: e.seat ? (s.seats[e.seat]?.name ?? '?') : t('nobody', {}, lang) };
 	if (d.count) p.area = t('hexes_n', { n: d.count }, lang);
@@ -274,6 +284,13 @@ export function sentence(e: LogEntry, s: Game, lang?: Locale): string {
 			break;
 		case 'named':
 			if (d.removed) key = 'ev_unnamed';
+			break;
+		case 'undo':
+			if (!d.what) break;
+			key = `ev_undo_${d.why}${d.steps > 1 ? 'More' : ''}`;
+			p.n = d.steps;
+			p.reason = d.reason ? ` (${d.reason})` : '';
+			p.what = sentence(d.what, s, lang);
 			break;
 		case 'eventMark':
 			key = d.good ? 'ev_eventBoon' : 'ev_eventBane';
