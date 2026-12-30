@@ -76,6 +76,10 @@ explain(state, seat)            → possible actions, costs, locks
   so they cannot break a rule, and a replay never asks them again.
 - The Director is part of the engine: `director.ts` decides when and what, and takes the answers, `fates.ts` holds the 30 events with their places
   and effects. It acts at the start and the end of a round. Its memory is the optional field `director` of the world, which older worlds do not have.
+- `legacy.ts` in the engine rolls what became of an old world, wears down names and changes the land from a seed. The result is the optional field
+  `before` of the new world. The browser reads the old world or its export and packs it (`content/before.ts`), without names of players. The server
+  checks everything again and trusts none of it. The old chronicle is no part of the state but lies in the table `past`, with a link to the old
+  world that ends when that world is deleted.
   Names for what it brings come from outside through `context.invent`, so the engine still imports nothing but itself.
 - Settings belong to the start event. Old lobbies therefore keep their values when defaults change later.
 - Events carry a version. Older ones are converted when loading.

@@ -1,5 +1,6 @@
 import { error, type RequestEvent } from '@sveltejs/kit';
 import * as lobbies from './lobbies.ts';
+import { related } from './past.ts';
 
 const YEAR = 400 * 86_400;
 export const seatCookie = (id: string) => `cow_${id}`;
@@ -17,6 +18,14 @@ export function remember(e: Ev, name: string, value: string) {
 	});
 }
 
+/** Two worlds that follow each other are open to the players of both. */
+const kin = (e: Ev, id: string) =>
+	related(id).some((other) => {
+		const seat = lobbies.seatOf(other, e.cookies.get(seatCookie(other)));
+		const place = seat ? lobbies.get(other)?.state.seats[seat] : undefined;
+		return !!place && !place.removed;
+	});
+
 export function access(e: Ev, id: string) {
 	const row = lobbies.row(id);
 	if (!row) error(404, 'This world does not exist');
@@ -26,7 +35,7 @@ export function access(e: Ev, id: string) {
 	const place = known ? lobby.state.seats[known] : null;
 	// An NPC god may keep the place warm until its player returns.
 	const player = place && !place.removed && !place.npc ? known : null;
-	const viewer = !!row.readToken && e.cookies.get(viewCookie(id)) === row.readToken;
+	const viewer = (!!row.readToken && e.cookies.get(viewCookie(id)) === row.readToken) || (!player && kin(e, id));
 	return { row, lobby, state: lobby.state, seat: player, former: known && !player ? known : null, viewer };
 }
 export function reader(e: Ev, id: string) {

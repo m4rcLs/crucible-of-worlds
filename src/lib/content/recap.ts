@@ -16,6 +16,7 @@ export const WEIGHT: Record<string, number> = {
 		avatar: 28,
 		order: 24,
 		artifact: 24,
+		relicFound: 30,
 		resurrect: 34,
 		prophecyTrue: 26,
 		epilogue: 26

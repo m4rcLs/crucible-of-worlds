@@ -186,3 +186,30 @@ test('every reason has a text, from every temperament and in general', () => {
 	const keys = ['any', ...tempers].flatMap((k) => VOICES.map((v) => `npc_say_${k}_${v}`));
 	expect(keys.filter((k) => !known(k))).toEqual([]);
 });
+
+test('an old people that still has descendants is taken up by an NPC god', () => {
+	const from = new Table(5).begin([
+		['map.w', 24],
+		['map.h', 16]
+	]);
+	const land = from.landHexes();
+	const t = new Table(5, ['a']);
+	t.must('a', { do: 'npc', temper: 'mother', name: 'Mira' });
+	t.must('a', {
+		do: 'before',
+		name: 'Old',
+		map: from.state.map,
+		things: ['Aerindi', 'Vorun', 'Selka'].map((name, i) => ({
+			t: 'race',
+			name,
+			kind: 'elf',
+			style: 'elven',
+			hex: land[i * 9]
+		}))
+	});
+	for (const x of Object.values(t.state.before!.things)) t.must('a', { do: 'relic', id: x.id, fate: 'lives' });
+	while (t.state.phase !== 'playing') t.must('a', { do: 'advance' });
+	whole(t, 5);
+	expect(Object.values(t.state.races).filter((x) => x.from).length).toBeGreaterThan(0);
+	expect(replay(t.start, t.events)).toEqual(t.state);
+});

@@ -25,7 +25,7 @@
 	const lobby = getLobby();
 	const s = $derived(lobby.s);
 	const TYPES: Record<string, string[]> = {
-		land: ['land', 'river', 'landmark', 'climate', 'alignLand', 'catastrophe', 'spread', 'named', 'start'],
+		land: ['land', 'river', 'landmark', 'climate', 'alignLand', 'catastrophe', 'spread', 'named', 'start', 'legacy'],
 		peoples: [
 			'race',
 			'subrace',
@@ -63,7 +63,9 @@
 			'fate',
 			'level',
 			'resurrect',
-			'eventMark'
+			'eventMark',
+			'relicFound',
+			'relicSought'
 		],
 		war: [
 			'war',

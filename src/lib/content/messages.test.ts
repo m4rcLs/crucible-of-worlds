@@ -5,7 +5,7 @@ import { costKeys, defaults, houseRules, optionalRules } from '#lib/engine/setti
 import { drills, heroOrders, orderTypes, troopTypes } from '#lib/engine/field.ts';
 import { SIZES } from '#lib/engine/hex.ts';
 import { recordKeys, steps, sums } from '#lib/engine/tally.ts';
-import { fateKeys, goalCards, GODS } from '#lib/engine/index.ts';
+import { BECAME, fateKeys, goalCards, GODS, weathers } from '#lib/engine/index.ts';
 import { FLAWS, GIFTS } from '#lib/npc/tempers.ts';
 import { DISCORD, NOTICES } from '#lib/shared.ts';
 import { sentence } from './chronicle.ts';
@@ -97,7 +97,10 @@ describe('texts', () => {
 		add('building', C.buildings);
 		add('order', C.orderKinds);
 		add('artifact', C.artifactKinds);
-		add('landmark', C.landmarks);
+		add('landmark', [...C.landmarks, ...C.remains]);
+		for (const [k, list] of Object.entries(BECAME)) for (const end of ['', '_s', '_l']) add(`became_${k}`, list, end);
+		add('became', ['race_taken', 'artifact_taken']);
+		add('old_land', weathers);
 		add('symbol', C.symbols);
 		add('color', C.colors.keys());
 		add('size_map', Object.keys(SIZES));

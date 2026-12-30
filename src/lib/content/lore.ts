@@ -41,6 +41,7 @@ export function facts(s: Game, ref: Ref): [string, string][] {
 		case 'race': {
 			add('kind', x.kind === 'custom' ? x.custom : t(`kind_${x.kind}`));
 			add('parent', race(x.parent));
+			add('old_heir', x.from);
 			add('creators', x.creators.map(seat).join(', '));
 			add('territory', t('hexes_n', { n: hexesOf(s, x.id).length }));
 			add('cities', names(alive(s.cities).filter((c) => c.race === x.id)));

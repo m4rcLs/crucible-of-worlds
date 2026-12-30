@@ -13,10 +13,12 @@
 	import { locale, t } from '#lib/i18n.ts';
 	import type { MapView } from '#lib/map/view.ts';
 	import Badge from './Badge.svelte';
+	import Before from './Before.svelte';
 	import Chronicle from './Chronicle.svelte';
 	import Epilogue from './Epilogue.svelte';
 	import Icon from './Icon.svelte';
 	import Linked from './Linked.svelte';
+	import Later from './Later.svelte';
 	import MapBox from './MapBox.svelte';
 	import NameField from './NameField.svelte';
 	import PaletteLists from './PaletteLists.svelte';
@@ -34,9 +36,11 @@
 	/** The world to read: chronicle, lore pages, statistics and the map through time. */
 	const lobby = getLobby();
 	const s = $derived(lobby.s);
-	const all = ['chronicle', 'lore', 'ties', 'epilogue', 'time', 'stats', 'export'] as const;
+	const all = ['chronicle', 'lore', 'before', 'ties', 'epilogue', 'time', 'stats', 'export'] as const;
 	const tabs = $derived(
-		all.filter((x) => x !== 'epilogue' || s.epilogue || lobby.log.some((e) => e.type === 'epilogue'))
+		all.filter((x) =>
+			x === 'before' ? s.before : x !== 'epilogue' || s.epilogue || lobby.log.some((e) => e.type === 'epilogue')
+		)
 	);
 	let tab = $state<(typeof all)[number]>('chronicle');
 	let ref = $state<Ref | null>(null);
@@ -54,6 +58,7 @@
 
 	function follow() {
 		if (location.hash === '#epilogue' && tabs.includes('epilogue')) tab = 'epilogue';
+		if (location.hash === '#before' && s.before) tab = 'before';
 		const m = location.hash.match(/^#(race|city|avatar|order|army|artifact):(\w+)$/);
 		if (!m) return;
 		ref = { t: m[1] as Thingy, id: m[2] };
@@ -396,6 +401,7 @@
 								{#if !KINDS.some((k) => Object.keys(s[k.table]).length)}<p class="hint">{t('lore_empty')}</p>{/if}
 							{/if}
 						</div>
+					{:else if tab === 'before'}<Before onplace={show} />
 					{:else if tab === 'epilogue'}<Epilogue />
 					{:else if tab === 'time'}
 						<div class="p-4">
@@ -456,6 +462,7 @@
 								<p class="hint mb-2">{t('export_json_note')}</p>
 								<button type="button" class="btn" onclick={world}><Icon name="download" />JSON</button>
 							</section>
+							{#if lobby.me && s.map}<Later />{/if}
 						</div>
 					{/if}
 				</div>{/key}

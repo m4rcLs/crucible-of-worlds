@@ -7,7 +7,7 @@
 	import { coordinate, mood } from '#lib/content/hex.ts';
 	import { stories, tales, touches } from '#lib/content/lore.ts';
 	import { has, TERRAINS } from '#lib/engine/catalog.ts';
-	import { alive, carried, livingAvatars, nameless, refill, troopsOf, type Ref } from '#lib/engine/index.ts';
+	import { alive, carried, livingAvatars, nameless, refill, relicAt, troopsOf, type Ref } from '#lib/engine/index.ts';
 	import { troopList } from '#lib/content/war.ts';
 	import { t } from '#lib/i18n.ts';
 	import { raceColor } from '#lib/colors.ts';
@@ -162,6 +162,16 @@
 			{#if m.shaped[hex]}<dt class="text-muted">{t('shaped_by')}</dt>
 				<dd>{s.seats[m.shaped[hex]!]?.name}</dd>{/if}
 		</dl>
+
+		{#each relicAt(s, hex) as x (x.id)}
+			<section class="well p-3 font-serif" aria-label={t('old')}>
+				<p>{t(`became_${x.t}_${x.fate}_l`, { old: x.name, now: x.now })}</p>
+				{#if x.fate === 'hidden'}<p class="hint mt-1 font-sans">
+						{t('old_hoard', { n: (x.sites?.length ?? 0) - (x.sought?.length ?? 0) })}
+					</p>{/if}
+				<a class="text-sm" href="/l/{lobby.id}/world#before">{t('tab_before')}</a>
+			</section>
+		{/each}
 
 		{#if race}
 			<section class="well p-3" aria-label={t('race')} style:border-color={raceColor(s, race.id)}>

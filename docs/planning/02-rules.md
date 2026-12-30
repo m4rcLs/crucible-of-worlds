@@ -43,6 +43,15 @@ Optional, and not from the rulebook (D-97, D-110). [How it works](12-next-featur
 Events do not feed secret gods and fulfil no objectives. What a god makes of one counts for that god like a
 pending action that completes.
 
+### A thousand years later
+
+Optional, and not from the rulebook (D-98, D-114 to D-117). [What can become of what](12-next-features.md#m15-a-thousand-years-later).
+
+- Before the first round the app rolls a fate for everything the old world had, and a name worn down by time. The group can change each of them.
+- Creating the descendants of an old people costs 2 power less. They keep their kind.
+- A hidden artifact lies within two hexes of its rumour. An avatar who moves, or a new city, searches its own hex and all hexes beside it.
+- Everything else on the map is a landmark without an effect.
+
 ### Low-power bonus
 
 - Ending a turn with **5 points or fewer** raises the bonus for the next round by 1, up to **+3**.

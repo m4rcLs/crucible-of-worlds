@@ -11,6 +11,7 @@
 	import Badge from './Badge.svelte';
 	import DisplayChoices from './DisplayChoices.svelte';
 	import Icon from './Icon.svelte';
+	import Later from './Later.svelte';
 	import LookPicker from './LookPicker.svelte';
 	import Modal from './Modal.svelte';
 	import NpcForm from './NpcForm.svelte';
@@ -376,6 +377,7 @@
 			</label>
 		{/if}
 		<p class="hint mt-3">{t('retention_note')}</p>
+		{#if started}<div class="border-line mt-6 border-t pt-4"><Later /></div>{/if}
 		<details class="border-line mt-6 border-t pt-3">
 			<summary>{t('report')}</summary>
 			<p class="hint my-2">{t('report_note')}</p>

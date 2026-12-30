@@ -5,6 +5,7 @@ import {
 	cityAgent,
 	cityAt,
 	enemiesAt,
+	heirs,
 	hexesOf,
 	livingAvatars,
 	marchInfo,
@@ -367,6 +368,19 @@ const peoples: Maker = (e) => {
 				},
 				fit
 			});
+	}
+	// An old people that still has descendants is cheaper, and has a history already.
+	const old = heirs(s);
+	if (old.length && all.length < seats * 2 + 2) {
+		const x = e.pick(old);
+		const at = e.best(
+			map.terrain.flatMap((_, h) => (map.owner[h] ? [] : [h])),
+			(h) => (e.livable(h, x.kind as Kind) ? e.soil(h) - e.near(x.from, h) * 0.3 : -100)
+		);
+		const style = x.style === 'world' ? s.settings.names.style : x.style;
+		const a = { do: 'createRace', from: x.id, kind: x.kind, name: x.now, style, hex: at?.x, align: e.nature.align };
+		const fit = [s.age ? 2.8 : 1.4, 0.9, 0.4, 0.15][Math.min(3, e.races.length)];
+		if (at) out.push({ deed: 'race', a, fit });
 	}
 	const parent = e.races.length ? e.pick(e.races) : undefined;
 	if (parent && all.length < seats * 2 + 2 && !e.races.some((x) => x.parent === parent.id)) {

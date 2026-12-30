@@ -173,6 +173,21 @@ export const tally = sqliteTable('tally', {
 	body: text('body').notNull()
 });
 
+/** The chronicle of the world that a world continues, and which one that was. Its players are not named in it. */
+export const past = sqliteTable(
+	'past',
+	{
+		lobby: text('lobby')
+			.primaryKey()
+			.references(() => lobby.id, { onDelete: 'cascade' }),
+		source: text('source').references(() => lobby.id, { onDelete: 'set null' }),
+		/** Whether everyone in the later world may read the old one. */
+		shared: integer('shared', { mode: 'boolean' }).notNull().default(false),
+		body: text('body').notNull()
+	},
+	(t) => [index('past_source').on(t.source)]
+);
+
 /** Small values the server creates itself, such as push keys. */
 export const meta = sqliteTable('meta', {
 	key: text('key').primaryKey(),

@@ -418,6 +418,83 @@ function landmark(g: Ctx, kind: string) {
 			g.fillStyle = '#9cc283';
 			g.fill();
 			break;
+		case 'town':
+			for (const [x, top] of [
+				[-13, -3],
+				[-4, -10],
+				[5, -4]
+			]) {
+				g.rect(x, top, 8, 10 - top);
+				g.moveTo(x - 1, top);
+				g.lineTo(x + 4, top - 5);
+				g.lineTo(x + 9, top);
+			}
+			g.fill();
+			break;
+		case 'house':
+			g.rect(-10, -1, 20, 11);
+			g.moveTo(-13, -1);
+			g.lineTo(0, -12);
+			g.lineTo(13, -1);
+			g.closePath();
+			g.fill();
+			g.moveTo(-3, 10);
+			g.lineTo(-3, 3);
+			g.arc(0, 3, 3, Math.PI, 0);
+			g.lineTo(3, 10);
+			break;
+		case 'shrine':
+			g.moveTo(-11, 10);
+			g.lineTo(11, 10);
+			g.lineTo(9, 5);
+			g.lineTo(-9, 5);
+			g.closePath();
+			g.rect(-3, -6, 6, 11);
+			g.fill();
+			g.moveTo(5, -10);
+			g.arc(0, -10, 5, 0, TAU);
+			for (let i = 0; i < 8; i++) {
+				const a = (i * TAU) / 8;
+				g.moveTo(Math.cos(a) * 7, -10 + Math.sin(a) * 7);
+				g.lineTo(Math.cos(a) * 9, -10 + Math.sin(a) * 9);
+			}
+			break;
+		case 'lair':
+			g.moveTo(-14, 10);
+			g.quadraticCurveTo(-11, -12, 0, -12);
+			g.quadraticCurveTo(11, -12, 14, 10);
+			g.closePath();
+			g.fill();
+			g.stroke();
+			g.beginPath();
+			for (const x of [-5, 5]) {
+				g.moveTo(x - 4, -4);
+				g.lineTo(x + 4, x < 0 ? -1 : -4);
+				g.lineTo(x + (x < 0 ? 1 : -1), 1);
+				if (x > 0) g.lineTo(x - 4, -1);
+			}
+			g.moveTo(-8, 5);
+			g.lineTo(-4, 9);
+			g.lineTo(0, 5);
+			g.lineTo(4, 9);
+			g.lineTo(8, 5);
+			g.fillStyle = INK;
+			g.fill();
+			break;
+		case 'rumour':
+			g.arc(0, 0, 12, 0, TAU);
+			g.fill();
+			g.setLineDash([3, 3]);
+			g.stroke();
+			g.setLineDash([]);
+			g.beginPath();
+			g.moveTo(-4, -4);
+			g.bezierCurveTo(-4, -10, 5, -9, 4, -3);
+			g.bezierCurveTo(3, 0, 0, 0, 0, 3);
+			g.moveTo(0, 7);
+			g.lineTo(0, 7.2);
+			g.lineWidth = 2.4;
+			break;
 		case 'geyser':
 			g.moveTo(-9, 10);
 			g.quadraticCurveTo(0, 5, 9, 10);

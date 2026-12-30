@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { continueWorld } from '#lib/client/before.ts';
 	import { api } from '#lib/client/lobby.svelte.ts';
 	import { pop, settle } from '#lib/client/motion.ts';
 	import { prefs } from '#lib/client/prefs.svelte.ts';
@@ -17,6 +19,9 @@
 	let code = $state('');
 	let busy = $state(false);
 	let ideas = $state<string[]>([]);
+	/** The world after which a new one begins. */
+	let after = $state(page.url.searchParams.get('after') ?? '');
+	const old = $derived(prefs.worlds.find((w) => w.id === after)?.name ?? '');
 	const roll = () => {
 		ideas = suggest({ kind: 'world', style: 'mixed', lang });
 	};
@@ -34,6 +39,8 @@
 				practice
 			});
 			if (!practice) prefs.name = player.trim();
+			// Without the old world the new one is there all the same, and the set-up offers it again.
+			if (after && !practice) await continueWorld(id, lang, after);
 			// The world joins the list below only after the page has changed. Otherwise the list would jump in for a moment.
 			await goto(`/l/${id}`).finally(() => prefs.visit(id, world));
 		} catch (e: any) {
@@ -79,6 +86,19 @@
 				}}
 			>
 				<h2 class="mb-3">{t('home_new')}</h2>
+				{#if after}<p class="well mb-3 flex items-center gap-2 p-2.5">
+						<Icon name="history" size={18} />
+						<span class="min-w-0 flex-1 break-words">{t('later_after', { name: old || t('old_unnamed') })}</span>
+						<button
+							type="button"
+							class="btn icon small ghost"
+							aria-label={t('old_off')}
+							title={t('old_off')}
+							onclick={() => (after = '')}
+						>
+							<Icon name="close" size={16} />
+						</button>
+					</p>{/if}
 				<label class="label" for="w">{t('world_name')}</label>
 				<input id="w" class="field" bind:value={name} required maxlength="60" autocomplete="off" />
 				<div class="mt-1.5 mb-3 flex flex-wrap items-center gap-1.5">

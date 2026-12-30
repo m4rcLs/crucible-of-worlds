@@ -21,6 +21,8 @@
 	} from '#lib/engine/catalog.ts';
 	import {
 		alive,
+		heirs,
+		relicAt,
 		areaSteps,
 		cityAgent,
 		cityAt,
@@ -141,6 +143,15 @@
 	);
 	/** Someone else lives here already, so a new people gets no city. */
 	const crowded = $derived(tool.hexes.length > 0 && (!!s.map!.owner[tool.hexes[0]] || !!cityAt(s, tool.hexes[0])));
+	/** Descendants of an old people keep its kind, and what is left of its name. */
+	function descend(id: string) {
+		const x = heirs(s).find((y) => y.id === id);
+		Object.assign(a, { from: id, kind: x?.kind, style: x && x.style !== 'world' ? x.style : '', name: x?.now ?? '' });
+	}
+	/** The old name of the place where a city shall stand. */
+	const oldTown = $derived(
+		tool.hexes.length ? relicAt(s, tool.hexes[0]).find((x) => x.t === 'city' && x.fate !== 'gone')?.now : undefined
+	);
 	const pledges = $derived(Object.values(s.seats).filter((p) => p.pledge?.to === me && !p.removed));
 	const inside = $derived.by(() => {
 		if (key !== 'catastrophe') return [];
@@ -311,7 +322,19 @@
 				weather.map((x) => [x, t(`climate_${x}`)])
 			)}
 		{:else if key === 'createRace' || key === 'createSubrace'}
-			{#if key === 'createRace'}
+			{#if key === 'createRace' && !a.by && heirs(s).length}
+				<label class="block">
+					<span class="label">{t('old_heir')}</span>
+					<select class="field" value={a.from ?? ''} onchange={(e) => descend(e.currentTarget.value)}>
+						<option value="">{t('old_heir_none')}</option>
+						{#each heirs(s) as x (x.id)}<option value={x.id}>
+								{t('old_heir_of', { name: x.name })} ({x.kind === 'custom' ? x.custom : t(`kind_${x.kind}`)})
+							</option>{/each}
+					</select>
+				</label>
+				<p class="hint">{t('old_heir_note', { n: s.settings.extra.heir ?? 2 })}</p>
+			{/if}
+			{#if key === 'createRace' && a.from}{:else if key === 'createRace'}
 				<label class="block">
 					<span class="label">{t('kind')}</span>
 					<select class="field" bind:value={a.kind} onchange={() => (a.style = '')}>
@@ -544,7 +567,17 @@
 						</button>{/each}
 				</div>
 			</fieldset>
-			{#if a.task === 'city'}{@render naming('place')}{/if}
+			{#if a.task === 'city'}
+				{@render naming('place')}
+				{#if oldTown}<button
+						type="button"
+						class="chip"
+						aria-pressed={a.name === oldTown}
+						onclick={() => (a.name = oldTown)}
+					>
+						{t('old_town', { name: oldTown })}
+					</button>{/if}
+			{/if}
 			{#if a.task === 'war' || a.task === 'alliance' || a.task === 'peace'}
 				<ThingSelect
 					bind:value={a.other}

@@ -13,6 +13,7 @@
 	import Badge from './Badge.svelte';
 	import Modal from './Modal.svelte';
 	import NpcForm from './NpcForm.svelte';
+	import SetupBefore from './SetupBefore.svelte';
 	import SettingsEditor from './SettingsEditor.svelte';
 	import Share from './Share.svelte';
 	import StylePicker from './StylePicker.svelte';
@@ -150,6 +151,8 @@
 		</select>
 		<p class="hint mt-1" id="teller">{t(`teller_${set.turns.director ?? 'off'}_s`)}</p>
 	</section>
+
+	<SetupBefore />
 
 	<section>
 		<h3 class="mb-2">{t('map_size')}</h3>

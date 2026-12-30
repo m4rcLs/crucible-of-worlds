@@ -22,7 +22,7 @@ async function boot() {
 	vi.resetModules();
 	(globalThis as Shared).__cowDb?.sqlite.close();
 	delete (globalThis as Shared).__cowDb;
-	const [lobbies, data, schema, notify, jobs, crypto, statistics, pictures, npc] = await Promise.all([
+	const [lobbies, data, schema, notify, jobs, crypto, statistics, pictures, npc, past, access] = await Promise.all([
 		import('./lobbies.ts'),
 		import('./db.ts'),
 		import('./schema.ts'),
@@ -31,9 +31,11 @@ async function boot() {
 		import('./crypto.ts'),
 		import('./statistics.ts'),
 		import('./pictures.ts'),
-		import('./npc.ts')
+		import('./npc.ts'),
+		import('./past.ts'),
+		import('./access.ts')
 	]);
-	return { lobbies, ...data, schema, notify, jobs, crypto, statistics, pictures, npc };
+	return { lobbies, ...data, schema, notify, jobs, crypto, statistics, pictures, npc, past, access };
 }
 let app = await boot();
 const fetched = vi.fn();
@@ -757,5 +759,76 @@ describe('orders in battle', () => {
 		const e = app.lobbies.history(id).events.findLast((x) => x.type === 'field')!;
 		expect(e.data.rounds[0].lines.map((l: any) => l.do)).toEqual(['flank', 'hold']);
 		expect(app.lobbies.view(id, b.seat).own).toBeNull();
+	});
+});
+
+describe('a thousand years later', () => {
+	const lines = [{ a: 1, r: 4, y: 900, en: 'Sun creates a people.', de: 'Sonne erschafft ein Volk.' }];
+	/** What the page sends, without the network. */
+	function follow(old: string | null, shared = true) {
+		const id = app.lobbies.create('Later', 'en');
+		const { seat, token } = app.lobbies.addSeat(id, 'en');
+		run(id, seat, { do: 'join', name: 'Cat' });
+		const map = state(world().id).map;
+		run(id, seat, { do: 'before', name: 'Test', map, things: [{ t: 'race', name: 'Aerindi', kind: 'elf', hex: 3 }] });
+		app.past.keep(id, app.past.readLines(lines), old, shared);
+		return { id, seat, token };
+	}
+	const visit = (id: string, cookies: Record<string, string>) =>
+		app.access.access({ cookies: { get: (k: string) => cookies[k] }, url: new URL('https://example.org') } as any, id);
+
+	test('both worlds are open to the players of both, but to nobody else', () => {
+		const old = world();
+		const late = follow(old.id);
+		expect(app.past.older(late.id)).toBe(old.id);
+		expect(app.past.younger(old.id)).toEqual([{ id: late.id, name: 'Later' }]);
+		expect(visit(old.id, { [`cow_${late.id}`]: late.token })).toMatchObject({ seat: null, viewer: true });
+		expect(visit(late.id, { [`cow_${old.id}`]: old.b.token })).toMatchObject({ seat: null, viewer: true });
+		expect(visit(old.id, {})).toMatchObject({ seat: null, viewer: false });
+		expect(visit(old.id, { [`cow_${late.id}`]: old.a.token })).toMatchObject({ viewer: false });
+		// Whoever has left the new world no longer reads the old one.
+		run(old.id, old.b.seat, { do: 'leave' });
+		expect(visit(late.id, { [`cow_${old.id}`]: old.b.token })).toMatchObject({ viewer: false });
+	});
+	test('without the host of the old world nothing is opened', () => {
+		const old = world();
+		const late = follow(old.id, false);
+		expect(app.past.older(late.id)).toBeNull();
+		expect(app.past.younger(old.id)).toEqual([]);
+		expect(visit(old.id, { [`cow_${late.id}`]: late.token })).toMatchObject({ viewer: false });
+		expect(visit(late.id, { [`cow_${old.id}`]: old.a.token })).toMatchObject({ viewer: false });
+	});
+	test('the old chronicle outlives the old world and goes with the new one', async () => {
+		const old = world();
+		const late = follow(old.id);
+		app.lobbies.remove(old.id);
+		expect(app.past.linesOf(late.id)).toEqual(lines);
+		expect(app.past.older(late.id)).toBeNull();
+		app = await boot();
+		expect(state(late.id).before!.name).toBe('Test');
+		expect(app.past.linesOf(late.id)).toEqual(lines);
+		app.lobbies.remove(late.id);
+		expect(app.past.linesOf(late.id)).toEqual([]);
+	});
+	test('a map of its own takes the old chronicle away again', () => {
+		const late = follow(null);
+		run(late.id, late.seat, { do: 'relic' });
+		expect(app.past.linesOf(late.id)).toEqual(lines);
+		run(late.id, late.seat, { do: 'before', off: true });
+		expect(app.past.linesOf(late.id)).toEqual([]);
+	});
+	test('only short plain text gets into the old chronicle', () => {
+		const long = 'x'.repeat(10_000);
+		const [x, ...rest] = app.past.readLines([
+			{ a: 9, r: -4, y: 'x', en: `A\u0000B${long}`, told: [long, 5, '', { a: 1 }], more: 1 },
+			...[null, 5, {}, { en: 7 }]
+		]);
+		expect(rest).toEqual([]);
+		expect(x).toMatchObject({ a: 2, r: 0, y: 0 });
+		expect(x.en.startsWith('ABx')).toBe(true);
+		expect([x.en.length, x.de.length, x.told!.length, x.told![0].length]).toEqual([600, 600, 1, 4000]);
+		expect(Object.keys(x).sort()).toEqual(['a', 'de', 'en', 'r', 'told', 'y']);
+		expect(app.past.readLines('x')).toEqual([]);
+		expect(app.past.readLines(Array(9000).fill(lines[0]))).toHaveLength(8000);
 	});
 });

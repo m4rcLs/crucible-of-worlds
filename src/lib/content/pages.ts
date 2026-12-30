@@ -58,6 +58,7 @@ export const privacy: Both = {
 					'If you upload pictures: the picture, who uploaded it and when, and that you confirmed the rules for pictures. Your browser draws every picture anew first, so that hidden details such as the place of a photo never reach us.',
 					'If you report content: your message, the world and, if it is about one, the picture.'
 				],
+				'A new world can begin a thousand years after an old one. It then gets a copy of the old chronicle with its stories. The names of the players are taken out of it, and the gods are called after their symbols instead. This copy stays when the old world is deleted, and goes when the new one is. As long as both exist, the players of one can read the other if the host of the old world has linked them.',
 				'Everyone with the link to a world can join it and then sees all of this except keys, notification addresses, Discord IDs and reports. Read-only links show the world, but not the private links of the players.'
 			]
 		},
@@ -129,6 +130,7 @@ export const privacy: Both = {
 					'Wenn du Bilder hochlädst: das Bild, von wem und wann es kam, und dass du die Regeln für Bilder bestätigt hast. Dein Browser zeichnet jedes Bild vorher neu, damit verborgene Angaben wie der Ort eines Fotos nie bei uns ankommen.',
 					'Wenn du Inhalte meldest: deine Nachricht, die Welt und gegebenenfalls das Bild, um das es geht.'
 				],
+				'Eine neue Welt kann tausend Jahre nach einer alten beginnen. Dann erhält sie eine Kopie der alten Chronik mit ihren Geschichten. Die Namen der Spieler werden daraus entfernt, und die Götter heißen dort nach ihren Zeichen. Diese Kopie bleibt, wenn die alte Welt gelöscht wird, und verschwindet mit der neuen. Solange es beide gibt, können die Spieler der einen auch die andere lesen, wenn der Host der alten Welt sie verknüpft hat.',
 				'Wer den Link zu einer Welt hat, kann ihr beitreten und sieht dann all das, außer Schlüsseln, Adressen für Benachrichtigungen, Discord-IDs und Meldungen. Links nur zum Ansehen zeigen die Welt, aber nicht die privaten Links der Spieler.'
 			]
 		},

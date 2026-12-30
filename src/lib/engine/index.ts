@@ -5,6 +5,7 @@ import { cost, total } from './cost.ts';
 import { answer } from './director.ts';
 import { choosing, nextTeller, teller } from './gods.ts';
 import { matches, replace } from './goals.ts';
+import * as past from './legacy.ts';
 import { price } from './watch.ts';
 import { generate } from './generator.ts';
 import { activeSeat, find, members, npcs, people, players, TABLE } from './query.ts';
@@ -13,7 +14,19 @@ import { sizeFor } from './hex.ts';
 import { acting, enter, together } from './turns.ts';
 import { cleanSetting, defaults, linked, isSize, readSettings } from './settings.ts';
 import { need, Reject, Tx } from './tx.ts';
-import type { Action, Command, Context, Decision, Game, Lang, Phase, SeatId, Subject, WorldMap } from './types.ts';
+import type {
+	Action,
+	Before,
+	Command,
+	Context,
+	Decision,
+	Game,
+	Lang,
+	Phase,
+	SeatId,
+	Subject,
+	WorldMap
+} from './types.ts';
 import { ENGINE_VERSION } from './types.ts';
 import { cast, openVote, recount, takeBack } from './votes.ts';
 import { finishEarly, giveOrders, vacate } from './war.ts';
@@ -44,6 +57,7 @@ export function newGame(name: string, lang: Lang): Game {
 		gen: { seed: 1, template: 'random', land: 45, rough: 50, mountains: 6, rivers: 4, mixed: 0 },
 		map: null,
 		imported: false,
+		before: null,
 		age: 0,
 		round: 0,
 		ageRound: 0,
@@ -109,6 +123,7 @@ function nextPhase(tx: Tx) {
 		tx.set('phase', next);
 		tx.set('startSeq', tx.ctx.seq + tx.events.length + 1);
 		tx.log('start', { terrain: s.lands.terrain, climate: s.lands.climate }, { seat: null });
+		past.begin(tx);
 		startRound(tx);
 		return;
 	}
@@ -161,6 +176,15 @@ function fit(tx: Tx, anew = false) {
 	}
 	tx.set('settings.map.w', size.w);
 	tx.set('settings.map.h', size.h);
+}
+
+const dice = (tx: Tx) => Math.floor(tx.random() * 4294967295);
+/** Back to a map of its own. */
+function ownMap(tx: Tx) {
+	tx.set('before', null);
+	tx.set('imported', false);
+	tx.set('map', null);
+	fit(tx, true);
 }
 
 function removeSeat(tx: Tx, id: SeatId, kicked: boolean) {
@@ -370,17 +394,66 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 			rivers: n(c.rivers, 0, 20, g.rivers),
 			mixed: n(c.mixed, 0, 100, g.mixed ?? 0)
 		});
-		if (tx.s.imported) {
-			tx.set('imported', false);
-			tx.set('map', null);
-			fit(tx, true);
+		if (tx.s.imported) ownMap(tx);
+		tx.log('setup', { quiet: true });
+	},
+	/** A thousand years later: the new world stands on the map of an old one. */
+	before(tx, c) {
+		lead(tx);
+		need(inSetup(tx.s), 'started');
+		if (c.off === true) {
+			if (tx.s.before) ownMap(tx);
+			return void tx.log('setup', { quiet: true });
 		}
+		const land = readMap(c.map);
+		const things = past.readThings(c.things, land.w * land.h, text);
+		const plain: Before = { name: nameOf(c.name), seed: dice(tx), wear: 'little', land, things };
+		const old = past.reroll(plain, tx.s.lang, () => tx.random());
+		tx.set('before', old);
+		tx.set('map', past.later(old));
+		tx.set('imported', true);
+		tx.set('settings.map.w', land.w);
+		tx.set('settings.map.h', land.h);
+		tx.log('setup', { quiet: true });
+	},
+	/** What has become of one thing, or everything rolled again. */
+	relic(tx, c) {
+		lead(tx);
+		need(inSetup(tx.s), 'started');
+		const b = tx.s.before;
+		need(b?.land, 'notNow');
+		const x = typeof c.id === 'string' && Object.hasOwn(b.things, c.id) ? b.things[c.id] : undefined;
+		need(x || c.id === undefined, 'missing');
+		let next: Before;
+		if (!x || c.roll === true) next = past.reroll(b, tx.s.lang, () => tx.random(), x?.id);
+		else {
+			const fates: readonly string[] = past.BECAME[x.t];
+			need(c.fate === undefined || fates.includes(c.fate), 'bad');
+			const now = c.now === undefined ? x.now : nameOf(c.now);
+			next = { ...b, things: { ...b.things, [x.id]: { ...x, now, fate: c.fate ?? x.fate } } };
+		}
+		tx.set('before.things', next.things);
+		tx.set('map.places', past.signs(tx.s.map!, next));
+		tx.log('setup', { quiet: true });
+	},
+	/** How far coasts, forests and rivers have moved. */
+	weather(tx, c) {
+		lead(tx);
+		need(inSetup(tx.s), 'started');
+		const b = tx.s.before;
+		need(b?.land, 'notNow');
+		const wear = past.weathers.includes(c.wear) ? c.wear : b.wear;
+		const next = { ...b, wear, seed: c.roll === true ? dice(tx) : b.seed };
+		tx.set('before.wear', next.wear);
+		tx.set('before.seed', next.seed);
+		tx.set('map', past.later(next));
 		tx.log('setup', { quiet: true });
 	},
 	importMap(tx, c) {
 		lead(tx);
 		need(inSetup(tx.s), 'started');
 		const map = readMap(c.map);
+		tx.set('before', null);
 		tx.set('map', map);
 		tx.set('imported', true);
 		tx.set('settings.map.w', map.w);
@@ -810,11 +883,12 @@ export function readMap(x: any): WorldMap {
 	items(x.places).forEach((p, i) => {
 		const at = hexes(p?.hexes);
 		const name = text(p?.name, 60);
-		if (at.length && name)
+		// A rumour without the thing it tells of would only mislead.
+		if (at.length && name && p.kind !== 'rumour')
 			places[`j${i}`] = {
 				id: `j${i}`,
 				name,
-				kind: (C.landmarks as readonly string[]).includes(p.kind) ? p.kind : p.region ? 'region' : 'other',
+				kind: ([...C.landmarks, ...C.remains] as string[]).includes(p.kind) ? p.kind : p.region ? 'region' : 'other',
 				hexes: p.region ? at : at.slice(0, 1),
 				by: null,
 				region: !!p.region
@@ -865,10 +939,11 @@ export { chosen, options } from './votes.ts';
 export { choosing, drawn, godOf, GODS, reward, share, teller } from './gods.ts';
 export { elsewhere, GIFT, given, storyteller, struck, tension, told, whereabouts } from './director.ts';
 export { fateKeys, FATES } from './fates.ts';
+export { BECAME, heir, heirs, MAX_RELICS, relicAt, relicKinds, wear, weather, weathers } from './legacy.ts';
 export { goalCards, matches, needsWord, VALUE, type Match } from './goals.ts';
 export { evolve, gist, replay, voided, patch, Reject } from './tx.ts';
 export { generate, seeded } from './generator.ts';
-export { duration, marchInfo, enemiesAt, carried } from './actions.ts';
+export { duration, marchInfo, enemiesAt, carried, text } from './actions.ts';
 export { sum } from './battle.ts';
 export { nameless } from './regions.ts';
 export { armySize, ground, raise, readOrders, refill, troopsKnown, troopsOf } from './war.ts';

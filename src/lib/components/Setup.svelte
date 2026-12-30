@@ -5,6 +5,7 @@
 	import { ui } from '#lib/client/ui.svelte.ts';
 	import { generate } from '#lib/engine/index.ts';
 	import { t } from '#lib/i18n.ts';
+	import type { MapView } from '#lib/map/view.ts';
 	import Badge from './Badge.svelte';
 	import Chat from './Chat.svelte';
 	import Icon from './Icon.svelte';
@@ -20,8 +21,8 @@
 	import WorldMenu from './WorldMenu.svelte';
 
 	const lobby = getLobby();
-	// Nothing has a place yet, but the chat asks for the map.
-	setMapView(() => null);
+	let view = $state<MapView | null>(null);
+	setMapView(() => view);
 	const s = $derived(lobby.s);
 	const steps = ['waiting', 'palette', 'races', 'lands', 'map'] as const;
 	const at = $derived(steps.indexOf(s.phase as 'waiting'));
@@ -80,7 +81,10 @@
 		<main class="paper sheet min-h-0 w-full flex-1 scroll-y p-4 md:max-w-[42rem] md:flex-[3]">
 			{#key s.phase}<div class="from-right">
 					<h2 class="text-2xl">{t(`phase_${s.phase}`)}</h2>
-					<p class="mt-1 mb-4"><Rich text={t(`phase_${s.phase}_text`)} /></p>
+					<p class="mt-1 mb-4">
+						{#if s.phase === 'map' && s.before}{t('old_review', { name: s.before.name })}
+						{:else}<Rich text={t(`phase_${s.phase}_text`)} />{/if}
+					</p>
 					{#if s.phase !== 'waiting' && s.phase !== 'palette'}
 						<p class="hint mb-4">{s.gm ? t('decides_gm', { name: s.seats[s.gm].name }) : t('decides_vote')}</p>
 					{/if}
@@ -95,7 +99,7 @@
 		<div
 			class="border-line order-first h-[30dvh] min-w-0 border-b md:order-none md:h-auto md:flex-[4] md:border-b-0 md:border-l"
 		>
-			<MapBox game={{ ...s, map: preview }} map={preview} />
+			<MapBox game={{ ...s, map: preview }} map={preview} bind:view />
 		</div>
 	</div>
 	<footer class="cloth bottom border-line flex flex-wrap items-center gap-3 border-t px-3 py-2">

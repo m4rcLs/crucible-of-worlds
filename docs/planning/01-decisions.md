@@ -158,6 +158,10 @@ Design: [12-next-features.md](12-next-features.md)
 | D-111 | Answers to an omen | Possible until the last god has finished the turn, also outside the own turn. Shares that were not enough come back, and so does the price for using an event that does not happen. They count as power a god still has, so they bring no low-power bonus |
 | D-112 | What nobody has made | A new people or a fallen star belongs to the god who has made the least so far, because every people and every city needs a god who can lead and defend it |
 | D-113 | Nobody twice in a row | A bad event never strikes the same people or the same god as the bad event before it. This also limits where it can be redirected. In a world for one person only the people counts |
+| D-114 | Descendants | They cost 2 power less, which can be changed in the settings, and never the markup. They may appear even if their kind is not on the list, because they were here before. Every old people can be taken up once |
+| D-115 | Hidden artifacts | The map shows a rumour. The artifact lies within two hexes of it, and only the server knows where. An avatar who moves, or a new city, searches its own hex and all hexes beside it. A search cannot be undone. The god who finds it owns it |
+| D-116 | Players of the old world | The new world keeps its own copy of the old chronicle, without the names of players. The old gods are called after their symbols. So the copy can stay when the old world is deleted |
+| D-117 | Link between both worlds | Players of either world can read the other one if the host of the old world has linked them. Read-only visitors cannot pass from one to the other |
 
 Filled in by me, tell me if something is wrong: with 6 to 8 players everyone draws one god, because there are ten per age.
 An ordinary deck of playing cards replaces printed cards. The objective row always holds at least one simple objective. At most one objective per turn.

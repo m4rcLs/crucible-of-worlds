@@ -1,6 +1,7 @@
 import { AREAS } from './hex.ts';
 import type { CostKey } from './settings.ts';
 import type { Action, CostItem, Game, SeatId } from './types.ts';
+import { heir } from './legacy.ts';
 import { find, followers, FOLLOWERS_MAX, leaning } from './query.ts';
 
 const base = (s: Game, key: CostKey): CostItem => ({ key, value: s.settings.costs[key][s.age] });
@@ -74,6 +75,8 @@ export function cost(s: Game, seat: SeatId, a: Action): CostItem[] {
 		}
 		case 'createRace': {
 			const items = [base(s, 'createRace')];
+			// Whoever has always been here needs no permission and costs less.
+			if (heir(s, a)) return [...items, { key: 'heir', value: -Math.min(items[0].value, x.heir ?? 2) }];
 			const state =
 				a.kind === 'custom' ? (s.raceList.any ? 'ok' : 'extra') : (s.raceList.kinds[a.kind as 'human'] ?? 'no');
 			if (state === 'extra' && !s.raceList.any)

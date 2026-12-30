@@ -61,6 +61,8 @@ export interface Settings {
 		titanic: number;
 		hurry: number;
 		resurrectLevel: number;
+		/** What a people from the time before costs less. Older worlds do not have it. */
+		heir?: number;
 	};
 	limits: {
 		alignOnce: boolean;
@@ -87,7 +89,17 @@ export function defaults(): Settings {
 		power: { start: 0, low: 5, lowMax: 3, save: 0 },
 		turns: { gmFirst: false, timer: 0, late: true, together: false, npc: 'normal', director: 'off' },
 		costs: Object.fromEntries(costKeys.map((k) => [k, [...COSTS[k]]])) as unknown as Settings['costs'],
-		extra: { religious: 10, order: 5, avatar: 10, markup: 50, monstrous: 3, titanic: 8, hurry: 3, resurrectLevel: 1 },
+		extra: {
+			religious: 10,
+			order: 5,
+			avatar: 10,
+			markup: 50,
+			monstrous: 3,
+			titanic: 8,
+			hurry: 3,
+			resurrectLevel: 1,
+			heir: 2
+		},
 		limits: { alignOnce: true, armies: 1, deeds: 1, avatarRace: true, attackMin: 1, palette: 3 },
 		need: { race: true, city: true, subrace: 3, march: 0 },
 		durations: Object.fromEntries(

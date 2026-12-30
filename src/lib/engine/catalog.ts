@@ -173,6 +173,9 @@ export const orderKinds = ['guild', 'knights', 'sect', 'pirates', 'scholars', 's
 export const artifactKinds = ['weapon', 'armour', 'jewel', 'book', 'relic', 'other'] as const;
 export const landmarks = ['waterfall', 'ruin', 'cave', 'monolith', 'gate', 'tree', 'geyser', 'other'] as const;
 
+/** What the time before has left on the map, besides ruins. */
+export const remains = ['town', 'house', 'shrine', 'lair', 'rumour'] as const;
+
 /** What a free command or an event is about, where a god takes an interest in it. */
 export const subjects = ['art', 'custom', 'festival', 'realm'];
 

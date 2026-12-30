@@ -140,6 +140,7 @@ export function sentence(e: Entry, s: Game, lang?: Locale): string {
 				key = 'ev_raceWith';
 				p.others = list(d.with, lang);
 			}
+			if (d.from) key += 'From';
 			break;
 		case 'advance':
 			p.target = d.who;

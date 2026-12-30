@@ -104,6 +104,8 @@ export interface Race extends Thing {
 	creators: SeatId[];
 	align: number;
 	home: number;
+	/** The people of the time before from which it descends. */
+	from?: string;
 	advances: Advance[];
 	relations: Record<string, 'war' | 'alliance'>;
 }
@@ -406,6 +408,8 @@ export interface Game {
 	map: WorldMap | null;
 	/** Map comes from a world file; the generator is not used. */
 	imported: boolean;
+	/** The world of a thousand years ago, if this one continues it. Older worlds do not have the field. */
+	before?: Before | null;
 	age: number;
 	round: number;
 	ageRound: number;
@@ -450,6 +454,43 @@ export interface Game {
 	/** First event of the game itself. Nothing before it can be rolled back. */
 	startSeq: number;
 	nextId: number;
+}
+
+/** Something from the time before, and what has become of it. */
+export interface Relic {
+	id: string;
+	t: 'race' | 'city' | 'order' | 'avatar' | 'artifact';
+	/** What it was called, and what is left of the name. */
+	name: string;
+	now: string;
+	fate: string;
+	kind: string;
+	custom: string;
+	style: string;
+	/** The people it belonged to. */
+	of: string;
+	/** Where it was, and where its sign or rumour is now. */
+	from: number;
+	hex: number;
+	level: number;
+	align: number;
+	/** Already gone when the old world ended. */
+	lost: boolean;
+	bonus?: 1 | -1;
+	when?: Condition;
+	/** The new people or the found artifact it has become. */
+	taken?: string;
+	/** Where a hidden artifact can lie, and where somebody has already looked. */
+	sites?: number[];
+	sought?: number[];
+}
+export interface Before {
+	name: string;
+	seed: number;
+	wear: 'none' | 'little' | 'much';
+	/** The old map, until the new world begins. */
+	land: WorldMap | null;
+	things: Record<string, Relic>;
 }
 
 /** What counts for one player's turn, while someone else acted last. */

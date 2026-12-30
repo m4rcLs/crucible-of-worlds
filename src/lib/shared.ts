@@ -6,6 +6,16 @@ export type LogEntry = Omit<GameEvent, 'p'>;
 /** Whether the chronicle knows of it. Undoing something of one's own is no news. */
 export const known = (e: LogEntry): boolean =>
 	e.type === 'story' || (!e.data.quiet && !(e.type === 'undo' && e.data.why === 'self'));
+/** One entry of the chronicle of an old world, as the new one keeps it: age, round, year, the sentence, and stories. */
+export interface OldLine {
+	a: number;
+	r: number;
+	y: number;
+	en: string;
+	de: string;
+	told?: string[];
+}
+export const MAX_LINES = 8000;
 export interface ChatLine {
 	id: number;
 	seat: SeatId;

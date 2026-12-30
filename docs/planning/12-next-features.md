@@ -1,6 +1,6 @@
 # Next features
 
-Design for milestones M12 to M18. **Status:** approved on 24 December 2026, being built in this order. M12, M13 and M14 are finished.
+Design for milestones M12 to M18. **Status:** approved on 24 December 2026, being built in this order. M12 to M15 are finished.
 
 What you decided is marked with its number from [01-decisions.md](01-decisions.md). Everything marked **proposal** is my suggestion and easy to change now.
 
@@ -211,6 +211,21 @@ A new world starts on the map of an old one, with its history as legend.
 - The old chronicle stays readable as "The time before". The two worlds are linked, and both can be opened.
 - It works with a world of your own and with a JSON export.
 
+**As built**
+
+| What | Can become |
+|---|---|
+| People | Has descendants, forgotten. At least one people always has descendants |
+| City | Still stands, ruin, forgotten. The larger the city, the more likely it still stands |
+| Order | Endures, forgotten |
+| Avatar | Saint, monster, forgotten. Lawful avatars tend to be saints, chaotic ones and demons monsters |
+| Artifact | Lies hidden, lost for ever |
+
+- The new world starts from the page of the old one, or in the first step of the set-up. The review is part of the step "Map". Everyone sees it, the host or the game master changes it, as with every map.
+- The land can stay as it was, change a little or change a lot. Water never takes a place where a city stood.
+- Old towns, ruins, houses of orders, shrines and lairs are landmarks without an effect of their own. Whoever founds a city there gets the old name as a suggestion.
+- Details of the rules: [02-rules.md](02-rules.md#a-thousand-years-later) and D-114 to D-117.
+
 ## M16: At the table
 
 You play on paper with a drawn map and real dice. The app helps, and records dice and actions for the chronicle (D-99).
@@ -301,8 +316,8 @@ What the research showed (December 2026):
 | ✅ T-1502 30 events with effects and texts | L |
 | ✅ T-1503 Announcing, preventing, redirecting, using | L |
 | ✅ T-1504 Simulation and balance | M |
-| T-1601 Fates, changed land, reviewing in the set-up | L |
-| T-1602 The time before: old chronicle and link between worlds | M |
+| ✅ T-1601 Fates, changed land, reviewing in the set-up | L |
+| ✅ T-1602 The time before: old chronicle and link between worlds | M |
 | T-1701 Companion world without a hexmap | L |
 | T-1702 Shared screen: dice, action, turn | L |
 | T-1703 Tally sheet, objectives, photos of the map | M |

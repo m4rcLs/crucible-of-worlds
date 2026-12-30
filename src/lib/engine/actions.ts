@@ -22,6 +22,7 @@ import { startDuel } from './battle.ts';
 import { drills } from './field.ts';
 import { raise, refill } from './war.ts';
 import { creators } from './gods.ts';
+import { heir, seek } from './legacy.ts';
 import { regrow } from './regions.ts';
 
 export const text = (v: unknown, max: number): string =>
@@ -126,7 +127,12 @@ export function addRace(tx: Tx, seat: SeatId, a: Action, parent: string | null, 
 	const name = nameOf(a.name);
 	let kind = a.kind as string;
 	let custom = '';
-	if (parent) {
+	const old = parent ? undefined : heir(s, a);
+	need(old || !a.from, 'missing');
+	if (old) {
+		kind = old.kind;
+		custom = old.custom;
+	} else if (parent) {
 		const p = s.races[parent];
 		kind = p.kind;
 		custom = p.custom;
@@ -158,10 +164,12 @@ export function addRace(tx: Tx, seat: SeatId, a: Action, parent: string | null, 
 		creators,
 		align: signed(a.align, [-1, 0, 1], 0),
 		home: hex,
+		...(old ? { from: old.name } : {}),
 		advances: [],
 		relations: {}
 	});
 	const align = tx.s.races[id].align;
+	if (old) tx.set(`before.things.${old.id}.taken`, id);
 	if (!s.map!.owner[hex]) tx.set(`map.owner.${hex}`, id);
 	for (const c of creators) {
 		const o = tx.id('o');
@@ -186,6 +194,7 @@ export function addRace(tx: Tx, seat: SeatId, a: Action, parent: string | null, 
 		kind,
 		custom,
 		parent: parent ? s.races[parent].name : undefined,
+		...(old ? { from: old.name } : {}),
 		with: givers.map((g) => s.seats[g].name),
 		ref: { t: 'race', id },
 		hex,
@@ -232,6 +241,7 @@ function foundCity(tx: Tx, seat: SeatId, a: Action, race: string) {
 	});
 	tx.set(`map.owner.${hex}`, race);
 	tx.log('city', { name, race: s.races[race].name, terrain, hex, ref: { t: 'city', id }, ...note(a) });
+	seek(tx, seat, hex, { t: 'city', id, name });
 	levelUp(tx, a.via);
 }
 
@@ -804,6 +814,7 @@ const run: Record<string, (tx: Tx, seat: SeatId, a: Action) => void> = {
 				need(to !== v.hex, 'sameHex');
 				tx.set(`avatars.${v.id}.hex`, to);
 				tx.log('avatarMove', { name: v.name, hex: to, ref, ...note(a) });
+				seek(tx, seat, to, { t: 'avatar', id: v.id, name: v.name });
 				return;
 			}
 			case 'lead': {

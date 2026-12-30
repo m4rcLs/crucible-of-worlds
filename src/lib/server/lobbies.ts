@@ -21,6 +21,7 @@ import { db } from './db.ts';
 import { announce } from './notify.ts';
 import { due, REST, rest, wake } from './npc.ts';
 import { bury } from './numbers.ts';
+import * as past from './past.ts';
 import * as pictures from './pictures.ts';
 import * as t from './schema.ts';
 
@@ -247,6 +248,8 @@ export function run(id: string, seat: SeatId | null, command: Command, receipt?:
 					)
 					.run();
 		}
+		// Back to a map of its own: the old chronicle goes as well.
+		if (before.before && !state.before) past.drop(id);
 		const timer = state.phase === 'playing' && state.stage === 'turns' ? state.settings.turns.timer : 0;
 		tx.update(t.lobby)
 			.set({
