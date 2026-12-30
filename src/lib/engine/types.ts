@@ -1,4 +1,4 @@
-import type { Building, Calling, Climate, Form, Kind, KindState, Terrain, Tier } from './catalog.ts';
+import type { Building, Calling, Climate, Form, Kind, KindState, Temper, Terrain, Tier } from './catalog.ts';
 import type { Drill, Field, Troops } from './field.ts';
 import type { CostKey, Settings } from './settings.ts';
 
@@ -23,6 +23,8 @@ export interface Seat {
 	low: number;
 	pledge: { to: SeatId; amount: number } | null;
 	spent: Partial<Record<CostKey, number>>;
+	/** A god without a person behind it. The server plays it. */
+	npc?: { temper: Temper };
 }
 
 export interface PaletteEntry {
@@ -469,7 +471,7 @@ export interface Context {
 	/** Is this event the start of a command that has not been taken back? */
 	isStart?(seq: number): boolean;
 	/** What the command starting at this event did, and how many steps it and everything after it are. */
-	entry?(seq: number): { what: Entry; steps: number } | undefined;
+	entry?(seq: number): { what: Entry; steps: number; seats?: SeatId[]; round?: boolean } | undefined;
 	hidden?: Hidden;
 	/** Seat that issued the command starting at this event. */
 	issuer?(seq: number): SeatId | null;

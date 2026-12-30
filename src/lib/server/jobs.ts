@@ -2,6 +2,7 @@ import { and, eq, isNotNull, isNull, lt } from 'drizzle-orm';
 import { backup, db } from './db.ts';
 import { sweepLimits } from './limit.ts';
 import * as lobbies from './lobbies.ts';
+import { wake } from './npc.ts';
 import { deliver, postDiscord, publicOrigin } from './notify.ts';
 import { unseal } from './crypto.ts';
 import { t as text } from '#lib/i18n.ts';
@@ -18,6 +19,7 @@ function timers() {
 		.limit(50)
 		.all();
 	for (const { id } of due) {
+		if (wake(id)) continue;
 		const r = lobbies.run(id, null, { do: 'timeout' });
 		if (!r.ok) db.update(t.lobby).set({ deadline: null }).where(eq(t.lobby.id, id)).run();
 	}

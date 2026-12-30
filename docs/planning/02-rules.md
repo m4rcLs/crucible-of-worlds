@@ -29,6 +29,8 @@ Summary in our own words. Every number here is a default that can be changed bef
 
 Optionally everyone takes step 3 at the same time (D-106). Then there is no initiative, and the round ends when all have finished.
 
+[NPC gods](12-next-features.md#m13-npc-gods) roll, pay and act like players (D-108). They do not count in votes or in the wish for the next age.
+
 ### Low-power bonus
 
 - Ending a turn with **5 points or fewer** raises the bonus for the next round by 1, up to **+3**.

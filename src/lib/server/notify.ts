@@ -90,7 +90,8 @@ export function notices(before: Game, after: Game, events: GameEvent[]): Notice[
 	}
 	return out
 		.filter((n) => n.seat !== by || n.kind === 'turn')
-		.filter((n) => n.seat !== by || events.some((e) => e.type === 'round'));
+		.filter((n) => n.seat !== by || events.some((e) => e.type === 'round'))
+		.filter((n) => !after.seats[n.seat]?.npc);
 }
 
 /** Runs after a command is saved. Problems here never affect the game. */
@@ -166,7 +167,7 @@ async function discord(id: string, before: Game, s: Game, events: GameEvent[]) {
 	} else {
 		const now = events.some((e) => e.type === 'endTurn' || e.type === 'round') ? activeSeat(s) : undefined;
 		const seat = next[0]?.seat ?? now;
-		if (turn && seat) lines.push(text('discord_msg_turn', { name: s.seats[seat].name }, s.lang));
+		if (turn && seat && !s.seats[seat].npc) lines.push(text('discord_msg_turn', { name: s.seats[seat].name }, s.lang));
 	}
 	await postDiscord(unseal(hook.address), s.name, lines, `${publicOrigin()}/l/${id}`, {
 		users: next.map((n) => discordOf(n.seat)).filter((x) => x !== null),

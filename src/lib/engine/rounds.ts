@@ -1,6 +1,6 @@
 import { has } from './catalog.ts';
 import { neighbours } from './hex.ts';
-import { alive, members, players } from './query.ts';
+import { alive, members, people, players } from './query.ts';
 import { Reject, Tx } from './tx.ts';
 import type { Pending, Seat, SeatId } from './types.ts';
 import { perform } from './actions.ts';
@@ -77,13 +77,18 @@ function freshTurn(tx: Tx) {
 	if (tx.s.goals) tx.set('goals.done', false);
 }
 
-export function endTurn(tx: Tx, how: 'done' | 'skipped' | 'left' = 'done', id: SeatId = tx.s.order[tx.s.active]) {
+export function endTurn(
+	tx: Tx,
+	how: 'done' | 'skipped' | 'left' = 'done',
+	id: SeatId = tx.s.order[tx.s.active],
+	say?: object
+) {
 	const p = tx.s.seats[id];
 	if (p) {
 		const { low, lowMax } = tx.s.settings.power;
 		const bonus = p.power <= low ? Math.min(lowMax, p.low + 1) : 0;
 		tx.set(`seats.${id}.low`, bonus);
-		tx.log('endTurn', { how, power: p.power, bonus }, { seat: id });
+		tx.log('endTurn', { how, power: p.power, bonus, ...say }, { seat: id });
 	}
 	if (together(tx.s)) {
 		finishPart(tx, id, p?.low ?? 0);
@@ -197,7 +202,7 @@ function endRound(tx: Tx) {
 export function finishRound(tx: Tx) {
 	const s = tx.s;
 	if (s.phase !== 'playing') return;
-	const all = players(s);
+	const all = people(s).filter((p) => p.inGame);
 	const wish = s.ageWish.filter((x) => all.some((p) => p.id === x)).length;
 	const { min, free } = s.settings.ages;
 	const enough = s.ageRound >= free[s.age] ? wish >= 1 : s.ageRound >= min[s.age] && wish > all.length / 2;

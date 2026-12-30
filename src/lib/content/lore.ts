@@ -1,5 +1,5 @@
 import { alive, find, hexesOf, type Game, type Ref, type Thingy } from '#lib/engine/index.ts';
-import { t } from '#lib/i18n.ts';
+import { known, t } from '#lib/i18n.ts';
 import type { ChatLine, LogEntry } from '#lib/shared.ts';
 import { sentence } from './chronicle.ts';
 import { mood } from './hex.ts';
@@ -134,9 +134,12 @@ export const asked = (x: Story): string => (x.ask && t(x.ask) !== x.ask ? t(x.as
 /** Everything told about an entry: with the deed itself, or later. */
 export const tales = (e: LogEntry, told: Map<number, Story[]>): Story[] => {
 	const later = told.get(e.seq) ?? [];
-	const first = e.data.story && !later.some((x) => x.seat === e.seat);
-	return first ? [{ seat: e.seat, text: e.data.story }, ...later] : later;
+	const text = e.data.story || said(e.data.say);
+	const first = text && !later.some((x) => x.seat === e.seat);
+	return first ? [{ seat: e.seat, text }, ...later] : later;
 };
+/** The reason of an NPC god, in the reader's language. */
+const said = (say: unknown): string => (typeof say === 'string' && known(`npc_say_${say}`) ? t(`npc_say_${say}`) : '');
 /** Later texts replace earlier ones for the same entry and author. */
 export function stories(log: LogEntry[]): Map<number, Story[]> {
 	const out = new Map<number, Story[]>();

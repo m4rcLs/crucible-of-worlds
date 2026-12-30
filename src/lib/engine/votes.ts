@@ -1,5 +1,5 @@
 import { climates, has, kinds, presetKinds, presets, terrains, type Preset } from './catalog.ts';
-import { find, members, TABLE } from './query.ts';
+import { find, people, TABLE } from './query.ts';
 import { cleanSetting, isSize, linked } from './settings.ts';
 import { need, Tx } from './tx.ts';
 import type { SeatId, Subject, Vote } from './types.ts';
@@ -13,14 +13,22 @@ const polls = new Set(['preset', 'kind', 'landPreset', 'default']);
 const all = new Set(['setting', 'paletteAdd', 'paletteRemove', 'paletteKeep']);
 
 /** With a GM the GM decides alone. Skipping an absent player and electing a host stay with the group. */
-function voters(tx: Tx, subject: Subject): SeatId[] {
+function voters(tx: Tx, subject: Subject, by: SeatId | null): SeatId[] {
 	const s = tx.s;
-	const here = members(s).map((x) => x.id);
+	const here = people(s).map((x) => x.id);
+	if (by && (by === s.host || by === s.gm) && onlyNpcs(tx, subject)) return [by];
 	if (subject.k === 'skip' || subject.k === 'host')
 		return here.filter((x) => x !== subject.seat || subject.k === 'host');
 	if (subject.k === 'paletteKeep' || subject.k === 'reopen') return here;
 	if (s.gm && here.includes(s.gm)) return [s.gm];
 	return here;
+}
+
+/** What only NPC gods have done, the lead takes back alone, as long as the round has not ended. */
+function onlyNpcs(tx: Tx, x: Subject): boolean {
+	if (x.k !== 'object' && x.k !== 'rollback') return false;
+	const e = tx.ctx.entry?.(x.seq);
+	return !!e && !e.round && !!e.seats?.length && e.seats.every((id) => tx.s.seats[id]?.npc);
 }
 
 function check(tx: Tx, x: Subject) {
@@ -48,7 +56,7 @@ function check(tx: Tx, x: Subject) {
 		case 'skip':
 			return need(acting(s).includes(x.seat), 'notTheirTurn');
 		case 'host':
-			return need(s.seats[x.seat] && !s.seats[x.seat].removed && s.host !== x.seat, 'bad');
+			return need(s.seats[x.seat] && !s.seats[x.seat].removed && !s.seats[x.seat].npc && s.host !== x.seat, 'bad');
 		case 'reopen':
 			return need(s.phase === 'finished', 'bad');
 		case 'object':
@@ -120,7 +128,7 @@ export function openVote(tx: Tx, subject: Subject, by: SeatId | null) {
 		subject,
 		...(polls.has(subject.k) ? { options: [subject] } : {}),
 		by,
-		eligible: voters(tx, subject),
+		eligible: voters(tx, subject, by),
 		ballots: {},
 		unanimous: all.has(subject.k),
 		round: tx.s.round

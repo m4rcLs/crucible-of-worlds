@@ -20,7 +20,8 @@ export class Server {
 			ORIGIN: this.url,
 			DATA_DIR: this.dir,
 			ADDRESS_HEADER: 'x-forwarded-for',
-			XFF_DEPTH: '1'
+			XFF_DEPTH: '1',
+			NPC_PACE: '250'
 		};
 		this.child = spawn('node', ['build'], { env, stdio: ['ignore', 'ignore', 'inherit'] });
 		for (let i = 0; i < 100; i++) {

@@ -5,6 +5,7 @@
 	import { prefs } from '#lib/client/prefs.svelte.ts';
 	import { pushState, subscribe, unsubscribe } from '#lib/client/push.ts';
 	import { toast } from '#lib/client/toast.svelte.ts';
+	import { MAX_NPCS, MAX_PLAYERS, npcs } from '#lib/engine/index.ts';
 	import { t } from '#lib/i18n.ts';
 	import { DISCORD, discordUser, NOTICES } from '#lib/shared.ts';
 	import Badge from './Badge.svelte';
@@ -12,6 +13,7 @@
 	import Icon from './Icon.svelte';
 	import LookPicker from './LookPicker.svelte';
 	import Modal from './Modal.svelte';
+	import NpcForm from './NpcForm.svelte';
 	import PaletteLists from './PaletteLists.svelte';
 	import SettingsEditor from './SettingsEditor.svelte';
 	import Share from './Share.svelte';
@@ -28,6 +30,14 @@
 	let color = $state(lobby.seat?.color ?? '');
 	let symbol = $state(lobby.seat?.symbol ?? '');
 	let world = $state(lobby.s.name);
+	/** Room for another NPC god. */
+	const room = $derived(
+		lobby.isLead && s.phase !== 'finished' && npcs(s).length < MAX_NPCS && lobby.members.length < MAX_PLAYERS
+	);
+	/** Has a player ever sat here? A place made for an NPC god has no private link. */
+	const linked = (id: string) => !/^n\d+$/.test(id);
+	/** The place an NPC god is about to take. Empty for a new one. */
+	let npc = $state<string | null>(null);
 	let link = $state<{ seat: string; url: string } | null>(null);
 	let report = $state('');
 
@@ -92,7 +102,9 @@
 	const flip = (list: string[], x: string) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
 	async function leave() {
 		if (!confirm(t('leave_confirm'))) return;
-		await lobby.run({ do: 'leave' });
+		// Otherwise the news of leaving would reload this page on the way out.
+		lobby.close();
+		if (!(await lobby.run({ do: 'leave' })).ok) return lobby.connect();
 		prefs.forget(lobby.id);
 		goto('/');
 	}
@@ -123,7 +135,7 @@
 	{#if now === 'people'}
 		<ul class="space-y-2">
 			{#each Object.values(s.seats) as p (p.id)}
-				<li class="well flex flex-wrap items-center gap-2 p-2.5" class:opacity-60={p.removed}>
+				<li class="well flex flex-wrap items-center gap-2 p-2.5" class:opacity-60={p.removed && npc !== p.id}>
 					<Badge seat={p} />
 					<span class="min-w-32 flex-1">
 						<strong>{p.name}</strong>
@@ -131,17 +143,41 @@
 							{[
 								p.id === s.host && t('host'),
 								p.id === s.gm && t('gm'),
-								p.removed ? t('left') : lobby.present.includes(p.id) ? t('online') : t('away'),
+								p.removed
+									? t('left')
+									: p.npc
+										? `${t('npc')}, ${t(`temper_${p.npc.temper}`)}`
+										: lobby.present.includes(p.id)
+											? t('online')
+											: t('away'),
 								p.muted && t('muted')
 							]
 								.filter(Boolean)
 								.join(' · ')}
 						</span>
 					</span>
-					{#if lobby.isHost && p.id !== lobby.me}
-						<button type="button" class="btn small" onclick={() => renew(p.id)}>
-							<Icon name="link" size={16} />{t('link_new')}
+					{#if room && p.removed}
+						<button
+							type="button"
+							class="btn small"
+							aria-expanded={npc === p.id}
+							onclick={() => (npc = npc === p.id ? null : p.id)}
+						>
+							<Icon name="god" size={16} />{t('npc_hand')}
 						</button>
+					{/if}
+					{#if lobby.isHost && p.npc && !p.removed}
+						<button
+							type="button"
+							class="btn small bad"
+							onclick={() => confirm(t('kick_confirm', { name: p.name })) && lobby.run({ do: 'kick', seat: p.id })}
+						>
+							{t('kick')}
+						</button>
+					{:else if lobby.isHost && p.id !== lobby.me}
+						{#if linked(p.id)}<button type="button" class="btn small" onclick={() => renew(p.id)}>
+								<Icon name="link" size={16} />{t('link_new')}
+							</button>{/if}
 						{#if !p.removed}
 							<button
 								type="button"
@@ -161,7 +197,7 @@
 								{t('kick')}
 							</button>
 						{/if}
-					{:else if !lobby.isHost && !p.removed && p.id !== s.host}
+					{:else if !lobby.isHost && !p.removed && !p.npc && p.id !== s.host}
 						<button
 							type="button"
 							class="btn small"
@@ -169,6 +205,9 @@
 						>
 							{t('propose_host')}
 						</button>
+					{/if}
+					{#if npc === p.id && room && p.removed}
+						<div class="w-full"><NpcForm seat={p.id} ondone={() => (npc = null)} /></div>
 					{/if}
 					{#if link?.seat === p.id}
 						<div class="w-full">
@@ -185,6 +224,14 @@
 				</li>
 			{/each}
 		</ul>
+		{#if room}
+			<div class="mt-3">
+				{#if npc === ''}<NpcForm ondone={() => (npc = null)} />
+				{:else}<button type="button" class="btn small" onclick={() => (npc = '')}>
+						<Icon name="plus" size={16} />{t('npc_add')}
+					</button>{/if}
+			</div>
+		{/if}
 		{#if lobby.isLead}
 			<label class="mt-4 flex items-center gap-2.5">
 				<input
@@ -199,7 +246,7 @@
 			<summary class="font-serif text-lg font-semibold">{t('your_profile')}</summary>
 			<label class="label mt-3" for="mn">{t('your_name')}</label>
 			<input id="mn" class="field" bind:value={name} maxlength="30" />
-			<LookPicker bind:color bind:symbol taken={lobby.people.filter((p) => p.id !== lobby.me).map((p) => p.color)} />
+			<LookPicker bind:color bind:symbol taken={lobby.members.filter((p) => p.id !== lobby.me).map((p) => p.color)} />
 			<button type="button" class="btn main mt-3" onclick={() => lobby.run({ do: 'profile', name, color, symbol })}>
 				{t('save')}
 			</button>

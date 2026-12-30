@@ -6,7 +6,7 @@ import { choosing, nextTeller, teller } from './gods.ts';
 import { matches, replace } from './goals.ts';
 import { price } from './watch.ts';
 import { generate } from './generator.ts';
-import { activeSeat, find, members, players, TABLE } from './query.ts';
+import { activeSeat, find, members, npcs, people, players, TABLE } from './query.ts';
 import { endTurn, startRound } from './rounds.ts';
 import { sizeFor } from './hex.ts';
 import { acting, enter, together } from './turns.ts';
@@ -18,6 +18,7 @@ import { cast, openVote, recount, takeBack } from './votes.ts';
 import { finishEarly, giveOrders, vacate } from './war.ts';
 
 export const MAX_PLAYERS = 8;
+export const MAX_NPCS = 3;
 const PHASES: Phase[] = ['waiting', 'palette', 'races', 'lands', 'map', 'playing'];
 
 export function newGame(name: string, lang: Lang): Game {
@@ -99,7 +100,7 @@ function nextPhase(tx: Tx) {
 	for (const p of members(s)) if (p.ready) tx.set(`seats.${p.id}.ready`, false);
 	for (const v of Object.values(tx.s.votes)) tx.remove(`votes.${v.id}`);
 	if (next === 'palette')
-		tx.set('palette', { ...s.palette, order: members(s).map((x) => x.id), turn: 0, last: false, done: false });
+		tx.set('palette', { ...s.palette, order: people(s).map((x) => x.id), turn: 0, last: false, done: false });
 	if (next === 'playing') {
 		if (!s.imported) tx.set('map', generate(s, s.gen));
 		if (s.settings.names.others === 'auto') tx.set('settings.names.others', s.gm ? 'off' : 'on');
@@ -116,7 +117,7 @@ function nextPhase(tx: Tx) {
 /** Everyone still in the game is ready, and nothing in this phase is unsettled. */
 function checkReady(tx: Tx) {
 	const s = tx.s;
-	if (!inSetup(s) || !members(s).every((x) => x.ready)) return;
+	if (!inSetup(s) || !people(s).every((x) => x.ready)) return;
 	if (s.phase === 'palette' && !s.palette.done) return;
 	nextPhase(tx);
 }
@@ -169,7 +170,7 @@ function removeSeat(tx: Tx, id: SeatId, kicked: boolean) {
 	tx.set(`seats.${id}.pledge`, null);
 	if (s.gm === id) tx.set('gm', null);
 	if (s.host === id) {
-		const next = members(tx.s)[0];
+		const next = people(tx.s)[0];
 		if (next) tx.set('host', next.id);
 	}
 	fit(tx);
@@ -187,9 +188,9 @@ function removeSeat(tx: Tx, id: SeatId, kicked: boolean) {
 			tryRoll(tx, b.id);
 		}
 	}
-	if (turn && members(tx.s).length) endTurn(tx, 'left', id);
+	if (turn && people(tx.s).length) endTurn(tx, 'left', id);
 	if (teller(tx.s)?.seat === id) nextTeller(tx);
-	if (inSetup(tx.s) && members(tx.s).length) checkReady(tx);
+	if (inSetup(tx.s) && people(tx.s).length) checkReady(tx);
 }
 
 function profile(tx: Tx, c: Command, id: SeatId) {
@@ -247,15 +248,44 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		need(tx.s.seats[c.seat] && !tx.s.seats[c.seat].removed && c.seat !== by, 'missing');
 		removeSeat(tx, c.seat, true);
 	},
+	/** A god without a person: in a place of its own, or in one that its player has left. */
+	npc(tx, c) {
+		lead(tx);
+		const s = tx.s;
+		need(s.phase !== 'finished', 'finished');
+		need(npcs(s).length < MAX_NPCS, 'npcMany', { max: MAX_NPCS });
+		need(members(s).length < MAX_PLAYERS, 'lobbyFull');
+		const old = c.seat === undefined ? undefined : s.seats[c.seat];
+		need(old?.removed || c.seat === undefined, 'missing');
+		const temper = C.tempers.includes(c.temper) ? c.temper : C.tempers[Math.floor(tx.random() * C.tempers.length)];
+		const id = old?.id ?? tx.id('n');
+		const p = profile(tx, c, id);
+		const fresh = { inGame: false, power: 0, low: 0, spent: {} };
+		tx.set(`seats.${id}`, {
+			...(old ?? fresh),
+			id,
+			...p,
+			ready: false,
+			removed: false,
+			muted: false,
+			pledge: null,
+			npc: { temper }
+		});
+		fit(tx);
+		tx.log('npc', { name: p.name, temper, ...(old ? { before: old.name } : {}) }, { keep: true, seat: null });
+	},
 	/** An empty seat continues under a new player, who keeps power and creations. */
 	takeOver(tx, c) {
 		const s = tx.s;
-		need(s.seats[c.seat]?.removed, 'missing');
-		need(members(s).length < MAX_PLAYERS, 'lobbyFull');
+		const old = s.seats[c.seat];
+		// Whoever comes back also gets their place back from an NPC god.
+		need(old?.removed || old?.npc, 'missing');
+		need(!old.removed || members(s).length < MAX_PLAYERS, 'lobbyFull');
 		const p = profile(tx, c, c.seat);
 		for (const [k, v] of Object.entries(p)) tx.set(`seats.${c.seat}.${k}`, v);
 		tx.set(`seats.${c.seat}.removed`, false);
 		tx.set(`seats.${c.seat}.muted`, false);
+		if (old.npc) tx.remove(`seats.${c.seat}.npc`);
 		fit(tx);
 		tx.log('takeOver', { name: p.name, before: s.seats[c.seat].name }, { keep: true, seat: c.seat });
 	},
@@ -279,14 +309,17 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 	},
 	host(tx, c) {
 		need(me(tx) === tx.s.host, 'hostOnly');
-		need(tx.s.seats[c.seat] && !tx.s.seats[c.seat].removed, 'missing');
+		need(
+			people(tx.s).some((x) => x.id === c.seat),
+			'missing'
+		);
 		tx.set('host', c.seat);
 		tx.log('host', { name: tx.s.seats[c.seat].name }, { keep: true });
 	},
 	gm(tx, c) {
 		need(me(tx) === tx.s.host, 'hostOnly');
 		need(inSetup(tx.s), 'started');
-		need(c.seat === null || (tx.s.seats[c.seat] && !tx.s.seats[c.seat].removed), 'missing');
+		need(c.seat === null || people(tx.s).some((x) => x.id === c.seat), 'missing');
 		tx.set('gm', c.seat);
 		for (const v of Object.values(tx.s.votes)) tx.remove(`votes.${v.id}`);
 		fit(tx);
@@ -433,6 +466,7 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		need(activeSeat(tx.s) === id, 'notYourTurn');
 		need(c.action && typeof c.action.do === 'string', 'bad');
 		const { givers: _givers, ...a } = c.action as Action;
+		if (!tx.s.seats[id].npc) delete a.say;
 		const undo = tx.s.undo;
 		const rounds = duration(tx.s, a);
 		if (rounds > 0) {
@@ -472,7 +506,8 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 				name: army?.name ?? a.name,
 				due,
 				paid,
-				hex: a.to ?? a.hexes?.[0] ?? a.hex
+				hex: a.to ?? a.hexes?.[0] ?? a.hex,
+				...(a.say ? { say: a.say } : {})
 			});
 			tx.action = null;
 			price(tx, from, paid);
@@ -511,16 +546,17 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		if (amount <= 0) tx.set(`seats.${id}.pledge`, null);
 		else {
 			const to = tx.s.seats[c.to];
-			need(to && to.id !== id && to.inGame && !to.removed, 'missing');
+			need(to && to.id !== id && to.inGame && !to.removed && !to.npc, 'missing');
 			const have = tx.s.seats[id].power;
 			need(have >= amount, 'power', { need: amount, have });
 			tx.set(`seats.${id}.pledge`, { to: c.to, amount });
 		}
 		tx.log('pledge', { amount: Math.max(0, amount), to: tx.s.seats[c.to]?.name });
 	},
-	endTurn(tx) {
-		need(activeSeat(tx.s) === me(tx), 'notYourTurn');
-		endTurn(tx);
+	endTurn(tx, c) {
+		const id = me(tx);
+		need(activeSeat(tx.s) === id, 'notYourTurn');
+		endTurn(tx, 'done', id, tx.s.seats[id].npc && typeof c.say === 'string' ? { say: c.say } : undefined);
 	},
 	/** Whoever has finished can go on, as long as the others still play. */
 	resume(tx) {

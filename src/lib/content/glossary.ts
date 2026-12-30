@@ -58,6 +58,7 @@ export const terms: {
 	{ id: 'racelist', group: 'together' },
 	{ id: 'gm', group: 'together' },
 	{ id: 'host', group: 'together' },
+	{ id: 'npc', group: 'together' },
 	{ id: 'vote', group: 'together' },
 	{ id: 'objection', group: 'together' },
 	{ id: 'rollback', group: 'together' },

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
+	import { harshness } from '#lib/engine/catalog.ts';
 	import { settingName, settingValue } from '#lib/content/chronicle.ts';
 	import { changedSettings, isSize, costKeys, defaults, houseRules, optionalRules } from '#lib/engine/settings.ts';
 	import { t } from '#lib/i18n.ts';
@@ -14,7 +15,7 @@
 	const groups: [string, string[]][] = [
 		['power', ['power.start', 'power.low', 'power.lowMax', 'power.save']],
 		['ages', [0, 1, 2].flatMap((a) => [`ages.min.${a}`, `ages.free.${a}`, `ages.years.${a}`])],
-		['turns', ['turns.together', 'turns.gmFirst', 'turns.timer', 'turns.late']],
+		['turns', ['turns.together', 'turns.gmFirst', 'turns.timer', 'turns.late', 'turns.npc']],
 		['map', ['map.area', 'map.larger', 'map.factor']],
 		['extra', Object.keys(base.extra).map((k) => `extra.${k}`)],
 		['limits', Object.keys(base.limits).map((k) => `limits.${k}`)],
@@ -44,6 +45,17 @@
 			onchange={(e) => save(path, Number(e.currentTarget.value))}
 		>
 			{#each [1, 3, 7] as n (n)}<option value={n}>{n}</option>{/each}
+		</select>
+	{:else if path === 'turns.npc'}
+		<select
+			class="field !w-auto"
+			disabled={fixed}
+			value={v}
+			aria-label={label}
+			title={t(`harsh_${v}_s`)}
+			onchange={(e) => save(path, e.currentTarget.value)}
+		>
+			{#each harshness as x (x)}<option value={x}>{t(`harsh_${x}`)}</option>{/each}
 		</select>
 	{:else if typeof v === 'boolean'}
 		<input
@@ -75,8 +87,8 @@
 	{#if changed.length}
 		<ul class="flex flex-wrap gap-1.5">
 			{#each changed as c (c.path)}<li class="chip">
-					{settingName(c.path)}: <strong>{settingValue(c.value)}</strong>
-					<span class="opacity-70">({settingValue(c.normal)})</span>
+					{settingName(c.path)}: <strong>{settingValue(c.value, undefined, c.path)}</strong>
+					<span class="opacity-70">({settingValue(c.normal, undefined, c.path)})</span>
 				</li>{/each}
 		</ul>
 	{:else}<p class="hint">{t('settings_same')}</p>{/if}

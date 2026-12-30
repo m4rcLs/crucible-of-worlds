@@ -14,6 +14,7 @@ vi.mock('web-push', () => ({
 const dir = mkdtempSync(join(tmpdir(), 'crucible-'));
 process.env.DATA_DIR = dir;
 process.env.ORIGIN = 'https://example.org';
+process.env.NPC_PACE = '0';
 
 type Shared = { __cowDb?: { sqlite: { close(): void } } };
 /** A fresh start of the server on the same files. */
@@ -21,7 +22,7 @@ async function boot() {
 	vi.resetModules();
 	(globalThis as Shared).__cowDb?.sqlite.close();
 	delete (globalThis as Shared).__cowDb;
-	const [lobbies, data, schema, notify, jobs, crypto, statistics, pictures] = await Promise.all([
+	const [lobbies, data, schema, notify, jobs, crypto, statistics, pictures, npc] = await Promise.all([
 		import('./lobbies.ts'),
 		import('./db.ts'),
 		import('./schema.ts'),
@@ -29,9 +30,10 @@ async function boot() {
 		import('./jobs.ts'),
 		import('./crypto.ts'),
 		import('./statistics.ts'),
-		import('./pictures.ts')
+		import('./pictures.ts'),
+		import('./npc.ts')
 	]);
-	return { lobbies, ...data, schema, notify, jobs, crypto, statistics, pictures };
+	return { lobbies, ...data, schema, notify, jobs, crypto, statistics, pictures, npc };
 }
 let app = await boot();
 const fetched = vi.fn();
@@ -612,6 +614,76 @@ test('backups made by hand go after 14 days as well', async () => {
 	expect(left).not.toContain('manual.sqlite-wal');
 	expect(left).toEqual(expect.arrayContaining(['manual-before-update.sqlite', 'notes.txt']));
 	expect(left.some((f) => f.startsWith('worlds-'))).toBe(true);
+});
+
+describe('NPC gods', () => {
+	const add = (id: string, seat: string) => run(id, seat, { do: 'npc', name: 'Gor', temper: 'mother' });
+	const npc = (id: string) => Object.values(state(id).seats).find((p) => p.npc)!.id;
+	const deadline = (id: string) =>
+		app.db.select().from(app.schema.lobby).where(eq(app.schema.lobby.id, id)).get()!.deadline;
+	/** Goes on with the turns of people until a new round has begun. */
+	async function round(id: string) {
+		const { round: from } = state(id);
+		for (let i = 0; state(id).round === from && i < 400; i++) {
+			const s = state(id);
+			if (s.stage === 'turns' && !s.seats[turn(id)].npc) run(id, turn(id), { do: 'endTurn' });
+			else await settle();
+		}
+		expect(state(id).round).toBe(from + 1);
+	}
+
+	test('play by themselves', async () => {
+		const { id, a } = world(20);
+		add(id, a.seat);
+		await round(id);
+		await round(id);
+		const deeds = app.lobbies.get(id)!.log.filter((e) => e.seat === npc(id));
+		expect(deeds.some((e) => typeof e.data.paid === 'number')).toBe(true);
+		expect(deeds.some((e) => e.type === 'endTurn')).toBe(true);
+	});
+
+	test('send no messages to the player whose place they have taken', async () => {
+		const { id, a, b } = world(20);
+		const keys = '{"p256dh":"x","auth":"y"}';
+		const endpoint = 'https://updates.push.services.mozilla.com/wpush/v2/npc';
+		app.db.insert(app.schema.push).values({ endpoint, seat: b.seat, keys, events: '["turn"]' }).run();
+		await round(id);
+		await settle();
+		expect(push.send).toHaveBeenCalled();
+		run(id, b.seat, { do: 'leave' });
+		run(id, a.seat, { do: 'npc', seat: b.seat, name: 'Gor' });
+		await settle();
+		push.send.mockClear();
+		await round(id);
+		await round(id);
+		await settle();
+		expect(push.send).not.toHaveBeenCalled();
+	});
+
+	test('go on after a restart in the middle of their turn', async () => {
+		const { id, a } = world(20);
+		add(id, a.seat);
+		await round(id);
+		while (!state(id).seats[turn(id)].npc) run(id, turn(id), { do: 'endTurn' });
+		// The clock makes sure that the turn is not forgotten.
+		expect(deadline(id)).toBeGreaterThan(Date.now());
+		app = await boot();
+		expect(state(id).seats[turn(id)].npc).toBeTruthy();
+		expect(app.npc.wake(id)).toBe(true);
+		await round(id);
+	});
+
+	test('do nothing in a world that everyone has left', async () => {
+		const { id, a, b } = world(20);
+		add(id, a.seat);
+		await round(id);
+		run(id, a.seat, { do: 'leave' });
+		run(id, b.seat, { do: 'leave' });
+		const { seq } = app.lobbies.get(id)!;
+		expect(app.npc.wake(id)).toBe(false);
+		await settle();
+		expect(app.lobbies.get(id)!.seq).toBe(seq);
+	});
 });
 
 describe('orders in battle', () => {

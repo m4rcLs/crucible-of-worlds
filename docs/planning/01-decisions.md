@@ -152,6 +152,8 @@ Design: [12-next-features.md](12-next-features.md)
 | D-105 | Mentions on Discord | Voluntary. The ID is stored encrypted, only its last digits are shown, and it is deleted when the player removes it, leaves or is forgotten. A message can ping only this one player |
 | D-106 | Everyone at once | Optional, chosen before the beginning and then fixed. Limits per turn count for each player. Undoing works until someone else does something, because it takes back everything after it; from then on it needs an objection. There is no order of turns, and the time limit is the same for all. Everyone who asked for it is told when a round begins |
 | D-107 | Whole peoples | Optional. Cities and orders move along for 1 power each, at most 3, whoever they belong to. What this player has already moved in the same turn stays out and costs nothing |
+| D-108 | NPC gods | Up to three, at most eight gods in all. They follow a set of rules and chance, not a language model, never vote and are never waited for. *Gentle* also rules out corrupting what people have created |
+| D-109 | Taking back NPC gods | The host or the game master decides alone while only NPC gods have acted since and the round has not ended. After that it is an objection like any other |
 
 Filled in by me, tell me if something is wrong: with 6 to 8 players everyone draws one god, because there are ten per age.
 An ordinary deck of playing cards replaces printed cards. The objective row always holds at least one simple objective. At most one objective per turn.

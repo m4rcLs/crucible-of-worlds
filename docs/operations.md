@@ -185,3 +185,4 @@ podman cp crucible:/data/backups ./worlds-backups
 | `PICTURES` | `off` hides all uploaded pictures and refuses new ones |
 | `SOURCE_URL` | Link to the source code on the credits page |
 | `DATA_DIR` | Data folder, `/data` in the container |
+| `NPC_PACE` | Milliseconds between two deeds of an NPC god while somebody watches, 2600 if not set |

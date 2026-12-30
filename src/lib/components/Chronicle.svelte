@@ -88,6 +88,7 @@
 			'leave',
 			'kick',
 			'takeOver',
+			'npc',
 			'host',
 			'gm',
 			'setting',
@@ -126,11 +127,11 @@
 		const x = q.trim().toLowerCase();
 		return lobby.log
 			.filter((e) => {
-				if (e.type === 'story' || (e.seq < s.startSeq && !only && e.type !== 'join' && e.type !== 'paletteAdd'))
+				if (e.type === 'story' || (e.seq < s.startSeq && !only && !['join', 'npc', 'paletteAdd'].includes(e.type)))
 					return false;
 				if (only && !only(e)) return false;
 				if (type && !TYPES[type].includes(e.type)) return false;
-				if (short && !type && ['endTurn', 'pledge', 'ageWish'].includes(e.type)) return false;
+				if (short && !type && ['endTurn', 'pledge', 'ageWish'].includes(e.type) && !e.data.say) return false;
 				if (who && e.seat !== who) return false;
 				return (
 					!x ||
@@ -159,7 +160,13 @@
 	async function object(e: LogEntry, k: 'object' | 'rollback') {
 		const later = new Set(lobby.log.filter((x) => x.cmd >= e.cmd && !x.keep && x.type !== 'story').map((x) => x.cmd))
 			.size;
-		const reason = prompt(t(k === 'object' ? 'object_ask' : 'rollback_ask', { n: later }));
+		// What only NPC gods have done in this round, the lead takes back without a vote.
+		const since = lobby.log.filter((x) => x.cmd >= e.cmd && !x.keep && !x.data.quiet && !/^vote/.test(x.type));
+		const alone =
+			lobby.isLead &&
+			since.every((x) => (x.seat ? !!s.seats[x.seat]?.npc : x.type !== 'round')) &&
+			since.some((x) => x.seat);
+		const reason = prompt(t(alone ? 'npc_undo_ask' : k === 'object' ? 'object_ask' : 'rollback_ask', { n: later }));
 		if (reason !== null) await lobby.run({ do: 'propose', subject: { k, seq: e.cmd, reason } });
 	}
 	const back = (e: LogEntry) =>

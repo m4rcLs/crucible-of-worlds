@@ -176,6 +176,12 @@ export const landmarks = ['waterfall', 'ruin', 'cave', 'monolith', 'gate', 'tree
 /** What a free command or an event is about, where a god takes an interest in it. */
 export const subjects = ['art', 'custom', 'festival', 'realm'];
 
+/** What an NPC god likes to do, and how far it goes against what others have made. */
+export const tempers = ['shaper', 'mother', 'smith', 'tempter', 'warlord', 'trickster'] as const;
+export type Temper = (typeof tempers)[number];
+export const harshness = ['gentle', 'normal', 'merciless'] as const;
+export type Harshness = (typeof harshness)[number];
+
 export const colors = ['#b3402e', '#2f6fa8', '#3d7d45', '#a3701a', '#7a4b9c', '#1f7f7a', '#a83c74', '#5c5f66'] as const;
 export const symbols = [
 	'sun',

@@ -77,7 +77,7 @@
 		).length
 	);
 	const seats = $derived(
-		(s.order.length ? s.order : lobby.people.map((p) => p.id)).map((id) => s.seats[id]).filter((p) => p && !p.removed)
+		(s.order.length ? s.order : lobby.members.map((p) => p.id)).map((id) => s.seats[id]).filter((p) => p && !p.removed)
 	);
 	const battles = $derived(Object.values(s.battles));
 	const lines = $derived(lobby.chat.filter((x) => x.event === null).length);
@@ -184,17 +184,23 @@
 				<li
 					class="flex shrink-0 items-center gap-1.5 rounded-full border border-transparent py-0.5 pr-2.5 pl-0.5"
 					animate:settle
-					title="{p.name}: {t('points_n', { n: p.power })}, {t(lobby.present.includes(id) ? 'online' : 'away')}"
+					title="{p.name}: {t('points_n', { n: p.power })}, {p.npc
+						? `${t('npc')}, ${t(`temper_${p.npc.temper}`)}`
+						: t(lobby.present.includes(id) ? 'online' : 'away')}"
 					aria-current={id === turn ? 'true' : undefined}
 				>
 					<span class="relative">
-						<Badge seat={p} size={26} /><span
-							class="border-panel absolute -right-0.5 transition-colors -bottom-0.5 size-2.5 rounded-full border-2 {lobby.present.includes(
-								id
-							)
-								? 'bg-good'
-								: 'bg-muted'}"
-						></span>
+						<Badge seat={p} size={26} />{#if p.npc}<span
+								class="bg-panel text-muted absolute -right-1 -bottom-1 grid size-4 place-items-center rounded-full"
+							>
+								<Icon name="god" size={12} label={t('npc')} />
+							</span>{:else}<span
+								class="border-panel absolute -right-0.5 transition-colors -bottom-0.5 size-2.5 rounded-full border-2 {lobby.present.includes(
+									id
+								)
+									? 'bg-good'
+									: 'bg-muted'}"
+							></span>{/if}
 					</span>
 					<span class="max-w-24 truncate text-sm max-xl:hidden">{p.name}</span>
 					{#if finished.includes(id)}<Icon name="check" size={14} label={t('has_finished')} />{/if}

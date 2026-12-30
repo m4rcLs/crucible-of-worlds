@@ -6,6 +6,7 @@ import { drills, heroOrders, orderTypes, troopTypes } from '#lib/engine/field.ts
 import { SIZES } from '#lib/engine/hex.ts';
 import { recordKeys, steps, sums } from '#lib/engine/tally.ts';
 import { goalCards, GODS } from '#lib/engine/index.ts';
+import { FLAWS, GIFTS } from '#lib/npc/tempers.ts';
 import { DISCORD, NOTICES } from '#lib/shared.ts';
 import { sentence } from './chronicle.ts';
 import { groups, terms } from './glossary.ts';
@@ -70,6 +71,19 @@ describe('texts', () => {
 		add('preset', C.presets, '_s');
 		add('form', C.forms);
 		add('calling', C.callings);
+		for (const end of ['', '_s']) {
+			add('temper', [...C.tempers, 'random'], end);
+			add('harsh', C.harshness, end);
+		}
+		for (const k of C.tempers) add(`npc_end_${k}`, [1, 2, 3]);
+		add(
+			'npc_gift',
+			GIFTS.map((_, i) => i + 1)
+		);
+		add(
+			'npc_flaw',
+			FLAWS.map((_, i) => i + 1)
+		);
 		add('tier', C.tiers);
 		add('tier', C.tiers, '_s');
 		add('building', C.buildings);

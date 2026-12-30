@@ -26,6 +26,9 @@ export function leaning(value: number): Leaning {
 /** Seats that have joined and not left. */
 export const members = (s: Game): Seat[] => Object.values(s.seats).filter((x) => !x.removed);
 export const players = (s: Game): Seat[] => members(s).filter((x) => x.inGame);
+/** Members with a person behind them. Nothing ever waits for the others or asks them. */
+export const people = (s: Game): Seat[] => members(s).filter((x) => !x.npc);
+export const npcs = (s: Game): Seat[] => members(s).filter((x) => x.npc);
 export const activeSeat = (s: Game): SeatId | null =>
 	s.phase === 'playing' && s.stage === 'turns' ? (s.order[s.active] ?? null) : null;
 

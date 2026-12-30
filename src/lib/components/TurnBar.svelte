@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
-	import { activeSeat, players, teller } from '#lib/engine/index.ts';
+	import { activeSeat, people, teller } from '#lib/engine/index.ts';
 	import { locale, t } from '#lib/i18n.ts';
 	import Badge from './Badge.svelte';
 	import Icon from './Icon.svelte';
@@ -22,7 +22,7 @@
 	const min = $derived(s.settings.ages.min[s.age]);
 	const free = $derived(s.settings.ages.free[s.age]);
 	const early = $derived(s.ageRound < min);
-	const need = $derived(s.ageRound >= free ? 1 : Math.floor(players(s).length / 2) + 1);
+	const need = $derived(s.ageRound >= free ? 1 : Math.floor(people(s).filter((p) => p.inGame).length / 2) + 1);
 	let now = $state(Date.now());
 	$effect(() => {
 		const i = setInterval(() => (now = Date.now()), 30_000);
@@ -93,7 +93,7 @@
 							>
 								{t('skip')}
 							</button>
-						{:else if lobby.me && !lobby.present.includes(id)}<button
+						{:else if lobby.me && !p.npc && !lobby.present.includes(id)}<button
 								type="button"
 								class="btn small"
 								onclick={() => lobby.run({ do: 'propose', subject: { k: 'skip', seat: id } })}
@@ -119,7 +119,7 @@
 				>
 					{t('skip')}
 				</button>
-			{:else if lobby.me && !lobby.present.includes(turn)}<button
+			{:else if lobby.me && !s.seats[turn].npc && !lobby.present.includes(turn)}<button
 					type="button"
 					class="btn small"
 					onclick={() => lobby.run({ do: 'propose', subject: { k: 'skip', seat: turn } })}

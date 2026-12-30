@@ -1,6 +1,6 @@
 # Next features
 
-Design for milestones M12 to M18. **Status:** approved on 24 December 2026, being built in this order. M12 is finished.
+Design for milestones M12 to M18. **Status:** approved on 24 December 2026, being built in this order. M12 and M13 are finished.
 
 What you decided is marked with its number from [01-decisions.md](01-decisions.md). Everything marked **proposal** is my suggestion and easy to change now.
 
@@ -94,9 +94,10 @@ A full player without a person behind it (D-96): own seat, own colour, own dice,
 | Number | Up to three. Together with people at most eight, and at least one person |
 | Adding | In the set-up, or later by the lead. An abandoned seat can be handed to an NPC god |
 | Pace | Its turn plays by itself, action by action, so that everyone can follow |
-| Votes | It never votes and is never waited for |
+| Votes | It never votes and is never waited for. It rests in a world that everyone has left |
+| Coming back | A player who returns to a seat that was handed over gets it back, with everything the NPC god has added |
 | Secret gods, objectives | It takes part if the option is on |
-| Undo | A turn of an NPC god can only be taken back by the lead or a vote |
+| Undo | What it has done can only be taken back by the lead or a vote. The lead decides alone as long as only NPC gods have acted since and the round has not ended |
 
 **Temperament.** One per NPC god, chosen or drawn:
 
@@ -113,7 +114,30 @@ A full player without a person behind it (D-96): own seat, own colour, own dice,
 and lets the dice choose among the best. It keeps power back when a larger plan is worth it. This is a set of rules, not a language model.
 It names things with the naming styles and gives its reasons in short sentences written by us.
 
-**Harshness**, per world: *gentle* never attacks creations of people, *normal* only after a declared war, *merciless* whatever the rules allow.
+**Harshness**, per world: *gentle* never attacks or corrupts creations of people, *normal* attacks only after a declared war but may corrupt, *merciless* whatever the rules allow.
+NPC gods fight each other under the same rule as *normal*, even when they are gentle to people.
+
+**How it is built.** `src/lib/npc/` lists ideas, weighs them and returns one ordinary command. Only the server thinks (`src/lib/server/npc.ts`),
+one deed about every 2.6 seconds while somebody watches (`NPC_PACE`), and quickly when nobody does. Its thoughts are not stored: replaying a
+world needs only the events. A reason is stored as a key, so every reader sees it in their own language. After a restart the turn goes on within
+about a minute.
+
+**Simulation.** `SIM=1000 SIM_OUT=/tmp/npc pnpm exec vitest run src/lib/npc/simulation.test.ts` plays whole worlds with five different sets of optional rules and
+writes the numbers per temperament into text files.
+
+Result of 1,000 worlds each with *normal* and *merciless* harshness, three NPC gods, six rounds per age: no world ended without a people. Per world
+and god, at *normal*:
+
+| | Power spent | Peoples | Cities | Orders | Artifacts | Attacks |
+|---|---|---|---|---|---|---|
+| Shaper | 174 | 2.1 | 4.8 | 3.4 | 1.9 | 1.1 |
+| Mother | 174 | 2.8 | 7.1 | 3.4 | 1.4 | 0.1 |
+| Smith | 177 | 2.2 | 4.5 | 2.5 | 2.8 | 1.8 |
+| Tempter | 175 | 2.2 | 3.8 | 5.6 | 1.8 | 1.3 |
+| Warlord | 175 | 2.3 | 6.1 | 3.0 | 0.6 | 7.6 |
+| Trickster | 171 | 2.3 | 5.2 | 4.4 | 1.7 | 2.8 |
+
+*Gentle* differs only in how NPC gods treat people, who do not act in these worlds. That is covered by tests of its own.
 
 ## M14: The Director
 
@@ -237,10 +261,10 @@ What the research showed (December 2026):
 | ✅ T-1304 Images: upload, checks, storage, removal, privacy | L |
 | ✅ T-1305 Images as tokens on the map and in lists | M |
 | ✅ T-1306 Time-lapse as video | M |
-| T-1401 Turns played by the server, seats without a person | M |
-| T-1402 Weighing and choosing actions, six temperaments | L |
-| T-1403 Set-up, handing over a seat, sentences in two languages | M |
-| T-1404 Simulation and balance | M |
+| ✅ T-1401 Turns played by the server, seats without a person | M |
+| ✅ T-1402 Weighing and choosing actions, six temperaments | L |
+| ✅ T-1403 Set-up, handing over a seat, sentences in two languages | M |
+| ✅ T-1404 Simulation and balance | M |
 | T-1501 Tension, personalities, choice of events | M |
 | T-1502 30 events with effects and texts | L |
 | T-1503 Announcing, preventing, redirecting, using | L |

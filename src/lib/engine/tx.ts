@@ -64,7 +64,13 @@ export function gist(log: Omit<GameEvent, 'p'>[], gone: Set<number>, cmd: number
 	// Votes and small matters in between are no steps to a reader.
 	const deeds = all.filter((e) => !e.keep && !e.data.quiet && !/^vote/.test(e.type));
 	const steps = Math.max(1, new Set(deeds.map((e) => e.cmd)).size);
-	return { what: { type, seat, age, round, year, data: rest }, steps };
+	return {
+		what: { type, seat, age, round, year, data: rest },
+		steps,
+		/** Whose deeds these are, and whether a round began in between. */
+		seats: [...new Set(deeds.flatMap((e) => e.seat ?? []))],
+		round: all.some((e) => e.type === 'round')
+	};
 }
 
 /** State after all events. `from` can be a snapshot that is older than everything taken back. */

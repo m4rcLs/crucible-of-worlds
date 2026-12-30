@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
 	import { toast } from '#lib/client/toast.svelte.ts';
+	import { harshness } from '#lib/engine/catalog.ts';
+	import { MAX_NPCS, MAX_PLAYERS, npcs } from '#lib/engine/index.ts';
 	import { houseRules, LIMITS, optionalRules } from '#lib/engine/settings.ts';
 	import { sizeFor, SIZES } from '#lib/engine/hex.ts';
 	import { locale, t } from '#lib/i18n.ts';
@@ -8,7 +10,9 @@
 	import { styleOf } from '#lib/names/index.ts';
 	import Icon from './Icon.svelte';
 	import LookPicker from './LookPicker.svelte';
+	import Badge from './Badge.svelte';
 	import Modal from './Modal.svelte';
+	import NpcForm from './NpcForm.svelte';
 	import SettingsEditor from './SettingsEditor.svelte';
 	import Share from './Share.svelte';
 	import StylePicker from './StylePicker.svelte';
@@ -17,14 +21,15 @@
 	const s = $derived(lobby.s);
 	const set = $derived(s.settings);
 	const off = $derived(!lobby.isLead);
-	const others = $derived(lobby.people.filter((p) => p.id !== lobby.me).map((p) => p.color));
+	const others = $derived(lobby.members.filter((p) => p.id !== lobby.me).map((p) => p.color));
+	const rivals = $derived(npcs(s));
 	const size = $derived(
 		set.map.auto
 			? 'auto'
 			: (Object.entries(SIZES).find(([, x]) => x.w === set.map.w && x.h === set.map.h)?.[0] ?? 'own')
 	);
 	/** A game master needs no room on the map. */
-	const count = $derived(lobby.people.filter((p) => p.id !== s.gm).length);
+	const count = $derived(lobby.members.filter((p) => p.id !== s.gm).length);
 	const fit = $derived(sizeFor(count));
 	const extras = [...optionalRules, 'citySize', 'avatars'] as const;
 	const preset = $derived(
@@ -39,6 +44,7 @@
 	let color = $state(lobby.seat?.color ?? '');
 	let symbol = $state(lobby.seat?.symbol ?? '');
 	let edit = $state(false);
+	let adding = $state(false);
 	let advanced = $state(false);
 	let style = $state(false);
 	let file = $state<HTMLInputElement>();
@@ -83,6 +89,50 @@
 			<option value="">{t('gm_none')}</option>
 			{#each lobby.people as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
 		</select>
+	</section>
+
+	<section>
+		<h3 class="mb-1">{t('npcs')}</h3>
+		<p class="hint mb-2">{t('npc_note')}</p>
+		{#if rivals.length}
+			<ul class="mb-3 space-y-2">
+				{#each rivals as p (p.id)}
+					<li class="well flex items-center gap-2 p-2.5">
+						<Badge seat={p} />
+						<span class="min-w-0 flex-1">
+							<strong>{p.name}</strong> · {t(`temper_${p.npc?.temper}`)}
+							<span class="hint block">{t(`temper_${p.npc?.temper}_s`)}</span>
+						</span>
+						{#if lobby.isHost}<button
+								type="button"
+								class="btn small icon"
+								aria-label="{t('remove')}: {p.name}"
+								title={t('remove')}
+								onclick={() => lobby.run({ do: 'kick', seat: p.id })}
+							>
+								<Icon name="close" size={16} />
+							</button>{/if}
+					</li>
+				{/each}
+			</ul>
+			<label class="label" for="harsh">{t('set_turns_npc')}</label>
+			<select
+				id="harsh"
+				class="field"
+				disabled={off}
+				value={set.turns.npc ?? 'normal'}
+				onchange={(e) => save(['turns.npc', e.currentTarget.value])}
+			>
+				{#each harshness as x (x)}<option value={x}>{t(`harsh_${x}`)}</option>{/each}
+			</select>
+			<p class="hint mt-1 mb-3">{t(`harsh_${set.turns.npc ?? 'normal'}_s`)}</p>
+		{:else if off}<p class="hint">{t('npc_none')}</p>{/if}
+		{#if off}{:else if rivals.length >= MAX_NPCS || lobby.members.length >= MAX_PLAYERS}
+			<p class="hint">{t('npc_most', { max: MAX_NPCS })}</p>
+		{:else if adding}<NpcForm ondone={() => (adding = false)} />
+		{:else}<button type="button" class="btn small" onclick={() => (adding = true)}>
+				<Icon name="plus" size={16} />{t('npc_add')}
+			</button>{/if}
 	</section>
 
 	<section>

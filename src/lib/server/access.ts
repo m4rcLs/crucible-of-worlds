@@ -23,7 +23,9 @@ export function access(e: Ev, id: string) {
 	const seat = lobbies.seatOf(id, e.cookies.get(seatCookie(id)));
 	const lobby = lobbies.get(id)!;
 	const known = seat && lobby.state.seats[seat] ? seat : null;
-	const player = known && !lobby.state.seats[known].removed ? known : null;
+	const place = known ? lobby.state.seats[known] : null;
+	// An NPC god may keep the place warm until its player returns.
+	const player = place && !place.removed && !place.npc ? known : null;
 	const viewer = !!row.readToken && e.cookies.get(viewCookie(id)) === row.readToken;
 	return { row, lobby, state: lobby.state, seat: player, former: known && !player ? known : null, viewer };
 }

@@ -100,9 +100,10 @@
 	</div>
 	<footer class="cloth bottom border-line flex flex-wrap items-center gap-3 border-t px-3 py-2">
 		<ul class="flex flex-1 flex-wrap gap-2">
-			{#each lobby.people as p (p.id)}
-				<li class="chip" class:opacity-60={!lobby.present.includes(p.id)} in:pop animate:settle>
+			{#each lobby.members as p (p.id)}
+				<li class="chip" class:opacity-60={!p.npc && !lobby.present.includes(p.id)} in:pop animate:settle>
 					<Badge seat={p} size={20} />{p.name}
+					{#if p.npc}<span class="text-muted"><Icon name="god" size={16} label={t('npc')} /></span>{/if}
 					{#if p.ready}<span class="text-good" in:pop><Icon name="check" size={16} label={t('ready')} /></span>{/if}
 				</li>
 			{/each}

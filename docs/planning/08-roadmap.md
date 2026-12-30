@@ -238,7 +238,7 @@ Design: [11-personas-objectives.md](11-personas-objectives.md)
 Approved on 24 December 2026. Design and tasks: [12-next-features.md](12-next-features.md). They come before M11.
 
 - [x] M12: while you were away, story questions, web of peoples, pictures, time-lapse, player list on phones
-- [ ] M13: NPC gods
+- [x] M13: NPC gods
 - [ ] M14: Director
 - [ ] M15: a thousand years later
 - [ ] M16: companion at the table

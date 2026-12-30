@@ -14,6 +14,7 @@ Release **1.0** is the first public version (after M8). **Later** features have 
 | F-06 | If the host disappears, the players can vote in a new one | 1.0 |
 | F-07 | Join late with average power, or take over an abandoned seat with host approval | 1.0 |
 | F-08 | Continue at any time. "My worlds" lists the lobbies known to this browser | 1.0 |
+| F-09 | Up to three [NPC gods](12-next-features.md#m13-npc-gods) with a temperament. They act by themselves and can continue an abandoned seat until its player returns | Built (M13) |
 
 ## Set-up
 

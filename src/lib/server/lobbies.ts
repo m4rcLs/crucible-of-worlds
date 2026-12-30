@@ -5,6 +5,7 @@ import {
 	drawn,
 	ENGINE_VERSION,
 	gist,
+	godOf,
 	newGame,
 	readOrders,
 	replay,
@@ -17,6 +18,7 @@ import { known, type ChatLine, type LogEntry, type Own, type StreamMessage } fro
 import { d6, hash, newCode, newId, newToken, random, shuffled } from './crypto.ts';
 import { db } from './db.ts';
 import { announce } from './notify.ts';
+import { due, REST, rest, wake } from './npc.ts';
 import { bury } from './numbers.ts';
 import * as pictures from './pictures.ts';
 import * as t from './schema.ts';
@@ -148,6 +150,8 @@ function hidden(id: string): Hidden {
 		orders: (seq, seat) => JSON.parse(secret(id, seat, `orders:${seq}`) ?? 'null')
 	};
 }
+/** The god that an NPC god plays, for its own decisions only. */
+export const godFor = (id: string, seat: SeatId) => godOf(get(id)!.state, seat, hidden(id));
 /** What this player alone may know. */
 function own(lobby: Lobby, seat: SeatId | null): Own | null {
 	const s = lobby.state;
@@ -246,9 +250,9 @@ export function run(id: string, seat: SeatId | null, command: Command, receipt?:
 			.set({
 				name: state.name,
 				status: state.phase,
-				lastActivity: now,
-				warnedAt: null,
-				deadline: timer ? state.turnAt + timer * 3_600_000 : null
+				// An NPC god alone does not keep a world alive.
+				...(seat && state.seats[seat]?.npc ? {} : { lastActivity: now, warnedAt: null }),
+				deadline: due(state) ? now + REST : timer ? state.turnAt + timer * 3_600_000 : null
 			})
 			.where(eq(t.lobby.id, id))
 			.run();
@@ -280,6 +284,7 @@ export function run(id: string, seat: SeatId | null, command: Command, receipt?:
 	)
 		for (const [l, who] of lobby.listeners) if (who) l({ t: 'own', own: own(lobby, who) });
 	announce(id, before, state, events);
+	wake(id);
 	return { ok: true as const, seq: lobby.seq };
 }
 
@@ -365,6 +370,7 @@ export function listen(id: string, seat: SeatId | null, since: number, fn: Liste
 		fn({ t: 'own', own: own(lobby, seat) });
 		saw(seat, lobby.seq);
 	}
+	wake(id);
 	send(lobby, { t: 'presence', seats: present(id) });
 	return () => {
 		if (lobby.listeners.delete(fn) && seat) saw(seat, lobby.seq);
@@ -486,6 +492,7 @@ export function remove(id: string) {
 		tx.delete(t.lobby).where(eq(t.lobby.id, id)).run();
 	});
 	open.delete(id);
+	rest(id);
 }
 
 /** Frees memory of lobbies nobody is looking at. */

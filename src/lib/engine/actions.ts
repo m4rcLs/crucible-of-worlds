@@ -96,6 +96,8 @@ const note = (a: Action) => ({
 	...(text(a.story, 2000) ? { story: text(a.story, 2000) } : {}),
 	...(text(a.reason, 200) ? { reason: text(a.reason, 200) } : {}),
 	...(a.via ? { via: a.via } : {}),
+	// The reason of an NPC god, as the key of a text in every language.
+	...(typeof a.say === 'string' && /^[a-z]+_[a-z]+$/.test(a.say) ? { say: a.say } : {}),
 	...(C.subjects.includes(a.subject) ? { subject: a.subject } : {}),
 	...(a.refers ? { refers: a.refers } : {})
 });

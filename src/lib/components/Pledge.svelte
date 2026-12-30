@@ -9,7 +9,7 @@
 	/** Promise power to somebody else for a new race. */
 	const lobby = getLobby();
 	const s = $derived(lobby.s);
-	const others = $derived(players(s).filter((p) => p.id !== lobby.me));
+	const others = $derived(players(s).filter((p) => p.id !== lobby.me && !p.npc));
 	const mine = $derived(lobby.seat?.pledge);
 	let to = $state('');
 	let amount = $state(3);

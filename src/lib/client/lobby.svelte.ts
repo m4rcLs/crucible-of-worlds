@@ -4,6 +4,7 @@ import {
 	activeSeat,
 	evolve,
 	members,
+	people,
 	together,
 	turnOf,
 	type Command,
@@ -98,7 +99,9 @@ export class Lobby {
 	seat = $derived(this.me ? this.s.seats[this.me] : undefined);
 	isHost = $derived(!!this.me && this.s.host === this.me);
 	isLead = $derived(!!this.me && (this.s.host === this.me || this.s.gm === this.me));
-	people = $derived(members(this.s));
+	members = $derived(members(this.s));
+	/** Members with a person behind them. */
+	people = $derived(people(this.s));
 
 	constructor(id: string, first: Snapshot) {
 		this.id = id;

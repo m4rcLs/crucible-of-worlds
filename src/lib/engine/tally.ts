@@ -1,5 +1,5 @@
 import type { Climate, Terrain } from './catalog.ts';
-import { alive, leaning, players } from './query.ts';
+import { alive, leaning, people } from './query.ts';
 import { changedSettings, isSize, type CostKey } from './settings.ts';
 import type { Game, GameEvent } from './types.ts';
 
@@ -225,7 +225,7 @@ export function tally(s: Game, events: GameEvent[]): Tally | null {
 			fights: Math.max(0, ...Object.values(fights)),
 			blast
 		},
-		players: players(s).length,
+		players: people(s).filter((p) => p.inGame).length,
 		reach: s.phase === 'finished' ? 4 : s.age + 1,
 		hours: s.phase === 'finished' && ended ? (ended - began) / 3_600_000 : null
 	};

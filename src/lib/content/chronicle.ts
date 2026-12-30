@@ -34,7 +34,7 @@ export function subject(x: any, s: Game, lang?: Locale): string {
 			break;
 		case 'setting':
 			p.name = settingName(x.path, lang);
-			p.value = settingValue(x.value, lang);
+			p.value = settingValue(x.value, lang, x.path);
 			break;
 		case 'paletteAdd':
 			return t(`vote_paletteAdd_${x.list}`, p, lang);
@@ -77,7 +77,8 @@ export function modName(m: { key: string; note?: string }, lang?: Locale): strin
 	if (m.key === 'custom') return m.note ?? '';
 	return t(`mod_${m.key}`, {}, lang) + (m.note ? ` (${m.note})` : '');
 }
-export function settingValue(v: unknown, lang?: Locale): string {
+export function settingValue(v: unknown, lang?: Locale, path = ''): string {
+	if (path === 'turns.npc') return t(`harsh_${v}`, {}, lang);
 	return typeof v === 'boolean' ? t(v ? 'on' : 'off', {}, lang) : String(v);
 }
 /** "costs.shapeLand.0" becomes "Shape Land (First Age)". */
@@ -202,7 +203,11 @@ export function sentence(e: Entry, s: Game, lang?: Locale): string {
 			break;
 		case 'setting':
 			p.name = settingName(d.path, lang);
-			p.value = settingValue(d.value, lang);
+			p.value = settingValue(d.value, lang, d.path);
+			break;
+		case 'npc':
+			key = d.before ? 'ev_npcAfter' : 'ev_npc';
+			p.temper = tr(`temper_${d.temper}`);
 			break;
 		case 'gm':
 			if (!d.name) key = 'ev_gmNone';
