@@ -80,6 +80,7 @@
 			'ordersForced',
 			'outcome'
 		],
+		fate: ['omen', 'omenGive', 'omenMove', 'omenUse', 'omenAverted', 'omenVoid', 'omenEnd'],
 		table: [
 			'voteOpen',
 			'voteEnd',
@@ -185,6 +186,7 @@
 		peoples: 'peoples',
 		heroes: 'avatar',
 		war: 'swords',
+		fate: 'omen',
 		table: 'vote'
 	};
 </script>
@@ -199,7 +201,9 @@
 			aria-label={t('search')}
 		/>
 		<select class="field !w-auto max-w-36 flex-1" bind:value={type} aria-label={t('filter_type')}>
-			<option value="">{t('filter_all')}</option>{#each Object.keys(TYPES) as k (k)}<option value={k}>
+			<option value="">
+				{t('filter_all')}
+			</option>{#each Object.keys(TYPES).filter((k) => k !== 'fate' || s.director) as k (k)}<option value={k}>
 					{t(`filter_${k}`)}
 				</option>{/each}
 		</select>

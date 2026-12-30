@@ -167,6 +167,12 @@ export function one(w: Wish, r: Rnd = Math.random): string {
 	return described(w, s, r);
 }
 
+/** One name for something nobody has named, whatever the style allows. */
+export const invent =
+	(r: Rnd) =>
+	(kind: NameKind, style: string, lang: Lang, used: string[]): string =>
+		suggest({ kind, style, lang, used }, 1, r)[0] ?? suggest({ kind, style: 'mixed', lang, used }, 1, r)[0] ?? '?';
+
 /** Clearly different suggestions that are not used yet. */
 export function suggest(w: Wish, n = 3, r: Rnd = Math.random): string[] {
 	const used = new Set([...(w.used ?? [])].map((x) => x.toLowerCase()));

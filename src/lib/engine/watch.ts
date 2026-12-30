@@ -1,3 +1,4 @@
+import { feel } from './director.ts';
 import { feed } from './gods.ts';
 import type { Tx } from './tx.ts';
 import type { Act, Game, SeatId } from './types.ts';
@@ -12,6 +13,7 @@ const SIDE = ['level', 'voteOpen', 'voteEnd', 'ballot', 'change', 'retreat', 'un
 export function watch(tx: Tx, type: string, d: Record<string, any>, before: Game, seat: SeatId | null) {
 	if (tx.s.phase !== 'playing' || !tx.s.map) return;
 	feed(tx, type, d, before);
+	feel(tx, type, d);
 	const id = d.ref?.id as string | undefined;
 	const last = id ? tx.s.swing[id] : undefined;
 	if (id && ['align', 'eventAlign', 'alignFree'].includes(type)) tx.set(`swing.${id}`, d.dir);

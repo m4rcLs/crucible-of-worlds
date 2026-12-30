@@ -74,6 +74,9 @@ explain(state, seat)            → possible actions, costs, locks
   They become public with the report of the round.
 - NPC gods think outside the engine, in `src/lib/npc/`, and only on the server. What they decide goes through `decide` like the command of a player,
   so they cannot break a rule, and a replay never asks them again.
+- The Director is part of the engine: `director.ts` decides when and what, and takes the answers, `fates.ts` holds the 30 events with their places
+  and effects. It acts at the start and the end of a round. Its memory is the optional field `director` of the world, which older worlds do not have.
+  Names for what it brings come from outside through `context.invent`, so the engine still imports nothing but itself.
 - Settings belong to the start event. Old lobbies therefore keep their values when defaults change later.
 - Events carry a version. Older ones are converted when loading.
 

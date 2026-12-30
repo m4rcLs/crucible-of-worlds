@@ -6,7 +6,8 @@
 	import { prefs } from '#lib/client/prefs.svelte.ts';
 	import { setTool, Tool } from '#lib/client/tool.svelte.ts';
 	import { ui } from '#lib/client/ui.svelte.ts';
-	import { activeSeat, choosing } from '#lib/engine/index.ts';
+	import { activeSeat, choosing, struck } from '#lib/engine/index.ts';
+	import { omenText } from '#lib/content/omen.ts';
 	import { locale, t } from '#lib/i18n.ts';
 	import { toast } from '#lib/client/toast.svelte.ts';
 	import { sentence } from '#lib/content/chronicle.ts';
@@ -27,6 +28,7 @@
 	import Icon from './Icon.svelte';
 	import Intro from './Intro.svelte';
 	import MapBox from './MapBox.svelte';
+	import OmenCard from './OmenCard.svelte';
 	import RoundCard from './RoundCard.svelte';
 	import Away from './Away.svelte';
 	import StoryQuestion from './StoryQuestion.svelte';
@@ -56,6 +58,20 @@
 	let telling = $state(false);
 	let age = $state(-1);
 	let battle = $state<string | null>(null);
+	/** What the Director has announced, and whether its card is open. */
+	const omen = $derived(s.phase === 'playing' ? (s.director?.omen ?? null) : null);
+	let omens = $state(false);
+	/** Another place it could be sent to. */
+	let detour = $state<number[]>([]);
+	const announced = $derived(omen?.id);
+	$effect(() => {
+		// The card belongs to one omen. The next one is told by the dice of its round.
+		void announced;
+		omens = false;
+	});
+	$effect(() => {
+		if (!omens) detour = [];
+	});
 	let intro = $state(false);
 	let end = $state(false);
 	/** A fresh pair of gods asks for a choice by itself, once per draw. */
@@ -148,6 +164,7 @@
 			tool.check.ok ||
 			['name', 'story', 'text', 'kind', 'missing', 'needReason', 'weakness'].includes(tool.check.code),
 		targets: tool.key ? tool.targets : null,
+		omen: omen && { hexes: detour.length ? detour : omen.hexes, mood: omen.mood },
 		snap: !tool.key || !tool.mode || tool.mode === 'thing' || tool.mode === 'to'
 	});
 	function key(e: KeyboardEvent) {
@@ -256,9 +273,29 @@
 				onrace={tool.key ? undefined : people}
 				onhover={(h) => (tool.hover = h)}
 			>
-				{#if dice && !telling}<RoundCard onclose={() => (dice = false)} />{/if}
-				{#if battles.length}
+				{#if dice && !telling}<RoundCard
+						onclose={() => (dice = false)}
+						onomen={() => ((dice = false), (omens = true))}
+					/>{/if}
+				{#if omens && omen}<OmenCard
+						{omen}
+						bind:detour
+						onclose={() => (omens = false)}
+						onplace={(h) => view?.centre(h)}
+					/>{:else if battles.length || omen}
 					<div class="absolute top-3 left-3 z-10 grid gap-1.5">
+						{#if omen}<button
+								type="button"
+								class="btn alarm {omen.mood < 0 ? 'border-bad text-bad' : ''}"
+								in:pop
+								aria-label={t('omen_show', { title: omenText(omen, 't') })}
+								onclick={() => ((omens = true), (dice = false))}
+							>
+								<Icon name="omen" />{omenText(
+									omen,
+									't'
+								)}{#if lobby.me && struck(s, omen).seats.includes(lobby.me)}<strong>· {t('battle_you')}</strong>{/if}
+							</button>{/if}
 						{#each battles as b (b.id)}
 							<button type="button" class="btn alarm border-bad text-bad" in:pop onclick={() => (battle = b.id)}>
 								<Icon name="swords" />{t(

@@ -2,6 +2,7 @@ import * as C from './catalog.ts';
 import { duration, erase, moveArtifact, nameOf, pay, perform, text } from './actions.ts';
 import { changeMod, conclude, tryRoll } from './battle.ts';
 import { cost, total } from './cost.ts';
+import { answer } from './director.ts';
 import { choosing, nextTeller, teller } from './gods.ts';
 import { matches, replace } from './goals.ts';
 import { price } from './watch.ts';
@@ -70,6 +71,7 @@ export function newGame(name: string, lang: Lang): Game {
 		struck: [],
 		swing: {},
 		prophecies: {},
+		director: null,
 		epilogue: null,
 		parts: {},
 		used: [],
@@ -523,6 +525,14 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		}
 		tx.set('undo', tx.hasDice ? [] : [...undo, tx.ctx.seq]);
 	},
+	/** An answer to the event the Director has announced: prevent it, send it elsewhere, or make use of it. */
+	omen(tx, c) {
+		const id = me(tx);
+		// On its own turn a god can take the answer back. Otherwise nobody undoes what others have seen.
+		const own = activeSeat(tx.s) === id;
+		answer(tx, id, c);
+		tx.set('undo', own ? [...tx.s.undo, tx.ctx.seq] : []);
+	},
 	hurry(tx, c) {
 		const id = me(tx);
 		need(activeSeat(tx.s) === id, 'notYourTurn');
@@ -853,6 +863,8 @@ export { acting, together, turnOf } from './turns.ts';
 export * from './explain.ts';
 export { chosen, options } from './votes.ts';
 export { choosing, drawn, godOf, GODS, reward, share, teller } from './gods.ts';
+export { elsewhere, GIFT, given, storyteller, struck, tension, told, whereabouts } from './director.ts';
+export { fateKeys, FATES } from './fates.ts';
 export { goalCards, matches, needsWord, VALUE, type Match } from './goals.ts';
 export { evolve, gist, replay, voided, patch, Reject } from './tx.ts';
 export { generate, seeded } from './generator.ts';

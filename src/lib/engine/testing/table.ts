@@ -59,6 +59,7 @@ export class Table {
 			d6: () => this.dice.shift() ?? 1 + Math.floor(this.random() * 6),
 			random: this.random,
 			hidden: this.hidden,
+			invent: (kind, _style, _lang, used) => `${kind} ${used.length}`,
 			isStart: (n) => this.events.some((e) => e.cmd === n && e.seq === n) && !gone.has(n),
 			entry: (n) => gist(this.events, gone, n)
 		});

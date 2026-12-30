@@ -2,15 +2,17 @@
 	import { onMount } from 'svelte';
 	import { rise } from '#lib/client/motion.ts';
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
+	import { omenText } from '#lib/content/omen.ts';
 	import { t } from '#lib/i18n.ts';
 	import Badge from './Badge.svelte';
 	import Dice from './Dice.svelte';
 	import Icon from './Icon.svelte';
 	import Points from './Points.svelte';
 	/** The dice of the round: power for everyone, and the roll for the order of turns. */
-	let { onclose }: { onclose: () => void } = $props();
+	let { onclose, onomen }: { onclose: () => void; onomen?: () => void } = $props();
 	const lobby = getLobby();
 	const s = $derived(lobby.s);
+	const omen = $derived(s.director?.omen);
 	let paused = $state(false);
 	onMount(() => {
 		const timer = setInterval(() => !paused && onclose(), 14_000);
@@ -73,4 +75,14 @@
 			{/each}
 		</tbody>
 	</table>
+	{#if omen}
+		<div class="border-line mt-2 flex items-start gap-2.5 border-t pt-3">
+			<span class="mt-0.5 {omen.mood < 0 ? 'text-bad' : 'text-accent'}"><Icon name="omen" size={22} /></span>
+			<p class="flex-1">
+				<strong class="font-serif">{omenText(omen, 't')}</strong>
+				<span class="block text-sm">{omenText(omen, 'a')}</span>
+			</p>
+			{#if onomen}<button type="button" class="btn small" onclick={onomen}>{t('details')}</button>{/if}
+		</div>
+	{/if}
 </section>

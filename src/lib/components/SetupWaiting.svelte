@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
 	import { toast } from '#lib/client/toast.svelte.ts';
-	import { harshness } from '#lib/engine/catalog.ts';
+	import { directors, harshness } from '#lib/engine/catalog.ts';
 	import { MAX_NPCS, MAX_PLAYERS, npcs } from '#lib/engine/index.ts';
 	import { houseRules, LIMITS, optionalRules } from '#lib/engine/settings.ts';
 	import { sizeFor, SIZES } from '#lib/engine/hex.ts';
@@ -133,6 +133,22 @@
 		{:else}<button type="button" class="btn small" onclick={() => (adding = true)}>
 				<Icon name="plus" size={16} />{t('npc_add')}
 			</button>{/if}
+	</section>
+
+	<section>
+		<h3 class="mb-1">{t('director')}</h3>
+		<p class="hint mb-2">{t('director_note')}</p>
+		<select
+			class="field"
+			disabled={off}
+			value={set.turns.director ?? 'off'}
+			aria-label={t('director')}
+			aria-describedby="teller"
+			onchange={(e) => save(['turns.director', e.currentTarget.value])}
+		>
+			{#each directors as x (x)}<option value={x}>{t(`teller_${x}`)}</option>{/each}
+		</select>
+		<p class="hint mt-1" id="teller">{t(`teller_${set.turns.director ?? 'off'}_s`)}</p>
 	</section>
 
 	<section>

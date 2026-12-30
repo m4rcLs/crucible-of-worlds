@@ -385,6 +385,25 @@ describe('messages', () => {
 		expect(app.notify.subscriptions(next, endpoint)).toBeUndefined();
 	});
 
+	test('gods an omen concerns are told once, and nobody for a good one', () => {
+		const w = world();
+		const [a, b] = [w.a.seat, w.b.seat];
+		const s = state(w.id);
+		const race = { id: 'r1', name: 'X', gone: false, creators: [b], relations: {} };
+		const omen = { id: 'w1', key: 'plague', mood: -1, hex: 5, hexes: [5], ref: { t: 'race', id: 'r1' }, paid: {} };
+		const director = { quiet: 0, heat: 0, told: 1, last: [], omen };
+		const after = { ...s, races: { r1: race }, director } as any;
+		const told = (x: any, y: any) =>
+			app.notify
+				.notices(x, y, [])
+				.filter((n) => n.key === 'push_omen')
+				.map((n) => n.seat);
+		expect(told(s, after)).toEqual([b]);
+		expect(told(after, after)).toEqual([]);
+		expect(told(s, { ...after, director: { ...director, omen: { ...omen, mood: 1 } } })).toEqual([]);
+		expect(told(s, { ...after, races: { r1: { ...race, creators: [a, b] } } }).sort()).toEqual([a, b].sort());
+	});
+
 	test('only real push services and Discord are ever contacted', () => {
 		const { knownService, discordAddress } = app.notify;
 		expect(knownService(endpoint)).toBe(true);

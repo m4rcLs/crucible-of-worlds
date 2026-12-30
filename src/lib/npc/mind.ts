@@ -4,11 +4,15 @@ import {
 	choosing,
 	cost,
 	decide,
+	elsewhere,
+	GIFT,
 	ground,
 	livingAvatars,
 	matches,
 	npcs,
+	struck,
 	teller,
+	told,
 	total,
 	turnOf,
 	type Action,
@@ -22,6 +26,7 @@ import { advise } from '#lib/engine/field.ts';
 import { distance } from '#lib/engine/hex.ts';
 import type { LogEntry } from '#lib/shared.ts';
 import { t } from '#lib/i18n.ts';
+import { omenText } from '#lib/content/omen.ts';
 import { Eyes, ideas, type Idea } from './ideas.ts';
 import { AGES, NATURES, voice, type Voice } from './tempers.ts';
 
@@ -141,6 +146,8 @@ function play(v: View): Command {
 	if (goal) return { do: 'fulfil', card: goal.card };
 
 	const own = v.log.filter((e) => e.seat === me && !e.data.quiet);
+	const reply = !own.some((e) => e.round === s.round) && omen(new Eyes(s, me, random, v.log));
+	if (reply) return reply;
 	const turn = own.filter((e) => e.round === s.round && typeof e.data.paid === 'number');
 	const lately = own.filter((e) => e.round >= s.round - 2 && e.round < s.round && typeof e.data.paid === 'number');
 	const end = (say?: string): Command => ({ do: 'endTurn', ...(say ? { say } : {}) });
@@ -188,6 +195,59 @@ function play(v: View): Command {
 		list.splice(list.indexOf(chosen), 1);
 	}
 	return end();
+}
+
+/** Its answer to what the Director has announced. It thinks about that once, before its first deed of the round. */
+function omen(e: Eyes): Command | undefined {
+	const { s, me } = e;
+	const o = s.director?.omen;
+	if (!o) return undefined;
+	const { power, npc } = s.seats[me];
+	const temper = npc!.temper;
+	const mine = struck(s, o).seats.includes(me);
+	const base = { do: 'omen', id: o.id };
+	const chance = (n: number) => e.r() < n;
+	const guard = { mother: 0.9, smith: 0.75, shaper: 0.6, warlord: 0.55, tempter: 0.45, trickster: 0.35 }[temper];
+	const rest = o.prevent - told(o);
+	const pays = (n: number) => power >= n && (power >= n + 2 || o.weight > 1);
+	if (o.mood < 0 && mine) {
+		const away = elsewhere(s).filter((x) => {
+			const hit = struck(s, x);
+			return !hit.seats.includes(me) && (!hit.seats.length || e.mayHarm(hit.seats, hit.races[0] ?? null));
+		});
+		if (away.length && pays(o.redirect) && chance(temper === 'trickster' || temper === 'warlord' ? 0.6 : 0.3))
+			return { ...base, how: 'redirect', hex: away[0].hex, ref: away[0].ref?.id };
+		if (chance(guard)) {
+			if (pays(rest)) return { ...base, how: 'prevent', amount: rest };
+			// Too much for one alone. Perhaps the others help, and otherwise the power comes back.
+			if (rest > 1 && power >= 3 && !o.paid[me]) return { ...base, how: 'prevent', amount: Math.min(rest, power >> 1) };
+		}
+	}
+	// A mother also helps others, if someone has already begun.
+	if (o.mood < 0 && temper === 'mother' && told(o) && pays(rest) && chance(0.5))
+		return { ...base, how: 'prevent', amount: rest };
+	if (o.mood > 0 && !mine && ['trickster', 'tempter'].includes(temper) && pays(o.redirect)) {
+		const here = elsewhere(s).find((x) => struck(s, x).seats.includes(me));
+		if (here && chance(0.4)) return { ...base, how: 'redirect', hex: here.hex, ref: here.ref?.id };
+	}
+	if (!o.use && chance(temper === 'tempter' ? 0.5 : 0.25)) {
+		const race = s.races[(o.ref?.t === 'race' ? o.ref.id : s.map!.owner[o.hex]) ?? ''] ?? null;
+		const gift = e.pick(
+			(['artifact', 'order', 'avatar'] as const).filter((x) => GIFT[x] + 2 <= power && (x === 'avatar' || race))
+		);
+		if (!gift) return undefined;
+		const about = { title: omenText(o, 't', s.lang) };
+		const command = {
+			...base,
+			how: 'use',
+			gift,
+			name: e.name(gift === 'avatar' ? 'person' : gift, race),
+			strength: t('omen_strong', about, s.lang).slice(0, 60),
+			weakness: t('omen_weak', about, s.lang).slice(0, 60)
+		};
+		if (decide(s, command, { seat: me, now: 0, seq: 1e9, d6: () => 3, random: () => 0.5 }).ok) return command;
+	}
+	return undefined;
 }
 
 /** Lets one of its heroes on the spot do the deed, if that costs less. */

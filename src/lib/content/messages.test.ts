@@ -5,7 +5,7 @@ import { costKeys, defaults, houseRules, optionalRules } from '#lib/engine/setti
 import { drills, heroOrders, orderTypes, troopTypes } from '#lib/engine/field.ts';
 import { SIZES } from '#lib/engine/hex.ts';
 import { recordKeys, steps, sums } from '#lib/engine/tally.ts';
-import { goalCards, GODS } from '#lib/engine/index.ts';
+import { fateKeys, goalCards, GODS } from '#lib/engine/index.ts';
 import { FLAWS, GIFTS } from '#lib/npc/tempers.ts';
 import { DISCORD, NOTICES } from '#lib/shared.ts';
 import { sentence } from './chronicle.ts';
@@ -76,6 +76,14 @@ describe('texts', () => {
 			add('harsh', C.harshness, end);
 		}
 		for (const k of C.tempers) add(`npc_end_${k}`, [1, 2, 3]);
+		for (const end of ['', '_s']) add('teller', C.directors, end);
+		for (const end of ['t', 'a', 'e', 'd']) add('omen', fateKeys, `_${end}`);
+		add('gift', C.gifts);
+		add('omen', ['good', 'bad', 'mixed']);
+		add('omen_way', ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']);
+		add('tension', [0, 1, 2]);
+		for (const k of ['wild', 'sea']) add(`place_${k}`, ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se', 'c']);
+		add('place', ['city', 'region', 'race']);
 		add(
 			'npc_gift',
 			GIFTS.map((_, i) => i + 1)

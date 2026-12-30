@@ -59,6 +59,8 @@ export const terms: {
 	{ id: 'gm', group: 'together' },
 	{ id: 'host', group: 'together' },
 	{ id: 'npc', group: 'together' },
+	{ id: 'director', group: 'together' },
+	{ id: 'omen', group: 'together' },
 	{ id: 'vote', group: 'together' },
 	{ id: 'objection', group: 'together' },
 	{ id: 'rollback', group: 'together' },

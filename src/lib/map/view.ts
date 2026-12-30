@@ -41,6 +41,8 @@ export interface Marks {
 	/** Where the chosen action can go. Everything else is dimmed. */
 	targets: Set<number> | null;
 	cursor: number;
+	/** Where the announced event will strike. */
+	omen?: { hexes: number[]; mood: number } | null;
 }
 
 interface Options {
@@ -727,6 +729,18 @@ export class MapView {
 			}
 			g.fillStyle = 'rgba(28,24,20,.42)';
 			g.fill(this.dim.path, 'evenodd');
+		}
+		if (live && marks.omen?.hexes.length) {
+			const p = L.outline(marks.omen.hexes);
+			const color = marks.omen.mood < 0 ? '#a3241a' : marks.omen.mood > 0 ? '#1f6b3a' : '#7a5200';
+			g.strokeStyle = 'rgba(255,246,224,.9)';
+			g.lineWidth = Math.max(5, line(4.5));
+			g.stroke(p);
+			g.setLineDash([line(9), line(6)]);
+			g.strokeStyle = color;
+			g.lineWidth = Math.max(2.8, line(2.5));
+			g.stroke(p);
+			g.setLineDash([]);
 		}
 		if (live && marks.area.length) {
 			const p = L.plain(marks.area, R - 1.5);

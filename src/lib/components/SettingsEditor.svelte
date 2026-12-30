@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getLobby } from '#lib/client/lobby.svelte.ts';
-	import { harshness } from '#lib/engine/catalog.ts';
+	import { directors, harshness } from '#lib/engine/catalog.ts';
 	import { settingName, settingValue } from '#lib/content/chronicle.ts';
 	import { changedSettings, isSize, costKeys, defaults, houseRules, optionalRules } from '#lib/engine/settings.ts';
 	import { t } from '#lib/i18n.ts';
@@ -15,7 +15,7 @@
 	const groups: [string, string[]][] = [
 		['power', ['power.start', 'power.low', 'power.lowMax', 'power.save']],
 		['ages', [0, 1, 2].flatMap((a) => [`ages.min.${a}`, `ages.free.${a}`, `ages.years.${a}`])],
-		['turns', ['turns.together', 'turns.gmFirst', 'turns.timer', 'turns.late', 'turns.npc']],
+		['turns', ['turns.together', 'turns.gmFirst', 'turns.timer', 'turns.late', 'turns.npc', 'turns.director']],
 		['map', ['map.area', 'map.larger', 'map.factor']],
 		['extra', Object.keys(base.extra).map((k) => `extra.${k}`)],
 		['limits', Object.keys(base.limits).map((k) => `limits.${k}`)],
@@ -26,6 +26,8 @@
 		['durations', Object.keys(base.durations).map((k) => `durations.${k}`)]
 	];
 	const changed = $derived(changedSettings(set).filter((c) => !isSize(c.path)));
+	/** Choices from a list have texts of their own. */
+	const word = (path: string) => (path === 'turns.npc' ? 'harsh' : 'teller');
 	function save(path: string, value: unknown) {
 		if (propose) lobby.run({ do: 'propose', subject: { k: 'setting', path, value } });
 		else lobby.run({ do: 'setting', path, value });
@@ -46,16 +48,18 @@
 		>
 			{#each [1, 3, 7] as n (n)}<option value={n}>{n}</option>{/each}
 		</select>
-	{:else if path === 'turns.npc'}
+	{:else if path === 'turns.npc' || path === 'turns.director'}
 		<select
 			class="field !w-auto"
 			disabled={fixed}
 			value={v}
 			aria-label={label}
-			title={t(`harsh_${v}_s`)}
+			title={t(`${word(path)}_${v}_s`)}
 			onchange={(e) => save(path, e.currentTarget.value)}
 		>
-			{#each harshness as x (x)}<option value={x}>{t(`harsh_${x}`)}</option>{/each}
+			{#each path === 'turns.npc' ? harshness : directors as x (x)}<option value={x}>
+					{t(`${word(path)}_${x}`)}
+				</option>{/each}
 		</select>
 	{:else if typeof v === 'boolean'}
 		<input

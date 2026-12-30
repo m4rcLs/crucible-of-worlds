@@ -1,6 +1,6 @@
 # Next features
 
-Design for milestones M12 to M18. **Status:** approved on 24 December 2026, being built in this order. M12 and M13 are finished.
+Design for milestones M12 to M18. **Status:** approved on 24 December 2026, being built in this order. M12, M13 and M14 are finished.
 
 What you decided is marked with its number from [01-decisions.md](01-decisions.md). Everything marked **proposal** is my suggestion and easy to change now.
 
@@ -155,17 +155,49 @@ A storyteller that watches the world and answers with events. It has no seat and
 
 **Announce, then act (D-97).** An event is announced at the start of a round and happens at its end. Until then, every god can answer for power:
 
-| Answer | Effect | Cost (proposal) |
+| Answer | Effect | Cost |
 |---|---|---|
-| Prevent | It does not happen. Several gods can share the cost | 3 to 6 |
-| Redirect | It strikes a neighbouring place | 2 to 4 |
-| Use | It happens, and something of yours comes out of it: a hero, an order, an artifact | 2 to 4 |
+| Prevent | It does not happen. Several gods can share the cost | 3, 4 or 6, by weight |
+| Redirect | It strikes a neighbouring place. Once per event | 2, 3 or 4, by weight |
+| Use | It happens, and something of yours comes out of it: a hero, an order, an artifact. One god per event | Artifact 2, order 3, hero 4 |
 
 **Personalities:** the *Chronicler* builds waves that rise from age to age, the *Gardener* leaves long quiet and gives more than it takes,
 the *Gambler* knows no rhythm.
 
 About 30 events in both languages, a third of them good. They change the world only through effects the rules already have. The Director works
 with or without NPC gods, and in a world for one person. It is off by default.
+
+**The events.** Weight 1 to 3 decides the price.
+
+| | Events |
+|---|---|
+| Bad (18) | Drought, winter, storm, flood, fire, eruption, earthquake, blight, plague, famine, quarrel over land, rift between allies, uprising, oblivion, temptation, theft, mutiny, curse |
+| Good (11) | Spring, mild years, light, new island, fallen star, newcomers, harvest, truce, ruin settled again, discovery, favour |
+| Neither (1) | Migration |
+
+**How it is built.** `src/lib/engine/director.ts` decides and takes answers, `fates.ts` holds the events, `src/lib/content/omen.ts` their words.
+Details of the rules: [02-rules.md](02-rules.md#the-director) and D-110 to D-113. NPC gods answer by temperament: a Mother usually prevents what
+concerns her, a Trickster likes to pass it on.
+
+**Simulation.** `SIM=1000 SIM_OUT=/tmp/director pnpm exec vitest run src/lib/npc/director.simulation.test.ts` plays whole worlds with one to three NPC gods,
+four sets of optional rules and six to nine rounds per age. `SIM_PART=1/2` plays only the first half, so that several can run side by side.
+
+Result of 1,000 worlds each. No world ended without a people. Per world:
+
+| | Without | Chronicler | Gardener | Gambler |
+|---|---|---|---|---|
+| Announced | | 7.6 | 5.2 | 9.1 |
+| Of these bad, good, neither | | 5.0, 2.2, 0.3 | 1.6, 3.2, 0.4 | 5.1, 3.6, 0.5 |
+| Heavy ones (weight 3) | | 0.4 | 0 | 0.7 |
+| Happened | | 6.0 | 4.7 | 7.5 |
+| Prevented | | 1.5 | 0.4 | 1.5 |
+| Redirected | | 0.6 | 0.4 | 0.7 |
+| Used by a god | | 3.3 | 2.4 | 4.1 |
+| Peoples at the end | 5.7 | 5.7 | 5.9 | 5.8 |
+| Cities at the end | 13.7 | 13.5 | 13.7 | 13.5 |
+
+Every temperament spends between 9.4 and 9.8 power per round, with and without a Director, so none gets ahead. Heavy events of the Chronicler become
+more frequent from age to age. NPC gods leave no ruins behind, so "ruin settled again" never came up here. It has a test of its own, like every event.
 
 **Numbers** of M13 and M14 are simulated before they are set: 1,000 games per case, no temperament far ahead, no world without peoples at the end.
 
@@ -265,10 +297,10 @@ What the research showed (December 2026):
 | ✅ T-1402 Weighing and choosing actions, six temperaments | L |
 | ✅ T-1403 Set-up, handing over a seat, sentences in two languages | M |
 | ✅ T-1404 Simulation and balance | M |
-| T-1501 Tension, personalities, choice of events | M |
-| T-1502 30 events with effects and texts | L |
-| T-1503 Announcing, preventing, redirecting, using | L |
-| T-1504 Simulation and balance | M |
+| ✅ T-1501 Tension, personalities, choice of events | M |
+| ✅ T-1502 30 events with effects and texts | L |
+| ✅ T-1503 Announcing, preventing, redirecting, using | L |
+| ✅ T-1504 Simulation and balance | M |
 | T-1601 Fates, changed land, reviewing in the set-up | L |
 | T-1602 The time before: old chronicle and link between worlds | M |
 | T-1701 Companion world without a hexmap | L |

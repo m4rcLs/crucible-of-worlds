@@ -5,6 +5,7 @@ import { Reject, Tx } from './tx.ts';
 import type { Pending, Seat, SeatId } from './types.ts';
 import { perform } from './actions.ts';
 import { arrive } from './battle.ts';
+import { foretell, given, strike } from './director.ts';
 import { dealGods, reveal } from './gods.ts';
 import { layGoals } from './goals.ts';
 import { acting, finishPart, together } from './turns.ts';
@@ -61,6 +62,7 @@ export function startRound(tx: Tx) {
 	tx.set('rolls', rolls);
 	freshTurn(tx);
 	tx.log('round', { rolls: Object.fromEntries(Object.entries(rolls).map(([k, r]) => [k, r])), order }, { seat: null });
+	foretell(tx);
 }
 
 function freshTurn(tx: Tx) {
@@ -86,7 +88,8 @@ export function endTurn(
 	const p = tx.s.seats[id];
 	if (p) {
 		const { low, lowMax } = tx.s.settings.power;
-		const bonus = p.power <= low ? Math.min(lowMax, p.low + 1) : 0;
+		// What it gave against an event may come back, so it does not count as spent.
+		const bonus = p.power + given(tx.s, id) <= low ? Math.min(lowMax, p.low + 1) : 0;
 		tx.set(`seats.${id}.low`, bonus);
 		tx.log('endTurn', { how, power: p.power, bonus, ...say }, { seat: id });
 	}
@@ -186,6 +189,7 @@ function spreadLand(tx: Tx) {
 
 function endRound(tx: Tx) {
 	tx.set('stage', 'battles');
+	strike(tx);
 	for (const v of Object.values(tx.s.avatars)) {
 		const kept = v.marks.filter((m) => !m.until || m.until > tx.s.round);
 		if (kept.length !== v.marks.length) tx.set(`avatars.${v.id}.marks`, kept);

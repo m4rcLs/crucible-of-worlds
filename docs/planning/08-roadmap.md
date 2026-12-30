@@ -239,7 +239,7 @@ Approved on 24 December 2026. Design and tasks: [12-next-features.md](12-next-fe
 
 - [x] M12: while you were away, story questions, web of peoples, pictures, time-lapse, player list on phones
 - [x] M13: NPC gods
-- [ ] M14: Director
+- [x] M14: Director
 - [ ] M15: a thousand years later
 - [ ] M16: companion at the table
 - [ ] M17: the world as a book

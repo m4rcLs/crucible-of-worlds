@@ -1,4 +1,4 @@
-import { harshness, type Harshness } from './catalog.ts';
+import { directors, harshness, type DirectorKind, type Harshness } from './catalog.ts';
 
 /** Rulebook values are the defaults. Every value can be changed before the start (D-06). */
 
@@ -50,7 +50,7 @@ export interface Settings {
 	ages: { min: number[]; free: number[]; years: number[] };
 	power: { start: number; low: number; lowMax: number; save: number };
 	/** Together means that everyone plays at once. It cannot change after the beginning. */
-	turns: { gmFirst: boolean; timer: number; late: boolean; together: boolean; npc: Harshness };
+	turns: { gmFirst: boolean; timer: number; late: boolean; together: boolean; npc: Harshness; director: DirectorKind };
 	costs: Record<CostKey, number[]>;
 	extra: {
 		religious: number;
@@ -85,7 +85,7 @@ export function defaults(): Settings {
 		map: { w: 45, h: 30, auto: false, area: 3, larger: true, factor: 2 },
 		ages: { min: [5, 5, 5], free: [10, 10, 10], years: [500, 100, 5] },
 		power: { start: 0, low: 5, lowMax: 3, save: 0 },
-		turns: { gmFirst: false, timer: 0, late: true, together: false, npc: 'normal' },
+		turns: { gmFirst: false, timer: 0, late: true, together: false, npc: 'normal', director: 'off' },
 		costs: Object.fromEntries(costKeys.map((k) => [k, [...COSTS[k]]])) as unknown as Settings['costs'],
 		extra: { religious: 10, order: 5, avatar: 10, markup: 50, monstrous: 3, titanic: 8, hurry: 3, resurrectLevel: 1 },
 		limits: { alignOnce: true, armies: 1, deeds: 1, avatarRace: true, attackMin: 1, palette: 3 },
@@ -130,6 +130,7 @@ export function cleanSetting(path: string, value: unknown): string | number | bo
 	if (path === 'map.area') return value === 1 || value === 3 || value === 7 ? value : undefined;
 	if (path === 'names.others') return value === 'auto' || value === 'on' || value === 'off' ? value : undefined;
 	if (path === 'turns.npc') return harshness.includes(value as Harshness) ? (value as Harshness) : undefined;
+	if (path === 'turns.director') return directors.includes(value as DirectorKind) ? (value as DirectorKind) : undefined;
 	if (typeof at === 'boolean') return typeof value === 'boolean' ? value : undefined;
 	if (typeof at === 'number') {
 		if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;

@@ -3,6 +3,7 @@ import * as webpush from 'web-push';
 import {
 	acting,
 	activeSeat,
+	struck,
 	teller,
 	together,
 	type Game,
@@ -82,6 +83,9 @@ export function notices(before: Game, after: Game, events: GameEvent[]): Notice[
 		hit.delete(p.seat);
 		for (const s of hit) out.push({ seat: s, kind: 'attack', key: 'push_attack', params: world });
 	}
+	const omen = after.director?.omen;
+	if (omen && omen.mood < 0 && omen.hex !== before.director?.omen?.hex)
+		for (const s of struck(after, omen).seats) out.push({ seat: s, kind: 'attack', key: 'push_omen', params: world });
 	for (const b of Object.values(after.battles)) {
 		const old = before.battles[b.id];
 		if (old && old.phase === b.phase && old.field?.round === b.field?.round) continue;
@@ -152,6 +156,9 @@ const KIND: Record<string, string> = {
 	duel: 'battle',
 	outcome: 'battle',
 	catastrophe: 'catastrophe',
+	omen: 'catastrophe',
+	omenAverted: 'catastrophe',
+	omenEnd: 'catastrophe',
 	voteOpen: 'vote'
 };
 

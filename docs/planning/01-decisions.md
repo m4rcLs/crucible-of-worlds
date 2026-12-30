@@ -154,6 +154,10 @@ Design: [12-next-features.md](12-next-features.md)
 | D-107 | Whole peoples | Optional. Cities and orders move along for 1 power each, at most 3, whoever they belong to. What this player has already moved in the same turn stays out and costs nothing |
 | D-108 | NPC gods | Up to three, at most eight gods in all. They follow a set of rules and chance, not a language model, never vote and are never waited for. *Gentle* also rules out corrupting what people have created |
 | D-109 | Taking back NPC gods | The host or the game master decides alone while only NPC gods have acted since and the round has not ended. After that it is an objection like any other |
+| D-110 | Three storytellers | *Chronicler*, *Gardener*, *Gambler*, off by default. The group can change or switch it off by vote during the game |
+| D-111 | Answers to an omen | Possible until the last god has finished the turn, also outside the own turn. Shares that were not enough come back, and so does the price for using an event that does not happen. They count as power a god still has, so they bring no low-power bonus |
+| D-112 | What nobody has made | A new people or a fallen star belongs to the god who has made the least so far, because every people and every city needs a god who can lead and defend it |
+| D-113 | Nobody twice in a row | A bad event never strikes the same people or the same god as the bad event before it. This also limits where it can be redirected. In a world for one person only the people counts |
 
 Filled in by me, tell me if something is wrong: with 6 to 8 players everyone draws one god, because there are ten per age.
 An ordinary deck of playing cards replaces printed cards. The objective row always holds at least one simple objective. At most one objective per turn.

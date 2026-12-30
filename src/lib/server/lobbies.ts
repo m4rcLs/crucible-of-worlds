@@ -15,6 +15,7 @@ import type { Command, Game, GameEvent, Hidden, Lang, SeatId } from '#lib/engine
 import type { Orders } from '#lib/engine/field.ts';
 import { tally, type Sums, type Tally } from '#lib/engine/tally.ts';
 import { known, type ChatLine, type LogEntry, type Own, type StreamMessage } from '#lib/shared.ts';
+import { invent } from '#lib/names/index.ts';
 import { d6, hash, newCode, newId, newToken, random, shuffled } from './crypto.ts';
 import { db } from './db.ts';
 import { announce } from './notify.ts';
@@ -194,6 +195,7 @@ export function run(id: string, seat: SeatId | null, command: Command, receipt?:
 		d6,
 		random,
 		hidden: hidden(id),
+		invent: invent(random),
 		isStart: starts,
 		entry: (n) => gist(lobby.log, lobby.gone, n)
 	});

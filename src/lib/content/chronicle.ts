@@ -1,6 +1,7 @@
 import type { Entry, Game, SeatId } from '#lib/engine/index.ts';
 import { t, type Locale } from '#lib/i18n.ts';
 import { godName, godTitle, goalName } from './house.ts';
+import { omenTarget, omenText } from './omen.ts';
 
 const list = (names: unknown[], lang?: Locale) => {
 	const all = names.filter(Boolean).map(String);
@@ -79,6 +80,7 @@ export function modName(m: { key: string; note?: string }, lang?: Locale): strin
 }
 export function settingValue(v: unknown, lang?: Locale, path = ''): string {
 	if (path === 'turns.npc') return t(`harsh_${v}`, {}, lang);
+	if (path === 'turns.director') return t(`teller_${v}`, {}, lang);
 	return typeof v === 'boolean' ? t(v ? 'on' : 'off', {}, lang) : String(v);
 }
 /** "costs.shapeLand.0" becomes "Shape Land (First Age)". */
@@ -260,6 +262,22 @@ export function sentence(e: Entry, s: Game, lang?: Locale): string {
 			p.effects = parts.length ? `: ${parts.join(', ')}` : '';
 			break;
 		}
+		case 'omen':
+			p.title = omenText(d, 't', lang);
+			p.text = omenText(d, 'a', lang);
+			break;
+		case 'omenEnd':
+			p.text = omenText(d, 'd', lang);
+			break;
+		case 'omenGive':
+		case 'omenUse':
+		case 'omenVoid':
+		case 'omenMove':
+		case 'omenAverted':
+			p.title = omenText(d, 't', lang);
+			p.target = omenTarget(d, lang);
+			p.names = list(d.by ?? [], lang);
+			break;
 		case 'gods':
 			p.list = d.list
 				.map((x: any) =>

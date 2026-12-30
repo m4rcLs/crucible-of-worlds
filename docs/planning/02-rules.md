@@ -31,6 +31,18 @@ Optionally everyone takes step 3 at the same time (D-106). Then there is no init
 
 [NPC gods](12-next-features.md#m13-npc-gods) roll, pay and act like players (D-108). They do not count in votes or in the wish for the next age.
 
+### The Director
+
+Optional, and not from the rulebook (D-97, D-110). [How it works](12-next-features.md#m14-the-director).
+
+1. An **omen** is announced after the dice of a round: what is coming, and where.
+2. Until the last turn of the round has ended, every god can **prevent** it (3, 4 or 6 power, shared), **redirect** it once (2, 3 or 4) or **use** it
+   (artifact 2, order 3, hero 4; one god per omen).
+3. At the end of the round it happens, before pending actions complete. If its target no longer exists or no longer fits, it comes to nothing.
+
+Events do not feed secret gods and fulfil no objectives. What a god makes of one counts for that god like a
+pending action that completes.
+
 ### Low-power bonus
 
 - Ending a turn with **5 points or fewer** raises the bonus for the next round by 1, up to **+3**.

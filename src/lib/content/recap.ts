@@ -7,6 +7,7 @@ export const WEIGHT: Record<string, number> = {
 	...{ age: 60, end: 60, gods: 45, reopen: 45 },
 	...{ outcome: 50, fate: 50, catastrophe: 50, duel: 45, clash: 30, attackEmpty: 40 },
 	...{ undo: 32 },
+	...{ omenEnd: 42, omenAverted: 34, omenMove: 22, omenUse: 18 },
 	...{ war: 40, alliance: 35, peace: 40, declare: 35, challenge: 35 },
 	...{
 		race: 30,

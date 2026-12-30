@@ -109,14 +109,11 @@ describe('what NPC gods do', () => {
 	});
 
 	/** Ann has a people with a city next to three hostile gods. */
-	function neighbours(harsh: Harshness, seed: number) {
+	function neighbours(harsh: Harshness, seed: number, more: [string, unknown][] = []) {
 		const t = watched(
 			seed,
 			['warlord', 'tempter', 'trickster'],
-			[
-				['ages.min.0', 1],
-				['rules.avatars', true]
-			],
+			[['ages.min.0', 1], ['rules.avatars', true], ...more],
 			harsh
 		);
 		t.give('a', 200);
@@ -141,6 +138,22 @@ describe('what NPC gods do', () => {
 			expect(t.state.races[race]).toMatchObject({ gone: false, align: 0 });
 			expect(alive(t.state.cities).find((c) => c.name === 'Annburg')?.race).toBe(race);
 		}
+	});
+	test('they answer omens, and gentle ones never send a bad one to the peoples of players', () => {
+		const kinds = new Set<string>();
+		for (const seed of seeds) {
+			const { t, race } = neighbours('gentle', seed, [['turns.director', 'gambler']]);
+			for (const e of t.events.filter((e) => e.seat && e.type.startsWith('omen'))) {
+				kinds.add(e.type);
+				if (e.type !== 'omenMove' || e.data.mood >= 0) continue;
+				expect(e.data.ref?.id).not.toBe(race);
+				expect(e.data.name).not.toBe('Annburg');
+			}
+			// They answer at most once a round.
+			const rounds = t.events.filter((e) => e.seat && /^omen(Give|Averted|Move|Use)$/.test(e.type));
+			expect(new Set(rounds.map((e) => `${e.seat} ${e.round}`)).size).toBe(rounds.length);
+		}
+		for (const k of ['omenAverted', 'omenMove', 'omenUse']) expect(kinds).toContain(k);
 	});
 	/** Attacks on Ann's city, and whether a people of the attacker was at war with hers. */
 	function attacks(harsh: Harshness) {

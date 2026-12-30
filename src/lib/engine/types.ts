@@ -1,4 +1,4 @@
-import type { Building, Calling, Climate, Form, Kind, KindState, Temper, Terrain, Tier } from './catalog.ts';
+import type { Building, Calling, Climate, Form, Gift, Kind, KindState, Temper, Terrain, Tier } from './catalog.ts';
 import type { Drill, Field, Troops } from './field.ts';
 import type { CostKey, Settings } from './settings.ts';
 
@@ -320,6 +320,57 @@ export interface Epilogue {
 	list: { seat: SeatId; god: number; say: number }[];
 }
 
+export type Invention = 'people' | 'artifact' | 'advance';
+/** Where an event strikes: a place, and the thing or the two peoples it is about. */
+export interface Spot {
+	hex: number;
+	hexes: number[];
+	ref?: Ref;
+	other?: Ref;
+}
+/** An event that has been announced and happens at the end of the round. */
+export interface Omen extends Spot {
+	id: string;
+	key: string;
+	round: number;
+	/** 1 is good, -1 is bad, 0 is neither. */
+	mood: 1 | 0 | -1;
+	/** How heavily it weighs, from 1 to 3. */
+	weight: number;
+	/** Names of what it is about, and of its place. */
+	name: string;
+	with: string;
+	place: Whereabouts;
+	/** Prices of the answers. */
+	prevent: number;
+	redirect: number;
+	/** What each god has given to prevent it. */
+	paid: Record<SeatId, number>;
+	moved: SeatId | null;
+	/** Who makes something of it. */
+	use: { seat: SeatId; gift: Gift; action: Action; paid: number } | null;
+}
+export interface Whereabouts {
+	k: 'city' | 'region' | 'race' | 'sea' | 'wild';
+	name?: string;
+	/** Where nothing has a name: the part of the world, from "nw" to "se", or "c" for its middle. */
+	at?: string;
+}
+/** The storyteller's memory. */
+export interface Director {
+	/** Rounds of this age without an event. */
+	quiet: number;
+	/** What wars, losses and catastrophes have left behind. */
+	heat: number;
+	/** Events of this age so far. */
+	told: number;
+	/** The latest events, newest first, with the peoples and gods a bad one has struck. */
+	last: { key: string; mood: number; weight: number; round: number; races: string[]; hit: string[]; seats: SeatId[] }[];
+	/** What was announced lately, newest first, also if it never happened. */
+	seen?: string[];
+	omen: Omen | null;
+}
+
 export interface Vote {
 	id: string;
 	subject: Subject;
@@ -385,6 +436,8 @@ export interface Game {
 	/** Direction in which the alignment of something last moved. */
 	swing: Record<string, number>;
 	prophecies: Record<string, Prophecy>;
+	/** The Director, while there is one. Older worlds do not have the field. */
+	director?: Director | null;
 	epilogue: Epilogue | null;
 	/** The turns of the other players, if everyone plays at once. */
 	parts: Record<SeatId, Part>;
@@ -473,6 +526,8 @@ export interface Context {
 	/** What the command starting at this event did, and how many steps it and everything after it are. */
 	entry?(seq: number): { what: Entry; steps: number; seats?: SeatId[]; round?: boolean } | undefined;
 	hidden?: Hidden;
+	/** Invents a name that is not used yet, for what the Director brings into the world. */
+	invent?(kind: Invention, style: string, lang: Lang, used: string[]): string;
 	/** Seat that issued the command starting at this event. */
 	issuer?(seq: number): SeatId | null;
 }

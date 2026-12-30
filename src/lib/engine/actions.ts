@@ -120,7 +120,7 @@ function atPlace(s: Game, a: Action, hex: number | null, race: string | null) {
 	need(near || (race && s.map!.owner[v.hex] === race), 'avatarFar', { name: v.name });
 }
 
-function addRace(tx: Tx, seat: SeatId, a: Action, parent: string | null): string {
+export function addRace(tx: Tx, seat: SeatId, a: Action, parent: string | null, silent = false): string {
 	const s = tx.s;
 	const hex = hexOk(s, a.hex);
 	const name = nameOf(a.name);
@@ -180,6 +180,7 @@ function addRace(tx: Tx, seat: SeatId, a: Action, parent: string | null): string
 			align
 		});
 	}
+	if (silent) return id;
 	tx.log(parent ? 'subrace' : 'race', {
 		name,
 		kind,
@@ -443,7 +444,7 @@ export function suggest(tx: Tx, ref: Ref, dir: 1 | -1, why: string) {
 	if (x && !x.gone) openVote(tx, { k: 'align', target: ref, dir, why }, null);
 }
 
-function harm(tx: Tx, h: any, hexes: number[]) {
+export function harm(tx: Tx, h: any, hexes: number[]) {
 	const s = tx.s;
 	const { ref, x } = target(s, h, ['city', 'army', 'avatar', 'order', 'race']);
 	const inside =
