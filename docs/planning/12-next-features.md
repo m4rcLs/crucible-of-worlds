@@ -1,6 +1,6 @@
 # Next features
 
-Design for milestones M12 to M18. **Status:** approved on 24 December 2026, being built in this order. M12 to M15 are finished.
+Design for milestones M12 to M18. **Status:** approved on 24 December 2026, being built in this order. M12 to M16 are finished.
 
 What you decided is marked with its number from [01-decisions.md](01-decisions.md). Everything marked **proposal** is my suggestion and easy to change now.
 
@@ -254,6 +254,25 @@ It is a kind of world of its own, "Companion", chosen on the home page.
 - Chronicle, lore pages, web of peoples, book and exports work as in every other world. Only what needs the hexmap is missing.
 - NPC gods and the Director roll on short tables, in the app and on the [page to print](11-personas-objectives.md#at-the-table).
 
+**As built**
+
+| Part | How it works |
+|---|---|
+| Beginning | "At the table, on paper" on the home page. One step of set-up: who sits at the table, NPC gods, and whether to use gods, objectives and the table of events |
+| Recording | Whoever leads the world records for everyone. Undo takes back up to 50 steps, one after the other, dice included |
+| Dice | Two for power and two for the order. A tie asks for another roll. What stays empty, the app rolls |
+| Actions | All 21 powers with the price of the age. Power can fall below zero if the group agrees |
+| Without a price | Battle, an end (ruin, death, new masters, gone), an artifact that changes hands, or any sentence |
+| Corrections | Player, price, name, place and story of an entry, or take it out. Something that is still needed cannot be taken out |
+| Ages | The group ends an age between two rounds. Everyone then says which god they were, and the app works out the reward |
+| Phones | Take over the seat of somebody at the table, or join as a new player. They read, tell stories and add photos |
+| Map | One photo for each age, whole and up to 2,048 pixels wide |
+
+- NPC gods: two dice and one table for each temperament. What is impossible or too expensive is passed over. At most three actions per turn.
+- Events: from the second round of an age, 8 or more on two dice, 6 or more after a quiet round. A second roll says what happens.
+- The app cannot see the drawn map. So there is no territory, no time slider and no picture of the map to save, and no "a thousand years later".
+- Decisions: D-118 to D-122.
+
 ## M17: The world as a book
 
 A designed book to print or save as PDF, made with the browser's print function like the page `/table`.
@@ -318,10 +337,10 @@ What the research showed (December 2026):
 | ✅ T-1504 Simulation and balance | M |
 | ✅ T-1601 Fates, changed land, reviewing in the set-up | L |
 | ✅ T-1602 The time before: old chronicle and link between worlds | M |
-| T-1701 Companion world without a hexmap | L |
-| T-1702 Shared screen: dice, action, turn | L |
-| T-1703 Tally sheet, objectives, photos of the map | M |
-| T-1704 Tables for NPC gods and Director, also to print | M |
+| ✅ T-1701 Companion world without a hexmap | L |
+| ✅ T-1702 Shared screen: dice, action, turn | L |
+| ✅ T-1703 Tally sheet, objectives, photos of the map | M |
+| ✅ T-1704 Tables for NPC gods and Director, also to print | M |
 | T-1801 Book: layout, maps by age, chapters | L |
 | T-1802 Choice of parts, A4 and A5, read-only link | M |
 | T-1901 Obsidian | M |

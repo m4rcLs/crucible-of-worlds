@@ -1,4 +1,5 @@
 import type { Ref } from '#lib/engine/index.ts';
+import type { MapRef } from '#lib/shared.ts';
 
 /** What is open right now. Shared by all screens. */
 class Ui {
@@ -10,7 +11,7 @@ class Ui {
 	/** The choice between two gods. */
 	god = $state(false);
 	/** The picture that is shown large. */
-	picture = $state<{ of: Ref; name: string } | null>(null);
+	picture = $state<{ of: Ref | MapRef; name: string } | null>(null);
 	/** While one page gives way to another. The new page then needs no entrance of its own. */
 	turning = false;
 }

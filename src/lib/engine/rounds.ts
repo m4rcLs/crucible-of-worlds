@@ -2,17 +2,18 @@ import { has } from './catalog.ts';
 import { neighbours } from './hex.ts';
 import { alive, members, people, players } from './query.ts';
 import { Reject, Tx } from './tx.ts';
-import type { Pending, Seat, SeatId } from './types.ts';
+import type { Game, Pending, Seat, SeatId } from './types.ts';
 import { perform } from './actions.ts';
 import { arrive } from './battle.ts';
 import { foretell, given, strike } from './director.ts';
 import { dealGods, reveal } from './gods.ts';
 import { layGoals } from './goals.ts';
+import { pass } from './paper.ts';
 import { acting, finishPart, together } from './turns.ts';
 import { price } from './watch.ts';
 
 /** Average power of the players already in the game, for late joiners (D-32). */
-function joinWaiting(tx: Tx) {
+export function joinWaiting(tx: Tx) {
 	const old = players(tx.s);
 	const average = old.length ? Math.round(old.reduce((n, p) => n + p.power, 0) / old.length) : 0;
 	const start = tx.s.round <= 1 ? tx.s.settings.power.start : average;
@@ -21,6 +22,21 @@ function joinWaiting(tx: Tx) {
 		tx.set(`seats.${p.id}.inGame`, true);
 		tx.set(`seats.${p.id}.power`, start);
 	}
+}
+
+/** Separate roll for the order; ties are rolled again among those who tied. */
+export function orderBy(all: Seat[], rolls: Game['rolls'], roll: (p: Seat, depth: number) => number[]): Seat[] {
+	const sort = (group: Seat[], depth = 0): Seat[] => {
+		if (group.length < 2 || depth > 20) return group;
+		const by = new Map<number, Seat[]>();
+		for (const p of group) {
+			const d = roll(p, depth);
+			rolls[p.id].start.push(d);
+			by.set(d[0] + d[1], [...(by.get(d[0] + d[1]) ?? []), p]);
+		}
+		return [...by.entries()].sort((a, b) => b[0] - a[0]).flatMap(([, g]) => sort(g, depth + 1));
+	};
+	return sort(all);
 }
 
 export function startRound(tx: Tx) {
@@ -44,18 +60,7 @@ export function startRound(tx: Tx) {
 		rolls[p.id] = { dice, bonus: p.low, ...(goal ? { goal } : {}), start: [] };
 	}
 	if (tx.s.goals && Object.keys(due).length) tx.set('goals.due', {});
-	// Separate roll for the order; ties are rolled again among those who tied.
-	const sort = (group: Seat[], depth = 0): Seat[] => {
-		if (group.length < 2 || depth > 20) return group;
-		const by = new Map<number, Seat[]>();
-		for (const p of group) {
-			const d = tx.roll(2);
-			rolls[p.id].start.push(d);
-			by.set(d[0] + d[1], [...(by.get(d[0] + d[1]) ?? []), p]);
-		}
-		return [...by.entries()].sort((a, b) => b[0] - a[0]).flatMap(([, g]) => sort(g, depth + 1));
-	};
-	let order = (together(s) ? all : sort(all)).map((p) => p.id);
+	let order = (together(s) ? all : orderBy(all, rolls, () => tx.roll(2))).map((p) => p.id);
 	if (s.settings.turns.gmFirst && s.gm && order.includes(s.gm)) order = [s.gm, ...order.filter((x) => x !== s.gm)];
 	tx.set('order', order);
 	tx.set('active', together(s) ? -1 : 0);
@@ -85,6 +90,7 @@ export function endTurn(
 	id: SeatId = tx.s.order[tx.s.active],
 	say?: object
 ) {
+	if (tx.s.paper) return pass(tx, how, id);
 	const p = tx.s.seats[id];
 	if (p) {
 		const { low, lowMax } = tx.s.settings.power;

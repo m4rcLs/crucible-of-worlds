@@ -81,6 +81,11 @@ explain(state, seat)            → possible actions, costs, locks
   checks everything again and trusts none of it. The old chronicle is no part of the state but lies in the table `past`, with a link to the old
   world that ends when that world is deleted.
   Names for what it brings come from outside through `context.invent`, so the engine still imports nothing but itself.
+- Companion worlds have the optional field `paper` and no map. Their commands are in `paper.ts`. Of all other commands they only know those about
+  seats, settings, stories and undoing. Things in them have the hex -1 and, if somebody said so, a place in words (`where`).
+- A correction is an event of its own (`fix`). `mend.ts` puts entry and correction together, in the browser for reading and on the server for the
+  next correction. The state is changed at once, so nobody has to calculate it again.
+- The tables for NPC gods and events at the table are in `src/lib/npc/rolls.ts`. The app and the page to print read the same lists.
 - Settings belong to the start event. Old lobbies therefore keep their values when defaults change later.
 - Events carry a version. Older ones are converted when loading.
 
@@ -136,6 +141,7 @@ A snapshot is saved at the end of every round, so loading never has to replay th
 | Artifact | place, bonus, provenance |
 | Pending action | command, owner, due round, supporters |
 | Vote | subject, eligible seats, ballots, result |
+| Companion | marks of the ten gods, whether the table of events is used |
 | Gods, objectives | places drawn from a hidden pile, marks of the ten gods, open objectives, power due with the next dice |
 
 ## A command from start to finish

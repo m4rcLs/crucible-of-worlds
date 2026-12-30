@@ -22,7 +22,8 @@ export function concerns(e: LogEntry, ref: Ref, name: string): boolean {
 		e.data.d,
 		e.data.foe,
 		e.data.winner,
-		e.data.parent
+		e.data.parent,
+		e.data.of
 	].includes(name);
 }
 export const touches = (e: LogEntry, hex: number) =>
@@ -43,7 +44,7 @@ export function facts(s: Game, ref: Ref): [string, string][] {
 			add('parent', race(x.parent));
 			add('old_heir', x.from);
 			add('creators', x.creators.map(seat).join(', '));
-			add('territory', t('hexes_n', { n: hexesOf(s, x.id).length }));
+			if (s.map) add('territory', t('hexes_n', { n: hexesOf(s, x.id).length }));
 			add('cities', names(alive(s.cities).filter((c) => c.race === x.id)));
 			add('orders', names(alive(s.orders).filter((o) => o.race === x.id)));
 			add('armies', names(alive(s.armies).filter((m) => m.race === x.id)));
@@ -79,8 +80,8 @@ export function facts(s: Game, ref: Ref): [string, string][] {
 			add('patron', seat(x.by));
 			add('race', race(x.race));
 			add('order', x.order && s.orders[x.order]?.name);
-			add('form', t(`form_${x.form}`));
-			add('calling', t(`calling_${x.calling}`));
+			add('form', x.form && t(`form_${x.form}`));
+			add('calling', x.calling && t(`calling_${x.calling}`));
 			if (s.settings.rules.avatars) {
 				add('tier', t(`tier_${x.tier}`));
 				add('level', String(x.level));
@@ -97,12 +98,13 @@ export function facts(s: Game, ref: Ref): [string, string][] {
 			add(
 				'place',
 				x.place.t === 'hex'
-					? t('lies_on', { terrain: t(`terrain_${s.map!.terrain[x.place.id]}`) })
+					? s.map && t('lies_on', { terrain: t(`terrain_${s.map.terrain[x.place.id]}`) })
 					: find(s, x.place)?.name
 			);
 			if (s.settings.rules.avatars) add('artifact_bonus', `${x.bonus > 0 ? '+1' : '−1'} (${when(x.when)})`);
 			break;
 	}
+	add('place', ref.t !== 'artifact' && x.where);
 	if ('align' in x) add('alignment', mood(x.align));
 	if (x.advances?.length) add('advances', names(x.advances));
 	return out;
@@ -110,7 +112,7 @@ export function facts(s: Game, ref: Ref): [string, string][] {
 export const when = (c: any): string => (c.is ? `${t(`when_${c.on}`)} ${t(`${c.on}_${c.is}`)}` : t(`when_${c.on}`));
 export const hexOf = (s: Game, ref: Ref): number | undefined => {
 	const x = find(s, ref);
-	if (!x) return undefined;
+	if (!x || !s.map) return undefined;
 	if (ref.t === 'artifact') return x.place.t === 'hex' ? x.place.id : hexOf(s, x.place);
 	return x.hex ?? x.home;
 };

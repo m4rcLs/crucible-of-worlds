@@ -17,6 +17,7 @@ export const POST: RequestHandler = async (e) => {
 		lobbies.remove(id);
 		error(400, r.code);
 	}
+	if (b.paper === true) lobbies.run(id, seat, { do: 'paper', on: true });
 	if (b.practice === true) {
 		// A practice world for one person starts right away with a small map.
 		const seed = Math.floor(Math.random() * 1e9);

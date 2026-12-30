@@ -241,7 +241,7 @@ Approved on 24 December 2026. Design and tasks: [12-next-features.md](12-next-fe
 - [x] M13: NPC gods
 - [x] M14: Director
 - [x] M15: a thousand years later
-- [ ] M16: companion at the table
+- [x] M16: companion at the table
 - [ ] M17: the world as a book
 - [ ] M18: exports for Obsidian and Foundry VTT
 

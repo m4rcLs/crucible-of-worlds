@@ -17,6 +17,7 @@ Release **1.0** is the first public version (after M8). **Later** features have 
 | F-09 | Up to three [NPC gods](12-next-features.md#m13-npc-gods) with a temperament. They act by themselves and can continue an abandoned seat until its player returns | Built (M13) |
 | F-77 | A [Director](12-next-features.md#m14-the-director) that announces events the gods can prevent, redirect or use. Three storytellers, off by default | Built (M14) |
 | F-78 | [A thousand years later](12-next-features.md#m15-a-thousand-years-later): a new world on the map of an old one or of a JSON export, with fates to review, descendants, hidden artifacts and the old chronicle | Built (M15) |
+| F-79 | [At the table](12-next-features.md#m16-at-the-table): a companion for a game on paper that keeps dice, power, actions and the chronicle on one shared screen, with printable tables for NPC gods and events | Built (M16) |
 
 ## Set-up
 

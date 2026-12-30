@@ -91,7 +91,7 @@
 			{/each}
 		</ul>
 	</section>
-	{#if races.length}
+	{#if races.length && s.map}
 		<section>
 			<h2 class="mb-2">{t('stats_races')}</h2>
 			<ul class="space-y-3">
@@ -114,14 +114,18 @@
 		<table class="w-full">
 			<thead>
 				<tr class="hint text-left">
-					<th class="font-normal"></th><th class="font-normal">{t('stats_beings')}</th><th class="font-normal">
-						{t('stats_land')}
-					</th>
+					<th class="font-normal"></th><th class="font-normal">{t('stats_beings')}</th>{#if s.map}<th
+							class="font-normal"
+						>
+							{t('stats_land')}
+						</th>{/if}
 				</tr>
 			</thead>
 			<tbody>
 				{#each moods as m (m.k)}<tr class="border-line border-t">
-						<td class="py-1">{t(m.k)}</td><td class="tabular-nums">{m.n}</td><td class="tabular-nums">{m.land}</td>
+						<td class="py-1">{t(m.k)}</td><td class="tabular-nums">{m.n}</td>{#if s.map}<td class="tabular-nums">
+								{m.land}
+							</td>{/if}
 					</tr>{/each}
 			</tbody>
 		</table>

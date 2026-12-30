@@ -162,6 +162,11 @@ Design: [12-next-features.md](12-next-features.md)
 | D-115 | Hidden artifacts | The map shows a rumour. The artifact lies within two hexes of it, and only the server knows where. An avatar who moves, or a new city, searches its own hex and all hexes beside it. A search cannot be undone. The god who finds it owns it |
 | D-116 | Players of the old world | The new world keeps its own copy of the old chronicle, without the names of players. The old gods are called after their symbols. So the copy can stay when the old world is deleted |
 | D-117 | Link between both worlds | Players of either world can read the other one if the host of the old world has linked them. Read-only visitors cannot pass from one to the other |
+| D-118 | Companion: who records | Only whoever leads the world. Other devices read, tell stories and add photos. Players without a device have a seat of their own, which a phone can take over later |
+| D-119 | Companion: rules | The app never refuses an action because of a rule. It shows what is missing, and the group decides. Power can fall below zero |
+| D-120 | Companion: corrections | The entry stays in the history as it was, and a later event says what is different. Readers only see the corrected entry |
+| D-121 | Companion: secret gods | The app never learns who is which god before the end of an age. It only keeps the tally sheet |
+| D-122 | Companion: photos of the map | One for each age, larger than other pictures (2,048 pixels, 1.5 MB). Every player of the world can add or change it. The same notice applies as for all pictures (D-101) |
 
 Filled in by me, tell me if something is wrong: with 6 to 8 players everyone draws one god, because there are ten per age.
 An ordinary deck of playing cards replaces printed cards. The objective row always holds at least one simple objective. At most one objective per turn.

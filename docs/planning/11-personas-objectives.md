@@ -125,7 +125,8 @@ public event about it. The read-only link and exports contain nothing secret. He
 
 ## At the table
 
-The page `/table` holds the rules, one list per age and the tally sheet, in both languages. It prints on five pages of A4.
+The page `/table` holds the rules, one list per age, the tables for NPC gods and events (M16) and the tally sheet, in both languages.
+It prints on seven pages of A4.
 An ordinary deck of 52 cards and three dice are enough, so there are no printable cards of our own (D-94).
 The lists come from the same data as the game, and a test compares their names and numbers with [table-rules.md](../table-rules.md).
 

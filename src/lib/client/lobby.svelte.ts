@@ -4,6 +4,7 @@ import {
 	activeSeat,
 	evolve,
 	members,
+	mended,
 	people,
 	together,
 	turnOf,
@@ -15,7 +16,15 @@ import {
 } from '#lib/engine/index.ts';
 import { reject } from '#lib/content/chronicle.ts';
 import { t } from '#lib/i18n.ts';
-import { known, type ChatLine, type LogEntry, type Own, type Pictures, type StreamMessage } from '#lib/shared.ts';
+import {
+	known,
+	type ChatLine,
+	type LogEntry,
+	type MapRef,
+	type Own,
+	type Pictures,
+	type StreamMessage
+} from '#lib/shared.ts';
 import { keep } from './keep.ts';
 import { prefs } from './prefs.svelte.ts';
 import { refusal } from './points.ts';
@@ -63,7 +72,9 @@ export class Lobby {
 	readonly id: string;
 	/** The world as the server sends it. */
 	private world = $state.raw<Game>(null!);
-	log = $state.raw<LogEntry[]>([]);
+	private entries = $state.raw<LogEntry[]>([]);
+	/** The chronicle, with everything that was corrected later. */
+	log = $derived(mended(this.entries));
 	chat = $state.raw<ChatLine[]>([]);
 	present = $state.raw<SeatId[]>([]);
 	me = $state<SeatId | null>(null);
@@ -110,7 +121,7 @@ export class Lobby {
 	private take(x: Snapshot) {
 		this.world = x.state;
 		this.seq = x.seq;
-		this.log = x.log;
+		this.entries = x.log;
 		this.chat = x.chat;
 		this.present = x.present;
 		this.me = x.me;
@@ -122,7 +133,7 @@ export class Lobby {
 		prefs.visit(this.id, x.state.name);
 	}
 	/** Address of the picture of a creation. It changes with the picture. */
-	picture(ref: Ref): string | undefined {
+	picture(ref: Ref | MapRef): string | undefined {
 		const v = this.pictures.list[`${ref.t}:${ref.id}`];
 		return v && this.url(`picture/${ref.t}:${ref.id}?v=${v}`);
 	}
@@ -169,7 +180,7 @@ export class Lobby {
 				for (const e of next) s = evolve(s, e);
 				this.world = s;
 				this.seq = next.at(-1)!.seq;
-				this.log = [...this.log, ...next.filter(known).map(({ p: _p, ...rest }) => rest)];
+				this.entries = [...this.entries, ...next.filter(known).map(({ p: _p, ...rest }) => rest)];
 				this.fresh = next;
 				if (s.name !== prefs.worlds[0]?.name) prefs.visit(this.id, s.name);
 				return;
@@ -181,8 +192,8 @@ export class Lobby {
 				// The rest of the world stays the very same, so nothing on the page starts anew.
 				this.world = keep(this.world, m.state);
 				this.seq = last;
-				this.log = [
-					...this.log.filter((e) => e.keep || e.seq < m.from),
+				this.entries = [
+					...this.entries.filter((e) => e.keep || e.seq < m.from),
 					...m.events.filter(known).map(({ p: _p, ...rest }) => rest)
 				];
 				this.fresh = m.events;

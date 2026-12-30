@@ -15,6 +15,7 @@
 	import LookPicker from './LookPicker.svelte';
 	import Modal from './Modal.svelte';
 	import NpcForm from './NpcForm.svelte';
+	import PaperSeat from './PaperSeat.svelte';
 	import PaletteLists from './PaletteLists.svelte';
 	import SettingsEditor from './SettingsEditor.svelte';
 	import Share from './Share.svelte';
@@ -23,7 +24,12 @@
 	const lobby = getLobby();
 	const s = $derived(lobby.s);
 	const started = $derived(['playing', 'finished'].includes(s.phase));
-	const tabs = $derived(['people', 'share', 'notify', 'palette', 'rules', 'display', 'world']);
+	const tabs = $derived(
+		['people', 'share', 'notify', 'palette', 'rules', 'display', 'world'].filter(
+			// At a table with paper everyone is there, and the palette is a matter of talking.
+			(x) => !s.paper || !['notify', 'palette'].includes(x)
+		)
+	);
 	// svelte-ignore state_referenced_locally
 	let now = $state(tab);
 
@@ -146,11 +152,13 @@
 								p.id === s.gm && t('gm'),
 								p.removed
 									? t('left')
-									: p.npc
-										? `${t('npc')}, ${t(`temper_${p.npc.temper}`)}`
-										: lobby.present.includes(p.id)
-											? t('online')
-											: t('away'),
+									: p.table
+										? t('paper_table')
+										: p.npc
+											? `${t('npc')}, ${t(`temper_${p.npc.temper}`)}`
+											: lobby.present.includes(p.id)
+												? t('online')
+												: t('away'),
 								p.muted && t('muted')
 							]
 								.filter(Boolean)
@@ -176,20 +184,20 @@
 							{t('kick')}
 						</button>
 					{:else if lobby.isHost && p.id !== lobby.me}
-						{#if linked(p.id)}<button type="button" class="btn small" onclick={() => renew(p.id)}>
+						{#if linked(p.id) && !p.table}<button type="button" class="btn small" onclick={() => renew(p.id)}>
 								<Icon name="link" size={16} />{t('link_new')}
 							</button>{/if}
 						{#if !p.removed}
-							<button
-								type="button"
-								class="btn small"
-								onclick={() => lobby.run({ do: 'mute', seat: p.id, on: !p.muted })}
-							>
-								<Icon name={p.muted ? 'sound' : 'mute'} size={16} />{t(p.muted ? 'unmute' : 'mute')}
-							</button>
-							<button type="button" class="btn small" onclick={() => lobby.run({ do: 'host', seat: p.id })}>
-								{t('make_host')}
-							</button>
+							{#if !p.table}<button
+									type="button"
+									class="btn small"
+									onclick={() => lobby.run({ do: 'mute', seat: p.id, on: !p.muted })}
+								>
+									<Icon name={p.muted ? 'sound' : 'mute'} size={16} />{t(p.muted ? 'unmute' : 'mute')}
+								</button>
+								<button type="button" class="btn small" onclick={() => lobby.run({ do: 'host', seat: p.id })}>
+									{t('make_host')}
+								</button>{/if}
 							<button
 								type="button"
 								class="btn small bad"
@@ -198,7 +206,7 @@
 								{t('kick')}
 							</button>
 						{/if}
-					{:else if !lobby.isHost && !p.removed && !p.npc && p.id !== s.host}
+					{:else if !lobby.isHost && !s.paper && !p.removed && !p.npc && p.id !== s.host}
 						<button
 							type="button"
 							class="btn small"
@@ -225,6 +233,9 @@
 				</li>
 			{/each}
 		</ul>
+		{#if s.paper && lobby.isLead && s.phase !== 'finished' && lobby.members.length < MAX_PLAYERS}<div class="mt-3">
+				<PaperSeat />
+			</div>{/if}
 		{#if room}
 			<div class="mt-3">
 				{#if npc === ''}<NpcForm ondone={() => (npc = null)} />
@@ -337,7 +348,7 @@
 	{:else if now === 'display'}
 		<DisplayChoices />
 	{:else if now === 'rules'}
-		<SettingsEditor readonly={!started && !lobby.isLead} propose={started} />
+		<SettingsEditor readonly={(s.paper || !started) && !lobby.isLead} propose={started && !s.paper} />
 	{:else}
 		{#if lobby.isLead}
 			<label class="label" for="wn">{t('world_name')}</label>
@@ -377,7 +388,7 @@
 			</label>
 		{/if}
 		<p class="hint mt-3">{t('retention_note')}</p>
-		{#if started}<div class="border-line mt-6 border-t pt-4"><Later /></div>{/if}
+		{#if started && s.map}<div class="border-line mt-6 border-t pt-4"><Later /></div>{/if}
 		<details class="border-line mt-6 border-t pt-3">
 			<summary>{t('report')}</summary>
 			<p class="hint my-2">{t('report_note')}</p>

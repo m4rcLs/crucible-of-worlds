@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { discordUser, PICTURE_SIZE } from '#lib/shared.ts';
+import { discordUser, PHOTO_SIZE, PICTURE_SIZE } from '#lib/shared.ts';
 
 const push = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock('web-push', () => ({
@@ -830,5 +830,55 @@ describe('a thousand years later', () => {
 		expect(Object.keys(x).sort()).toEqual(['a', 'de', 'en', 'r', 'told', 'y']);
 		expect(app.past.readLines('x')).toEqual([]);
 		expect(app.past.readLines(Array(9000).fill(lines[0]))).toHaveLength(8000);
+	});
+});
+
+describe('companion worlds', () => {
+	const table = () => {
+		const id = app.lobbies.create('Paper', 'en');
+		const a = app.lobbies.addSeat(id, 'en').seat;
+		run(id, a, { do: 'join', name: 'Ann' });
+		run(id, a, { do: 'paper', on: true });
+		const b = app.lobbies.addSeat(id, 'en').seat;
+		run(id, a, { do: 'player', id: b, name: 'Ben' });
+		run(id, a, { do: 'begin' });
+		return { id, a, b, state: () => app.lobbies.get(id)!.state };
+	};
+	test('keep corrections over a restart, and a correction builds on the last one', async () => {
+		const { id, a } = table();
+		run(id, a, { do: 'dice' });
+		run(id, a, { do: 'deed', key: 'shapeLand', seat: a, name: 'Hill' });
+		const { seq } = app.lobbies.get(id)!.log.findLast((e) => e.type === 'land')!;
+		const before = app.lobbies.get(id)!.state.seats[a].power;
+		run(id, a, { do: 'fix', seq, paid: 1 });
+		run(id, a, { do: 'fix', seq, paid: 2 });
+		app = await boot();
+		run(id, a, { do: 'fix', seq, remove: true });
+		const { state } = app.lobbies.get(id)!;
+		expect(state.seats[a].power).toBe(before + state.settings.costs.shapeLand[0]);
+	});
+	test('a phone takes the seat of somebody at the table, once', () => {
+		const { id, b, state } = table();
+		expect(app.lobbies.run(id, null, { do: 'takeOver', seat: b, name: 'Ben' })).toMatchObject({ ok: true });
+		expect(state().seats[b].table).toBeUndefined();
+		expect(app.lobbies.run(id, null, { do: 'takeOver', seat: b, name: 'Eve' })).toMatchObject({ ok: false });
+	});
+	test('photos of the map may come from everyone, for every age that has begun', () => {
+		const { id, a, b, state } = table();
+		expect(app.pictures.may(state(), b, 'map:0')).toBe(true);
+		expect(app.pictures.may(state(), a, 'map:1')).toBe(false);
+		expect(app.pictures.may(state(), a, 'map:7')).toBe(false);
+		expect(app.pictures.may(app.lobbies.get(world().id)!.state, a, 'map:0')).toBe(false);
+		app.pictures.agree(a);
+		expect(app.pictures.put(id, a, 'map:0', new Uint8Array(PICTURE_SIZE + 1))).toBe('file');
+		expect(app.pictures.put(id, a, 'map:0', new Uint8Array(PHOTO_SIZE + 1))).toBe('size');
+	});
+	test('call nobody to a turn', async () => {
+		const { id, a } = table();
+		await settle();
+		push.send.mockClear();
+		run(id, a, { do: 'dice' });
+		await settle();
+		expect(push.send).not.toHaveBeenCalled();
 	});
 });

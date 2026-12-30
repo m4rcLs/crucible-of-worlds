@@ -55,7 +55,7 @@ export const privacy: Both = {
 					'When you last had a world open and what you had seen of it, so that it can tell you what happened in the meantime.',
 					'If you turn on notifications: the address your browser provides for them, and which messages you want.',
 					'If you want to be mentioned on Discord: your Discord user ID, encrypted. It is deleted when you remove it, leave the world or have your name removed.',
-					'If you upload pictures: the picture, who uploaded it and when, and that you confirmed the rules for pictures. Your browser draws every picture anew first, so that hidden details such as the place of a photo never reach us.',
+					'If you upload pictures: the picture, who uploaded it and when, and that you confirmed the rules for pictures. Your browser draws every picture anew first, so that hidden details such as the place of a photo never reach us. The same goes for photos of a map drawn on paper; please keep people out of them.',
 					'If you report content: your message, the world and, if it is about one, the picture.'
 				],
 				'A new world can begin a thousand years after an old one. It then gets a copy of the old chronicle with its stories. The names of the players are taken out of it, and the gods are called after their symbols instead. This copy stays when the old world is deleted, and goes when the new one is. As long as both exist, the players of one can read the other if the host of the old world has linked them.',
@@ -127,7 +127,7 @@ export const privacy: Both = {
 					'Wann du eine Welt zuletzt offen hattest und was du davon gesehen hast, damit sie dir erzählen kann, was inzwischen geschehen ist.',
 					'Wenn du Benachrichtigungen einschaltest: die Adresse, die dein Browser dafür bereitstellt, und welche Nachrichten du möchtest.',
 					'Wenn du auf Discord erwähnt werden möchtest: deine Discord-Benutzer-ID, verschlüsselt. Sie wird gelöscht, wenn du sie entfernst, die Welt verlässt oder deinen Namen entfernen lässt.',
-					'Wenn du Bilder hochlädst: das Bild, von wem und wann es kam, und dass du die Regeln für Bilder bestätigt hast. Dein Browser zeichnet jedes Bild vorher neu, damit verborgene Angaben wie der Ort eines Fotos nie bei uns ankommen.',
+					'Wenn du Bilder hochlädst: das Bild, von wem und wann es kam, und dass du die Regeln für Bilder bestätigt hast. Dein Browser zeichnet jedes Bild vorher neu, damit verborgene Angaben wie der Ort eines Fotos nie bei uns ankommen. Das gilt auch für Fotos einer auf Papier gezeichneten Karte; bitte achte darauf, dass keine Personen darauf sind.',
 					'Wenn du Inhalte meldest: deine Nachricht, die Welt und gegebenenfalls das Bild, um das es geht.'
 				],
 				'Eine neue Welt kann tausend Jahre nach einer alten beginnen. Dann erhält sie eine Kopie der alten Chronik mit ihren Geschichten. Die Namen der Spieler werden daraus entfernt, und die Götter heißen dort nach ihren Zeichen. Diese Kopie bleibt, wenn die alte Welt gelöscht wird, und verschwindet mit der neuen. Solange es beide gibt, können die Spieler der einen auch die andere lesen, wenn der Host der alten Welt sie verknüpft hat.',

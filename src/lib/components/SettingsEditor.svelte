@@ -12,7 +12,7 @@
 	const set = $derived(lobby.s.settings);
 	const base = defaults();
 	const get = (o: any, path: string) => path.split('.').reduce((x, k) => x?.[k], o);
-	const groups: [string, string[]][] = [
+	const every: [string, string[]][] = [
 		['power', ['power.start', 'power.low', 'power.lowMax', 'power.save']],
 		['ages', [0, 1, 2].flatMap((a) => [`ages.min.${a}`, `ages.free.${a}`, `ages.years.${a}`])],
 		['turns', ['turns.together', 'turns.gmFirst', 'turns.timer', 'turns.late', 'turns.npc', 'turns.director']],
@@ -25,6 +25,15 @@
 		['rules', [...houseRules, 'citySize', 'avatars', ...optionalRules].map((k) => `rules.${k}`)],
 		['durations', Object.keys(base.durations).map((k) => `durations.${k}`)]
 	];
+	/** On paper the app only needs prices, power and years. */
+	const groups = $derived(
+		lobby.s.paper
+			? every
+					.filter(([g]) => g === 'power' || g === 'ages')
+					.map(([g, l]): [string, string[]] => [g, l.filter((p) => g === 'power' || p.startsWith('ages.years'))])
+					.concat([['rules', ['rules.gods', 'rules.goals']]])
+			: every
+	);
 	const changed = $derived(changedSettings(set).filter((c) => !isSize(c.path)));
 	/** Choices from a list have texts of their own. */
 	const word = (path: string) => (path === 'turns.npc' ? 'harsh' : 'teller');

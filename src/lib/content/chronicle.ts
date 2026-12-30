@@ -94,10 +94,56 @@ export function settingName(path: string, lang?: Locale): string {
 	return t(`set_${group}_${key}`, {}, lang) + suffix;
 }
 
+/** What was recorded in a companion world. Such an entry knows no hexes, and much of it may be left out. */
+function paper(e: Entry, p: Record<string, any>, lang?: Locale): string | null {
+	const d = e.data;
+	const say = (key: string, more: object = {}) => t(`ev_paper_${key}`, { ...p, ...more }, lang);
+	const both = (a?: string, b?: string) => (a && b ? `${a} (${b})` : a || b || '');
+	switch (e.type) {
+		case 'land': {
+			const what = both(d.name, d.terrain && t(`terrain_${d.terrain}`, {}, lang));
+			return say(what ? 'landOf' : 'land', { what });
+		}
+		case 'climate':
+			return say(d.climate ? 'climateOf' : 'climate', { climate: t(`climate_${d.climate}`, {}, lang) });
+		case 'alignLand':
+			return say(d.dir > 0 ? 'purifyLand' : 'corruptLand');
+		case 'race':
+			return d.kind === 'custom' && !d.custom ? say('race') : null;
+		case 'settle':
+		case 'artifact':
+			return say(e.type);
+		case 'event':
+			return d.title ? say('eventOf', { what: both(d.title, d.name) }) : d.name ? null : say('event');
+		case 'catastrophe': {
+			const what = both(d.name, d.other);
+			return say(what ? 'catastropheOf' : 'catastrophe', { what });
+		}
+		case 'battle': {
+			const end = d.lost ? ` ${say(`lost_${d.lost.how}`, { name: d.won === d.a ? d.d : d.a })}` : '';
+			return say(d.won ? 'battleWon' : 'battle') + end;
+		}
+		case 'lost':
+			return say(`lost_${d.how}`);
+		case 'told':
+			return d.text;
+		case 'chance':
+		case 'chanceStopped':
+			return say(e.type, { title: t(`omen_${d.event}_t`, {}, lang), text: t(`omen_${d.event}_e`, {}, lang) });
+	}
+	return null;
+}
+
 /** One sentence for the chronicle, in the reader's language. Names stay as players typed them. */
 export function sentence(e: Entry, s: Game, lang?: Locale): string {
 	const d = e.data;
 	const p: Record<string, any> = { ...d, who: e.seat ? (s.seats[e.seat]?.name ?? '?') : t('nobody', {}, lang) };
+	if (d.paper) {
+		// The price is told next to the sentence, and what a companion world does not know stays out of it.
+		const { paper: _paper, where = '', ...rest } = d;
+		const line = paper(e, p, lang) ?? sentence({ ...e, data: rest }, s, lang);
+		return where ? `${line} ${t('ev_paper_where', { where: where.replace(/\.+$/, '') }, lang)}` : line;
+	}
 	if (d.count) p.area = t('hexes_n', { n: d.count }, lang);
 	let key = `ev_${e.type}`;
 	const tr = (k: string) => t(k, {}, lang);

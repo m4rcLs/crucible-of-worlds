@@ -1,3 +1,4 @@
+import { TASKS } from '#lib/engine/index.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import * as C from '#lib/engine/catalog.ts';
@@ -161,6 +162,10 @@ describe('texts', () => {
 		add('numbers_relation', ['war', 'alliance']);
 		add('numbers_battle', ['a', 'd']);
 		add('size', [0, 1, 2, 3, 4]);
+		add('paper_do', ['battle', 'end', 'hand', 'note']);
+		add('paper_end', ['ruin', 'taken', 'gone', 'dead']);
+		add('ev_paper_lost', ['ruin', 'taken', 'gone', 'dead']);
+		for (const [key, tasks] of Object.entries(TASKS)) add(`task_${key}`, tasks);
 		for (const p of ['waiting', 'palette', 'races', 'lands', 'map']) need.push(`phase_${p}`, `phase_${p}_text`);
 		expect([...new Set(need)].filter((k) => !(k in en))).toEqual([]);
 	});
@@ -221,7 +226,11 @@ describe('texts', () => {
 			'fate',
 			'outcome',
 			'godKept',
-			'epilogueSkip'
+			'epilogueSkip',
+			'fix',
+			'power',
+			'mark',
+			'swap'
 		];
 		expect([...types].filter((k) => !quiet.includes(k) && !(`ev_${k}` in en))).toEqual([]);
 	});

@@ -6,6 +6,7 @@ import {
 	ENGINE_VERSION,
 	gist,
 	godOf,
+	mend,
 	newGame,
 	readOrders,
 	replay,
@@ -198,7 +199,7 @@ export function run(id: string, seat: SeatId | null, command: Command, receipt?:
 		hidden: hidden(id),
 		invent: invent(random),
 		isStart: starts,
-		entry: (n) => gist(lobby.log, lobby.gone, n)
+		entry: (n) => gist(before.paper ? mend(lobby.log, lobby.gone) : lobby.log, lobby.gone, n)
 	});
 	if (!result.ok) return result;
 

@@ -14,6 +14,9 @@
 		former: string | null;
 		open: boolean;
 		players: { name: string; color: string; symbol: string }[];
+		paper?: boolean;
+		/** People at the shared screen who can go on with a phone of their own. */
+		seats?: { id: string; name: string; color: string; symbol: string }[];
 	}
 	let { id, invite, viewer = false }: { id: string; invite: Invite; viewer?: boolean } = $props();
 	const free = $derived(colors.filter((c) => !invite.players.some((p) => p.color === c)));
@@ -24,12 +27,15 @@
 	// svelte-ignore state_referenced_locally
 	let symbol = $state<string>(symbols[invite.players.length % symbols.length]);
 	let error = $state('');
-	async function join(e: Event) {
+	const join = (e: Event) => {
 		e.preventDefault();
+		void enter({ name, color, symbol, lang: locale() }, name.trim());
+	};
+	async function enter(as: object, called: string) {
 		error = '';
 		try {
-			await api(`/api/l/${id}/join`, 'POST', { name, color, symbol, lang: locale() });
-			prefs.name = name.trim();
+			await api(`/api/l/${id}/join`, 'POST', as);
+			prefs.name = called;
 			prefs.save();
 			location.reload();
 		} catch (x: any) {
@@ -46,6 +52,16 @@
 			<ul class="mt-4 flex flex-wrap gap-2">
 				{#each invite.players as p (p.name)}<li class="chip"><Badge seat={p} size={18} />{p.name}</li>{/each}
 			</ul>
+		{/if}
+		{#if invite.paper}<p class="mt-4">{t('paper_join')}</p>{/if}
+		{#if invite.seats?.length}
+			<h2 class="mt-5 mb-2 text-xl">{t('paper_which')}</h2>
+			<div class="flex flex-wrap gap-2">
+				{#each invite.seats as p (p.id)}<button type="button" class="btn" onclick={() => enter({ seat: p.id }, p.name)}>
+						<Badge seat={p} size={22} />{p.name}
+					</button>{/each}
+			</div>
+			{#if invite.open}<h2 class="mt-6 text-xl">{t('paper_new')}</h2>{/if}
 		{/if}
 		{#if invite.open || invite.former}
 			{#if invite.phase === 'playing'}<p class="hint mt-4">{t('invite_late')}</p>{/if}

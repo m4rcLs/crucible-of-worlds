@@ -1,6 +1,15 @@
 import { and, count, eq } from 'drizzle-orm';
 import { find, type Game, type Ref, type SeatId } from '#lib/engine/index.ts';
-import { PICTURE_KINDS, PICTURE_RULES, PICTURE_SIDE, PICTURE_SIZE, type Pictures } from '#lib/shared.ts';
+import {
+	MAP_PHOTO,
+	PHOTO_SIDE,
+	PHOTO_SIZE,
+	PICTURE_KINDS,
+	PICTURE_RULES,
+	PICTURE_SIDE,
+	PICTURE_SIZE,
+	type Pictures
+} from '#lib/shared.ts';
 import { hash } from './crypto.ts';
 import { db } from './db.ts';
 import * as t from './schema.ts';
@@ -98,8 +107,14 @@ export const refOf = (key: string): Ref | null => {
 	const m = key.match(/^([a-z]+):(\w{1,20})$/);
 	return m && (PICTURE_KINDS as readonly string[]).includes(m[1]) ? ({ t: m[1], id: m[2] } as Ref) : null;
 };
-/** Creators and whoever leads the world. */
+/** Does it still exist? The drawn map has a photo for every age that has begun. */
+const exists = (s: Game, key: string): boolean => {
+	const age = key.match(MAP_PHOTO);
+	return age ? !!s.paper && Number(age[1]) <= s.age : !!find(s, refOf(key)!);
+};
+/** Creators and whoever leads the world. The photo of the map may come from any phone at the table. */
 export function may(s: Game, seat: SeatId, key: string): boolean {
+	if (MAP_PHOTO.test(key)) return exists(s, key);
 	const ref = refOf(key);
 	const x = ref && find(s, ref);
 	return !!x && (x.by === seat || !!x.creators?.includes(seat) || s.host === seat || s.gm === seat);
@@ -134,9 +149,10 @@ export function put(id: string, seat: SeatId, key: string, body: Uint8Array): st
 	const now = pictures(id, seat);
 	if (!now.on) return 'off';
 	if (!now.agreed) return 'notice';
-	if (body.length > PICTURE_SIZE) return 'size';
+	const [side, size] = MAP_PHOTO.test(key) ? [PHOTO_SIDE, PHOTO_SIZE] : [PICTURE_SIDE, PICTURE_SIZE];
+	if (body.length > size) return 'size';
 	const found = inspect(body);
-	if (!found || found.w > PICTURE_SIDE || found.h > PICTURE_SIDE) return 'file';
+	if (!found || found.w > side || found.h > side) return 'file';
 	const n = db.select({ n: count() }).from(t.picture).where(eq(t.picture.lobby, id)).get()!.n;
 	if (n >= MOST && !now.list[key]) return 'full';
 	const row = {
@@ -174,5 +190,5 @@ export function dropOf(id: string, seat: SeatId) {
 /** After something was taken back: its number is given out again, and the next thing must not get its picture. */
 export function prune(id: string, s: Game) {
 	for (const { key } of db.select({ key: t.picture.key }).from(t.picture).where(eq(t.picture.lobby, id)).all())
-		if (!find(s, refOf(key)!)) drop(id, key);
+		if (!exists(s, key)) drop(id, key);
 }

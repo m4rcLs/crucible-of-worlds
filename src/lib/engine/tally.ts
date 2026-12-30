@@ -102,7 +102,7 @@ const words = (text: unknown) => (typeof text === 'string' ? (text.match(/\S+/g)
 
 /** Counts a world. `events` are those that have not been taken back. Null for a world whose first age has not begun. */
 export function tally(s: Game, events: GameEvent[]): Tally | null {
-	if (!s.map || (s.phase !== 'playing' && s.phase !== 'finished')) return null;
+	if ((!s.map && !s.paper) || (s.phase !== 'playing' && s.phase !== 'finished')) return null;
 	const g = Object.fromEntries(groupKeys.map((k) => [k, {}])) as unknown as Groups;
 	const add = (group: keyof Groups, key: string | number, n = 1) => {
 		const to = g[group] as Record<string, number>;
@@ -148,6 +148,7 @@ export function tally(s: Game, events: GameEvent[]): Tally | null {
 				for (const { dice } of Object.values(d.rolls as Game['rolls'])) add('dice', dice[0] + dice[1]);
 				break;
 			case 'battle':
+				if (d.paper) sum.battles++;
 				if (d.hex >= 0) fights[d.hex] = (fights[d.hex] ?? 0) + 1;
 				break;
 			case 'outcome':
@@ -186,9 +187,9 @@ export function tally(s: Game, events: GameEvent[]): Tally | null {
 	))
 		sum.words += words(x.desc);
 
-	for (const x of s.map.terrain) add('terrain', x);
-	for (const x of s.map.climate) add('climate', x);
-	for (const x of s.map.align) add('alignLand', leaning(x));
+	for (const x of s.map?.terrain ?? []) add('terrain', x);
+	for (const x of s.map?.climate ?? []) add('climate', x);
+	for (const x of s.map?.align ?? []) add('alignLand', leaning(x));
 	for (const r of alive(s.races)) {
 		add('kind', r.kind);
 		add('race', r.parent ? 'sub' : 'first');
@@ -202,8 +203,9 @@ export function tally(s: Game, events: GameEvent[]): Tally | null {
 	}
 	for (const v of alive(s.avatars)) {
 		add('avatar', !v.alive ? 'fallen' : returned.has(v.id) ? 'returned' : 'alive');
-		add('form', v.form);
-		add('calling', v.calling);
+		// On paper nobody has to say what an avatar looks like.
+		if (v.form) add('form', v.form);
+		if (v.calling) add('calling', v.calling);
 		if (v.alive) add('alignAvatar', leaning(v.align));
 	}
 	for (const [k, on] of Object.entries(s.settings.rules)) if (on) add('rule', k);

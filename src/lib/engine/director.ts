@@ -33,7 +33,7 @@ export const CALM = 2;
 /** After so many quiet rounds something happens for certain. */
 export const PATIENCE = 3;
 
-const PREVENT = [3, 4, 6];
+export const PREVENT = [3, 4, 6];
 const REDIRECT = [2, 3, 4];
 /** What it costs to make something of an event. */
 export const GIFT: Record<Gift, number> = { artifact: 2, order: 3, avatar: 4 };

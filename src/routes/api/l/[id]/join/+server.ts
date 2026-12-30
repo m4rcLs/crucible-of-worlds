@@ -16,6 +16,17 @@ export const POST: RequestHandler = async (e) => {
 		if (!r.ok) error(400, r.code);
 		return Response.json({ seat: a.former });
 	}
+	// At a table with paper, a phone takes the seat of somebody who has played without a device so far.
+	if (typeof b.seat === 'string') {
+		const place = a.state.seats[b.seat];
+		if (!a.state.paper || a.state.locked || !place?.table || place.removed) error(400, 'missing');
+		const { name, color, symbol } = place;
+		const r = lobbies.run(id, null, { do: 'takeOver', seat: b.seat, name, color, symbol });
+		const own = r.ok && lobbies.renew(id, b.seat);
+		if (!own) error(400, 'missing');
+		remember(e, seatCookie(id), own);
+		return Response.json({ seat: b.seat });
+	}
 	const { seat, token } = lobbies.addSeat(id, b.lang === 'de' ? 'de' : 'en');
 	const r = lobbies.run(id, seat, { do: 'join', ...profile });
 	if (!r.ok) {

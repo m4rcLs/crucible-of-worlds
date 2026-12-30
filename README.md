@@ -7,6 +7,7 @@ wars, over three ages. At the end you have a map and a chronicle for your next c
 - **At your pace.** One evening together or a turn a day. Everything is saved.
 - **No rulebook needed.** The app calculates costs, rolls the dice, shows what is possible and explains every term.
 - **Optional extras.** Growing cities, avatars with levels, battles with secret orders, secret gods to play, and open objectives for extra power.
+- **At the table, too.** Play on paper with a drawn map and real dice, and let one screen keep power, actions and the chronicle.
 - **English and German**, light and dark, two map styles, usable by keyboard and on phones.
 
 ## Development

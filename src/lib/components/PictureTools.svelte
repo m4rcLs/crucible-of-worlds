@@ -1,14 +1,26 @@
 <script lang="ts">
 	import { api, getLobby } from '#lib/client/lobby.svelte.ts';
-	import { paint, shrink, square, type Crop } from '#lib/client/pictures.svelte.ts';
+	import { fit, paint, shrink, square, type Crop } from '#lib/client/pictures.svelte.ts';
 	import { toast } from '#lib/client/toast.svelte.ts';
 	import { ui } from '#lib/client/ui.svelte.ts';
 	import type { Ref } from '#lib/engine/index.ts';
+	import type { MapRef } from '#lib/shared.ts';
 	import { t } from '#lib/i18n.ts';
 	import Icon from './Icon.svelte';
 	import Modal from './Modal.svelte';
 	/** Adds, changes, removes and reports the picture of a creation. */
-	let { of, name, mine }: { of: Ref; name: string; mine: boolean } = $props();
+	let {
+		of,
+		name,
+		mine,
+		whole = false
+	}: {
+		of: Ref | MapRef;
+		name: string;
+		mine: boolean;
+		/** Takes the photo as it is, for the drawn map. */
+		whole?: boolean;
+	} = $props();
 	const lobby = getLobby();
 	const has = $derived(!!lobby.picture(of));
 	const path = $derived(`/api/l/${lobby.id}/picture/${of.t}:${of.id}`);
@@ -41,12 +53,13 @@
 			if (f.size > 40_000_000) throw new Error('size');
 			crop = { x: 0.5, y: 0.5, zoom: 1 };
 			image = await createImageBitmap(f);
+			if (whole) await save();
 		} catch {
 			toast(t('picture_unreadable'), true);
 		}
 	}
 	$effect(() => {
-		if (canvas && image) paint(canvas, image, crop);
+		if (canvas && image && !whole) paint(canvas, image, crop);
 	});
 	/** Moves the section by a part of its own size. */
 	function move(dx: number, dy: number) {
@@ -66,7 +79,7 @@
 		if (!image) return;
 		busy = true;
 		try {
-			const b = await shrink(image, crop);
+			const b = await (whole ? fit(image) : shrink(image, crop));
 			if (!b) throw new Error('file');
 			const r = await fetch(path, { method: 'POST', headers: { 'content-type': b.type }, body: b });
 			if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message ?? '');
@@ -74,6 +87,7 @@
 		} catch (e: any) {
 			const known = ['off', 'full', 'file', 'size', 'rights'].includes(e.message);
 			toast(t(known ? `picture_no_${e.message}` : 'offline'), true);
+			if (whole) image = null;
 		} finally {
 			busy = false;
 		}
@@ -102,8 +116,8 @@
 {#if has}<button type="button" class="btn small" onclick={() => (ui.picture = { of, name })}>
 		<Icon name="enlarge" size={16} />{t('picture_large')}
 	</button>{/if}
-{#if mine && lobby.pictures.on}<button type="button" class="btn small" onclick={begin}>
-		<Icon name="picture" size={16} />{t(has ? 'picture_change' : 'picture_add')}
+{#if mine && lobby.pictures.on}<button type="button" class="btn small" disabled={busy} onclick={begin}>
+		<Icon name="picture" size={16} />{t(has ? 'picture_change' : whole ? 'paper_map_add' : 'picture_add')}
 	</button>{/if}
 {#if has}
 	{#if mine}<button type="button" class="btn small" onclick={remove}>
@@ -130,7 +144,7 @@
 			</button>{/snippet}
 	</Modal>
 {/if}
-{#if image}
+{#if image && !whole}
 	<Modal title={t('picture_crop')} onclose={() => (image = null)}>
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div

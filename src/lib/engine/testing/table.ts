@@ -3,6 +3,7 @@ import {
 	decide,
 	evolve,
 	gist,
+	mend,
 	newGame,
 	readOrders,
 	replay,
@@ -61,7 +62,7 @@ export class Table {
 			hidden: this.hidden,
 			invent: (kind, _style, _lang, used) => `${kind} ${used.length}`,
 			isStart: (n) => this.events.some((e) => e.cmd === n && e.seq === n) && !gone.has(n),
-			entry: (n) => gist(this.events, gone, n)
+			entry: (n) => gist(this.state.paper ? mend(this.events, gone) : this.events, gone, n)
 		});
 		if (!result.ok) return result;
 		if (command.do === 'keepGod') this.kept[`${this.state.gods!.deal}:${seat}`] = command.n;

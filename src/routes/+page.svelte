@@ -21,6 +21,8 @@
 	let ideas = $state<string[]>([]);
 	/** The world after which a new one begins. */
 	let after = $state(page.url.searchParams.get('after') ?? '');
+	/** Played on paper around one screen, instead of on the map in the app. */
+	let paper = $state(false);
 	const old = $derived(prefs.worlds.find((w) => w.id === after)?.name ?? '');
 	const roll = () => {
 		ideas = suggest({ kind: 'world', style: 'mixed', lang });
@@ -36,7 +38,8 @@
 				player: player.trim() || t('practice_you'),
 				lang: practice ? locale() : lang,
 				playerLang: locale(),
-				practice
+				practice,
+				paper: paper && !practice && !after
 			});
 			if (!practice) prefs.name = player.trim();
 			// Without the old world the new one is there all the same, and the set-up offers it again.
@@ -123,6 +126,24 @@
 					</div>
 				</div>
 				<p class="hint mt-1">{t('world_language_note')}</p>
+				{#if !after}<fieldset class="mt-4">
+						<legend class="label">{t('home_how')}</legend>
+						<div class="grid gap-2 sm:grid-cols-2">
+							{#each [false, true] as x (x)}<label class="well flex cursor-pointer items-start gap-2.5 p-2.5">
+									<input
+										type="radio"
+										class="accent-accent mt-1 size-4 shrink-0"
+										name="how"
+										bind:group={paper}
+										value={x}
+									/>
+									<span>
+										<strong>{t(x ? 'home_paper' : 'home_app')}</strong>
+										<span class="hint block">{t(x ? 'home_paper_s' : 'home_app_s')}</span>
+									</span>
+								</label>{/each}
+						</div>
+					</fieldset>{/if}
 				<button class="btn main early mt-4" disabled={busy || !ui.ready}><Icon name="plus" />{t('home_create')}</button>
 			</form>
 			<div class="space-y-8">

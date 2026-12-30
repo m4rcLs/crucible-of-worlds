@@ -25,6 +25,8 @@ export interface Seat {
 	spent: Partial<Record<CostKey, number>>;
 	/** A god without a person behind it. The server plays it. */
 	npc?: { temper: Temper };
+	/** In a companion world: sits at the shared screen and has no device of its own. */
+	table?: true;
 }
 
 export interface PaletteEntry {
@@ -94,6 +96,8 @@ interface Thing {
 	/** No longer exists, but stays readable in the lore. */
 	gone: boolean;
 	since: number;
+	/** Its place on the drawn map, in words. Only in companion worlds. */
+	where?: string;
 }
 
 export interface Race extends Thing {
@@ -322,6 +326,14 @@ export interface Epilogue {
 	list: { seat: SeatId; god: number; say: number }[];
 }
 
+/** A companion world: played on paper, recorded here. */
+export interface Paper {
+	/** Strokes on the tally sheet, one number for each god of this age. */
+	marks: number[];
+	/** Whether the group rolls on the table of events at the start of a round. */
+	fate: boolean;
+}
+
 export type Invention = 'people' | 'artifact' | 'advance';
 /** Where an event strikes: a place, and the thing or the two peoples it is about. */
 export interface Spot {
@@ -410,6 +422,8 @@ export interface Game {
 	imported: boolean;
 	/** The world of a thousand years ago, if this one continues it. Older worlds do not have the field. */
 	before?: Before | null;
+	/** Set if the group plays on paper. Such a world has no map. Older worlds do not have the field. */
+	paper?: Paper | null;
 	age: number;
 	round: number;
 	ageRound: number;

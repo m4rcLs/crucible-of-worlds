@@ -5,6 +5,9 @@
 	import { GODS, reward, share } from '#lib/engine/gods.ts';
 	import { RANKS, VALUE } from '#lib/engine/goals.ts';
 	import { known, t } from '#lib/i18n.ts';
+	import { lineName } from '#lib/content/rolls.ts';
+	import { tempers } from '#lib/engine/catalog.ts';
+	import { EVENT_FROM, EVENTS, FIRST, QUIET, ROLLS, ward } from '#lib/npc/rolls.ts';
 	/** Everything for a game with real cards, made to be printed. The lists are those of the app. */
 	const ages = [0, 1, 2];
 	const suits = { d: '♦', h: '♥', s: '♠' };
@@ -46,6 +49,23 @@
 	</table>
 {/snippet}
 
+{#snippet dice(columns: string[][])}
+	<table>
+		<thead>
+			<tr>
+				<th scope="col">{t('table_dice')}</th>
+				{#each ages as age (age)}<th scope="col">{t(`age_${age}`)}</th>{/each}
+			</tr>
+		</thead>
+		<tbody>
+			{#each columns[0] as _, i (i)}<tr>
+					<th scope="row">{i + FIRST}</th>
+					{#each columns as rows, age (age)}<td>{rows[i]}</td>{/each}
+				</tr>{/each}
+		</tbody>
+	</table>
+{/snippet}
+
 <Page title={t('table')} wide>
 	<div class="table-rules">
 		<section class="rules">
@@ -58,6 +78,8 @@
 			</p>
 			<nav class="no-print flex flex-wrap gap-2" aria-label={t('table')}>
 				{#each ages as age (age)}<a class="chip" href="#age-{age + 1}">{t(`age_${age}`)}</a>{/each}
+				<a class="chip" href="#npcs">{t('table_npc')}</a>
+				<a class="chip" href="#events">{t('table_events')}</a>
 				<a class="chip" href="#tally">{t('table_tally')}</a>
 			</nav>
 			<div class="columns">
@@ -139,6 +161,45 @@
 				</div>
 			</section>
 		{/each}
+
+		<section class="age" id="npcs">
+			<h2>{t('table_npc')}</h2>
+			<p class="hint">{t('table_npc_text')}</p>
+			{@render list('table_npc', 5, true)}
+			<div class="rolls">
+				{#each tempers as x (x)}
+					<div>
+						<h3>{t(`temper_${x}`)}</h3>
+						<p class="hint">{t(`temper_${x}_s`)}</p>
+						{@render dice(ROLLS[x].map((rows) => rows.map((line) => lineName(line))))}
+					</div>
+				{/each}
+			</div>
+		</section>
+
+		<section class="age" id="events">
+			<h2>{t('table_events')}</h2>
+			<p class="hint">{t('table_events_text')}</p>
+			<ol>
+				<li>{t('table_events_1')}</li>
+				<li>{t('table_events_2', { n: EVENT_FROM, less: EVENT_FROM - QUIET })}</li>
+				<li>{t('table_events_3')}</li>
+				<li>{t('table_events_4')}</li>
+			</ol>
+			{#each ages as age (age)}
+				<table class="events">
+					<caption>{t(`age_${age}`)}</caption>
+					<tbody>
+						{#each EVENTS[age] as x, i (x)}<tr>
+								<td class="sum">{i + FIRST}</td>
+								<th scope="row">{t(`omen_${x}_t`)}</th>
+								<td>{t(`omen_${x}_e`)}</td>
+								<td class="n"><strong>{ward(x)}</strong></td>
+							</tr>{/each}
+					</tbody>
+				</table>
+			{/each}
+		</section>
 
 		<section class="age" id="tally">
 			<h2>{t('table_tally')}</h2>
@@ -271,7 +332,40 @@
 	.tally .room {
 		width: 55%;
 	}
+	.rolls {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+		gap: 1.5rem 2.5rem;
+		margin-top: 1.2rem;
+	}
+	.rolls th[scope='row'],
+	.events .sum {
+		width: 3.5rem;
+		font-weight: 700;
+		font-variant-numeric: lining-nums tabular-nums;
+	}
+	.rolls td {
+		width: 30%;
+	}
+	.events {
+		margin-top: 1.2rem;
+	}
+	.events caption {
+		text-align: left;
+		font-family: var(--font-serif);
+		font-weight: 600;
+		font-size: 1.1rem;
+	}
+	.events th {
+		width: 13rem;
+	}
 	@media (max-width: 40rem) {
+		.events th {
+			width: auto;
+		}
+		.events .sum {
+			width: 2rem;
+		}
 		/* The god and what feeds it stand below each other. */
 		.gods thead {
 			display: none;
@@ -358,6 +452,23 @@
 		}
 		.tally .room {
 			width: 75%;
+		}
+		.rolls {
+			grid-template-columns: 1fr 1fr;
+			gap: 3mm 8mm;
+			margin-top: 2mm;
+		}
+		.rolls > div {
+			break-inside: avoid;
+		}
+		.rolls th,
+		.rolls td {
+			padding-block: 0.35mm;
+			font-size: 7.6pt;
+		}
+		.events {
+			margin-top: 3mm;
+			break-inside: avoid;
 		}
 		tr {
 			break-inside: avoid;

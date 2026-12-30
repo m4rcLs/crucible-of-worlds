@@ -54,6 +54,7 @@ export const terms: {
 	{ id: 'scattered', group: 'conflict' },
 	{ id: 'tired', group: 'conflict' },
 	{ id: 'duel', group: 'conflict' },
+	{ id: 'companion', group: 'together' },
 	{ id: 'palette', group: 'together' },
 	{ id: 'racelist', group: 'together' },
 	{ id: 'gm', group: 'together' },

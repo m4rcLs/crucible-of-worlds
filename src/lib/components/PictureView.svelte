@@ -20,7 +20,9 @@
 		<img
 			{src}
 			alt={t('picture_of', { name: ui.picture.name })}
-			class="border-line mx-auto block aspect-square w-[min(100vw-4rem,92dvh-6.5rem,44rem)] rounded-lg border object-cover"
+			class="border-line mx-auto block rounded-lg border {ui.picture.of.t === 'map'
+				? 'max-h-[calc(92dvh-6.5rem)] max-w-full'
+				: 'aspect-square w-[min(100vw-4rem,92dvh-6.5rem,44rem)] object-cover'}"
 		/>
 	</Modal>
 {/if}

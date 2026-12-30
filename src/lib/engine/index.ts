@@ -6,6 +6,7 @@ import { answer } from './director.ts';
 import { choosing, nextTeller, teller } from './gods.ts';
 import { matches, replace } from './goals.ts';
 import * as past from './legacy.ts';
+import { freshPaper, openGoals, paperCommands, shared } from './paper.ts';
 import { price } from './watch.ts';
 import { generate } from './generator.ts';
 import { activeSeat, find, members, npcs, people, players, TABLE } from './query.ts';
@@ -58,6 +59,7 @@ export function newGame(name: string, lang: Lang): Game {
 		map: null,
 		imported: false,
 		before: null,
+		paper: null,
 		age: 0,
 		round: 0,
 		ageRound: 0,
@@ -134,7 +136,7 @@ function nextPhase(tx: Tx) {
 /** Everyone still in the game is ready, and nothing in this phase is unsettled. */
 function checkReady(tx: Tx) {
 	const s = tx.s;
-	if (!inSetup(s) || !people(s).every((x) => x.ready)) return;
+	if (s.paper || !inSetup(s) || !people(s).every((x) => x.ready)) return;
 	if (s.phase === 'palette' && !s.palette.done) return;
 	nextPhase(tx);
 }
@@ -196,7 +198,8 @@ function removeSeat(tx: Tx, id: SeatId, kicked: boolean) {
 	tx.set(`seats.${id}.pledge`, null);
 	if (s.gm === id) tx.set('gm', null);
 	if (s.host === id) {
-		const next = people(tx.s)[0];
+		// Whoever only sits at the shared screen could not lead the world.
+		const next = people(tx.s).find((x) => !x.table) ?? people(tx.s)[0];
 		if (next) tx.set('host', next.id);
 	}
 	fit(tx);
@@ -305,15 +308,18 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		const s = tx.s;
 		const old = s.seats[c.seat];
 		// Whoever comes back also gets their place back from an NPC god.
-		need(old?.removed || old?.npc, 'missing');
+		need(old?.removed || old?.npc || old?.table, 'missing');
 		need(!old.removed || members(s).length < MAX_PLAYERS, 'lobbyFull');
 		const p = profile(tx, c, c.seat);
 		for (const [k, v] of Object.entries(p)) tx.set(`seats.${c.seat}.${k}`, v);
 		tx.set(`seats.${c.seat}.removed`, false);
 		tx.set(`seats.${c.seat}.muted`, false);
 		if (old.npc) tx.remove(`seats.${c.seat}.npc`);
+		if (old.table) tx.remove(`seats.${c.seat}.table`);
+		if (s.paper && (s.seats[s.host]?.removed || s.seats[s.host]?.table)) tx.set('host', c.seat);
 		fit(tx);
-		tx.log('takeOver', { name: p.name, before: s.seats[c.seat].name }, { keep: true, seat: c.seat });
+		if (old.table && old.name === p.name) tx.log('device', { name: p.name }, { keep: true, seat: c.seat });
+		else tx.log('takeOver', { name: p.name, before: old.name }, { keep: true, seat: c.seat });
 	},
 	forget(tx, c) {
 		const id = c.seat ?? me(tx);
@@ -336,7 +342,7 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 	host(tx, c) {
 		need(me(tx) === tx.s.host, 'hostOnly');
 		need(
-			people(tx.s).some((x) => x.id === c.seat),
+			people(tx.s).some((x) => x.id === c.seat && !x.table),
 			'missing'
 		);
 		tx.set('host', c.seat);
@@ -358,7 +364,8 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 	},
 	setting(tx, c) {
 		lead(tx);
-		need(inSetup(tx.s), 'started');
+		// At a table with paper the group agrees by talking, also later on.
+		need(inSetup(tx.s) || tx.s.paper, 'started');
 		const list = Array.isArray(c.values) ? c.values.slice(0, 300) : [[c.path, c.value]];
 		for (const [path, value] of list) {
 			const v = cleanSetting(String(path), value);
@@ -370,7 +377,39 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		const paths = list.map(([path]: unknown[]) => String(path));
 		if (!paths.includes('map.auto') && paths.some(isSize)) tx.set('settings.map.auto', false);
 		fit(tx);
+		if (tx.s.paper) openGoals(tx);
 		tx.log('setup', { quiet: true });
+	},
+	/** The group plays on paper: no map, and the app only keeps the books. */
+	paper(tx, c) {
+		lead(tx);
+		need(tx.s.phase === 'waiting', 'started');
+		tx.set('paper', c.on === false ? null : freshPaper());
+		tx.log('setup', { quiet: true });
+	},
+	/** Somebody at the shared screen, without a device. The server gives the number of the seat. */
+	player(tx, c) {
+		lead(tx);
+		const s = tx.s;
+		need(s.paper, 'notNow');
+		need(typeof c.id === 'string' && /^s\w{4,40}$/.test(c.id) && !s.seats[c.id], 'bad');
+		need(s.phase !== 'finished', 'finished');
+		need(members(s).length < MAX_PLAYERS, 'lobbyFull');
+		const p = profile(tx, c, c.id);
+		tx.set(`seats.${c.id}`, {
+			id: c.id,
+			...p,
+			ready: false,
+			removed: false,
+			muted: false,
+			inGame: false,
+			power: 0,
+			low: 0,
+			pledge: null,
+			spent: {},
+			table: true
+		});
+		tx.log('join', { name: p.name, late: s.phase === 'playing' }, { keep: true, seat: c.id });
 	},
 	settings(tx, c) {
 		lead(tx);
@@ -637,8 +676,8 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		tx.log('pledge', { amount: Math.max(0, amount), to: tx.s.seats[c.to]?.name });
 	},
 	endTurn(tx, c) {
-		const id = me(tx);
-		need(activeSeat(tx.s) === id, 'notYourTurn');
+		const id = tx.s.paper ? (lead(tx), activeSeat(tx.s)) : me(tx);
+		need(id && activeSeat(tx.s) === id, 'notYourTurn');
 		endTurn(tx, 'done', id, tx.s.seats[id].npc && typeof c.say === 'string' ? { say: c.say } : undefined);
 	},
 	/** Whoever has finished can go on, as long as the others still play. */
@@ -652,8 +691,8 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		tx.log('resume', { quiet: true });
 	},
 	undo(tx) {
-		const id = me(tx);
-		need(activeSeat(tx.s) === id, 'notYourTurn');
+		const id = tx.s.paper ? lead(tx) : me(tx);
+		need(tx.s.paper || activeSeat(tx.s) === id, 'notYourTurn');
 		const from = tx.s.undo.at(-1);
 		need(from !== undefined, 'nothingUndo');
 		takeBack(tx, from, 'self');
@@ -736,7 +775,9 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		need(Number.isInteger(c.seq) && c.seq >= tx.s.startSeq && c.seq < tx.ctx.seq, 'missing');
 		// The question it answers belongs to the story, otherwise nobody understands it later.
 		const ask = /^ask_[a-z]+_\d+$/.test(c.ask) ? { ask: c.ask } : {};
-		tx.log('story', { of: c.seq, text: text(c.text, 4000), ...ask, quiet: true });
+		// Stories come from other devices, so undoing something at the shared screen leaves them alone.
+		const keep = !!tx.s.paper;
+		tx.log('story', { of: c.seq, text: text(c.text, 4000), ...ask, quiet: true }, { keep });
 	},
 	place(tx, c) {
 		const id = me(tx);
@@ -844,12 +885,13 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 		const now = teller(tx.s);
 		need(now, 'notNow');
 		const skip = c.skip === true && (id === now.seat || isLead(tx.s, id));
-		need(id === now.seat || skip, 'notYourTurn');
+		const scribe = !!tx.s.paper && isLead(tx.s, id);
+		need(id === now.seat || skip || scribe, 'notYourTurn');
 		if (!skip) {
 			const lines = (Array.isArray(c.lines) ? c.lines : []).map((x: unknown) => text(x, 400)).filter(Boolean);
 			need(lines.length > 0, 'text');
 			need(lines.length <= now.say, 'epilogueLong', { max: now.say });
-			tx.log('epilogue', { god: now.god, story: lines.join(' ') });
+			tx.log('epilogue', { god: now.god, story: lines.join(' ') }, { seat: now.seat });
 		}
 		nextTeller(tx);
 		if (skip) tx.log('epilogueSkip', { quiet: true }, { seat: now.seat });
@@ -858,7 +900,7 @@ const commands: Record<string, (tx: Tx, c: Command) => void> = {
 const turnNumber = (s: Game) => s.round * 100 + (s.stage !== 'turns' ? 99 : together(s) ? 0 : s.active);
 /** Commands that belong to the own turn. */
 const OWN_TURN = new Set(['act', 'hurry', 'endTurn', 'undo', 'fulfil', 'prophecy']);
-export const commandKeys = Object.keys(commands);
+export const commandKeys = [...Object.keys(commands), ...Object.keys(paperCommands)];
 
 /** Checks a map from a world file completely before it is used. */
 export function readMap(x: any): WorldMap {
@@ -908,11 +950,31 @@ export function readMap(x: any): WorldMap {
 	};
 }
 
+/** Steps that can be taken back at the shared screen. */
+const STEPS = 50;
+/** A command in a companion world. Everything that is not a matter of the seats can be undone freely, dice too. */
+function record(tx: Tx, c: Command, book: boolean) {
+	need(book || shared.has(c.do), 'notNow');
+	if (book) {
+		lead(tx);
+		paperCommands[c.do](tx, c);
+	} else commands[c.do](tx, c);
+	if (c.do === 'leave' || c.do === 'kick') {
+		// Otherwise an undo could give the turn back to somebody who is gone.
+		if (tx.s.undo.length) tx.set('undo', []);
+	} else if (!['undo', 'begin'].includes(c.do) && tx.s.phase !== 'waiting' && tx.events.some((e) => !e.keep))
+		tx.set('undo', [...tx.s.undo.slice(1 - STEPS), tx.ctx.seq]);
+	return tx.finish();
+}
+
 /** Decides on a command. The given state is never changed. */
 export function decide(state: Game, command: Command, ctx: Context): Decision {
 	try {
-		need(command && Object.hasOwn(commands, command.do ?? ''), 'bad');
+		const book = !!command && Object.hasOwn(paperCommands, command.do ?? '');
+		need(book || (command && Object.hasOwn(commands, command.do ?? '')), 'bad');
 		const tx = new Tx(state, { ...ctx });
+		if (state.paper) return { ok: true, events: record(tx, command, book), state: tx.s };
+		need(!book, 'notNow');
 		if (OWN_TURN.has(command.do)) enter(tx, ctx.seat);
 		commands[command.do](tx, command);
 		// Undoing would take back what someone else has done since, so it ends here.
@@ -937,8 +999,10 @@ export { acting, together, turnOf } from './turns.ts';
 export * from './explain.ts';
 export { chosen, options } from './votes.ts';
 export { choosing, drawn, godOf, GODS, reward, share, teller } from './gods.ts';
-export { elsewhere, GIFT, given, storyteller, struck, tension, told, whereabouts } from './director.ts';
+export { elsewhere, GIFT, PREVENT, given, storyteller, struck, tension, told, whereabouts } from './director.ts';
+export { mend, mended } from './mend.ts';
 export { fateKeys, FATES } from './fates.ts';
+export { FIGHTERS, fixable, LOOSE, makes, named, priceOf, renames, resting, TARGETS, TASKS } from './paper.ts';
 export { BECAME, heir, heirs, MAX_RELICS, relicAt, relicKinds, wear, weather, weathers } from './legacy.ts';
 export { goalCards, matches, needsWord, VALUE, type Match } from './goals.ts';
 export { evolve, gist, replay, voided, patch, Reject } from './tx.ts';

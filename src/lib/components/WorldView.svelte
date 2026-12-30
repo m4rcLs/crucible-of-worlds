@@ -20,6 +20,7 @@
 	import Linked from './Linked.svelte';
 	import Later from './Later.svelte';
 	import MapBox from './MapBox.svelte';
+	import MapPhoto from './MapPhoto.svelte';
 	import NameField from './NameField.svelte';
 	import PaletteLists from './PaletteLists.svelte';
 	import Film from './Film.svelte';
@@ -39,7 +40,11 @@
 	const all = ['chronicle', 'lore', 'before', 'ties', 'epilogue', 'time', 'stats', 'export'] as const;
 	const tabs = $derived(
 		all.filter((x) =>
-			x === 'before' ? s.before : x !== 'epilogue' || s.epilogue || lobby.log.some((e) => e.type === 'epilogue')
+			x === 'before'
+				? s.before
+				: x === 'time'
+					? !s.paper
+					: x !== 'epilogue' || s.epilogue || lobby.log.some((e) => e.type === 'epilogue')
 		)
 	);
 	let tab = $state<(typeof all)[number]>('chronicle');
@@ -111,7 +116,7 @@
 			for (const e of h.events) {
 				if (gone.has(e.seq)) continue;
 				now = evolve(now, e);
-				if (!now.map || now.phase === 'waiting') continue;
+				if ((!now.map && !now.paper) || now.phase === 'waiting') continue;
 				if (e.type === 'round' || !out.length) {
 					list = [];
 					out.push({ round: now.round, age: now.age, year: now.year, events: list, state: now });
@@ -250,9 +255,12 @@
 	</header>
 	<div class="flex min-h-0 flex-1 flex-col md:flex-row">
 		<div class="border-line h-[36dvh] min-w-0 border-b md:h-auto md:flex-[5] md:border-r md:border-b-0">
-			{#if s.map}<MapBox {game} marks={{ selected: hex }} bind:view onpick={(h) => (hex = h)} />{:else}<p
-					class="hint p-6"
-				>
+			{#if s.map}<MapBox
+					{game}
+					marks={{ selected: hex }}
+					bind:view
+					onpick={(h) => (hex = h)}
+				/>{:else if s.paper}<MapPhoto />{:else}<p class="hint p-6">
 					{t('no_map')}
 				</p>{/if}
 		</div>
@@ -438,14 +446,14 @@
 					{:else if tab === 'stats'}<Stats />
 					{:else}
 						<div class="space-y-6 p-4">
-							<section>
-								<h2 class="mb-1">{t('export_png')}</h2>
-								<p class="hint mb-2">{t('export_png_note', { look: t(`look_${prefs.look}`) })}</p>
-								<label class="mb-2 flex items-center gap-2">
-									<input type="checkbox" class="accent-accent size-4" bind:checked={labels} />{t('export_labels')}
-								</label>
-								<button type="button" class="btn" disabled={!s.map} onclick={png}><Icon name="download" />PNG</button>
-							</section>
+							{#if !s.paper}<section>
+									<h2 class="mb-1">{t('export_png')}</h2>
+									<p class="hint mb-2">{t('export_png_note', { look: t(`look_${prefs.look}`) })}</p>
+									<label class="mb-2 flex items-center gap-2">
+										<input type="checkbox" class="accent-accent size-4" bind:checked={labels} />{t('export_labels')}
+									</label>
+									<button type="button" class="btn" disabled={!s.map} onclick={png}><Icon name="download" />PNG</button>
+								</section>{/if}
 							<section>
 								<h2 class="mb-1">{t('export_md')}</h2>
 								<p class="hint mb-2">{t('export_md_note')}</p>

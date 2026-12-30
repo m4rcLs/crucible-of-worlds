@@ -265,6 +265,25 @@ He says nothing about the fact that Thalyn is his own god.
 
 At the end of the age Thalyn has 8 marks. Jon reveals his card and gets 6 power.
 
+## NPC gods
+
+Gods that nobody has to play. They have power and dice of their own like everyone else. The tables are on the page `/table`.
+
+1. In its turn, roll two dice and look up the line of its temperament and the current age.
+2. If the action is impossible or too expensive, take the next line. After 12 comes 2.
+3. It commands and improves what is its own. It corrupts and strikes what belongs to others.
+4. Where several things are possible, a die decides, or the player to the left.
+5. It acts at most three times in a turn. If nothing is possible, it saves its power.
+
+## Table of events
+
+For a world that sometimes acts by itself. The tables are on the page `/table`.
+
+1. From the second round of every age, roll two dice after the dice for power.
+2. From 8, something happens. If the last round was quiet, 6 is enough.
+3. Roll again, for the line of the current age. Decide together where it happens.
+4. Whoever pays the number behind it prevents it. Several gods can share the price.
+
 ## Tally sheet
 
 Copy one table per age, and fill in the names of the ten gods.

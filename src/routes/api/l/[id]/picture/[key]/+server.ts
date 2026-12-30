@@ -3,7 +3,7 @@ import { member, reader } from '#lib/server/access.ts';
 import { limit } from '#lib/server/limit.ts';
 import * as lobbies from '#lib/server/lobbies.ts';
 import * as pictures from '#lib/server/pictures.ts';
-import { PICTURE_SIZE } from '#lib/shared.ts';
+import { MAP_PHOTO, PHOTO_SIZE, PICTURE_SIZE } from '#lib/shared.ts';
 
 /** Only for players and guests of this world. */
 export const GET: RequestHandler = (e) => {
@@ -26,7 +26,8 @@ export const POST: RequestHandler = async (e) => {
 	const { seat, state } = member(e, id);
 	if (!pictures.may(state, seat, key)) error(403, 'rights');
 	limit('picture', e.getClientAddress(), 60, 3600);
-	if (Number(e.request.headers.get('content-length') ?? 0) > PICTURE_SIZE) error(400, 'size');
+	if (Number(e.request.headers.get('content-length') ?? 0) > (MAP_PHOTO.test(key) ? PHOTO_SIZE : PICTURE_SIZE))
+		error(400, 'size');
 	const problem = pictures.put(id, seat, key, new Uint8Array(await e.request.arrayBuffer()));
 	if (problem) error(400, problem);
 	lobbies.showPictures(id);

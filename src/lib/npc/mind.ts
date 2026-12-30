@@ -55,6 +55,8 @@ type Duty = { k: 'god' | 'turn' | 'tale' } | { k: 'battle'; battle: Battle; side
 export function duty(s: Game, me: SeatId): Duty | null {
 	const p = s.seats[me];
 	if (!p?.npc || p.removed) return null;
+	// On paper the group rolls for it on a table. Only its epilogue is its own.
+	if (s.paper) return teller(s)?.seat === me ? { k: 'tale' } : null;
 	for (const battle of Object.values(s.battles)) {
 		if (battle.phase === 'choice') {
 			const side = battle.winner!;

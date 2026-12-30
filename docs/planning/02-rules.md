@@ -52,6 +52,15 @@ Optional, and not from the rulebook (D-98, D-114 to D-117). [What can become of 
 - A hidden artifact lies within two hexes of its rumour. An avatar who moves, or a new city, searches its own hex and all hexes beside it.
 - Everything else on the map is a landmark without an effect.
 
+### Companion worlds
+
+Played on paper, with the app as a helper (D-99, D-118 to D-122). [What it does](12-next-features.md#m16-at-the-table).
+
+- Power, low-power bonus, order, years and prices follow the rules above. Everything that needs the map is up to the group.
+- Dice, order and actions are taken over from the table. What the group does not say, the app rolls or fills in.
+- A new people comes with an order that worships its creator, as in every other world.
+- Changing alignment is always one step. A war, an alliance or a peace applies to both peoples.
+
 ### Low-power bonus
 
 - Ending a turn with **5 points or fewer** raises the bonus for the next round by 1, up to **+3**.

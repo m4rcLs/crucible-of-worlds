@@ -401,6 +401,15 @@ function draw(tx: Tx, suit: Suit): string {
 		return card;
 	}
 }
+/** The same for a group that plays on paper: any card can go, and the new one takes its place in the row. */
+export function drawGoal(tx: Tx, card: string) {
+	const next = draw(tx, card[0] as Suit);
+	tx.set(
+		'goals.row',
+		tx.s.goals!.row.map((c) => (c === card ? next : c))
+	);
+	tx.log('goalNew', { card: next, age: tx.s.goals!.age }, { seat: null });
+}
 export function replace(tx: Tx, card: string): string {
 	const next = draw(tx, card[0] as Suit);
 	tx.set('goals.row', [...tx.s.goals!.row.filter((c) => c !== card), next]);

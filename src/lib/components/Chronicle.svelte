@@ -14,6 +14,9 @@
 	import Tale from './Tale.svelte';
 	import Write from './Write.svelte';
 	import Say from './Say.svelte';
+	import PaperFix from './PaperFix.svelte';
+	import Points from './Points.svelte';
+	import { fixable } from '#lib/engine/index.ts';
 	import { entry } from '#lib/client/points.ts';
 
 	/** What happened, by age and round, in the reader's language. */
@@ -47,7 +50,9 @@
 			'renamed',
 			'event',
 			'eventAlign',
-			'eventSize'
+			'eventSize',
+			'lost',
+			'told'
 		],
 		heroes: [
 			'avatar',
@@ -82,7 +87,7 @@
 			'ordersForced',
 			'outcome'
 		],
-		fate: ['omen', 'omenGive', 'omenMove', 'omenUse', 'omenAverted', 'omenVoid', 'omenEnd'],
+		fate: ['omen', 'omenGive', 'omenMove', 'omenUse', 'omenAverted', 'omenVoid', 'omenEnd', 'chance', 'chanceStopped'],
 		table: [
 			'voteOpen',
 			'voteEnd',
@@ -91,6 +96,7 @@
 			'leave',
 			'kick',
 			'takeOver',
+			'device',
 			'npc',
 			'host',
 			'gm',
@@ -148,8 +154,11 @@
 	});
 	const shown = $derived(list.slice(0, count));
 	const comments = (seq: number) => lobby.chat.filter((c) => c.event === seq).length;
+	/** Whoever leads a companion world writes for everyone at the table. */
+	const scribe = (e: LogEntry) => lobby.isLead && fixable(s, e);
 	const own = (e: LogEntry) =>
-		(told.get(e.seq) ?? []).find((x) => x.seat === lobby.me)?.text ?? (e.seat === lobby.me ? (e.data.story ?? '') : '');
+		((scribe(e) && e.data.story) || (told.get(e.seq) ?? []).find((x) => x.seat === lobby.me)?.text) ??
+		(e.seat === lobby.me ? (e.data.story ?? '') : '');
 	/** Entries that arrived while the reader was looking. */
 	const start = untrack(() => lobby.seq);
 	const isNew = (e: LogEntry) => e.seq > start && lobby.fresh.some((x) => x.seq === e.seq);
@@ -158,7 +167,8 @@
 		text = own(e);
 	};
 	async function save(e: LogEntry) {
-		if ((await lobby.run({ do: 'story', seq: e.seq, text })).ok) open = null;
+		const how = scribe(e) ? { do: 'fix', seq: e.seq, story: text } : { do: 'story', seq: e.seq, text };
+		if ((await lobby.run(how)).ok) open = null;
 	}
 	async function object(e: LogEntry, k: 'object' | 'rollback') {
 		const later = new Set(lobby.log.filter((x) => x.cmd >= e.cmd && !x.keep && x.type !== 'story').map((x) => x.cmd))
@@ -173,7 +183,7 @@
 		if (reason !== null) await lobby.run({ do: 'propose', subject: { k, seq: e.cmd, reason } });
 	}
 	const back = (e: LogEntry) =>
-		lobby.me && s.phase !== 'waiting' && e.cmd >= s.startSeq && starts.get(e.cmd) !== undefined;
+		lobby.me && !s.paper && s.phase !== 'waiting' && e.cmd >= s.startSeq && starts.get(e.cmd) !== undefined;
 	const [day, hour, full] = [
 		{ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' },
 		{ hour: '2-digit', minute: '2-digit' },
@@ -205,7 +215,9 @@
 		<select class="field !w-auto max-w-36 flex-1" bind:value={type} aria-label={t('filter_type')}>
 			<option value="">
 				{t('filter_all')}
-			</option>{#each Object.keys(TYPES).filter((k) => k !== 'fate' || s.director) as k (k)}<option value={k}>
+			</option>{#each Object.keys(TYPES).filter((k) => k !== 'fate' || s.director || s.paper?.fate) as k (k)}<option
+					value={k}
+				>
 					{t(`filter_${k}`)}
 				</option>{/each}
 		</select>
@@ -243,6 +255,7 @@
 						{#each tales(e, told) as x, n (n)}<Tale of={x} by={x.seat !== e.seat} />{/each}
 						<div class="text-muted mt-0.5 flex flex-wrap gap-x-3 text-sm">
 							<time datetime={new Date(e.at).toISOString()} title={when(e.at, true)}>{when(e.at)}</time>
+							{#if e.data.paid}<Points n={e.data.paid} />{/if}
 							{#if e.data.hex !== undefined && onplace}<button
 									type="button"
 									class="hover:text-text underline"
@@ -270,6 +283,7 @@
 									<h4 class="label">{t('comments')}</h4>
 									<Chat event={e.seq} compact />
 								</div>
+								{#if scribe(e)}<PaperFix of={e} ondone={() => (open = null)} />{/if}
 								{#if back(e)}
 									<div class="flex flex-wrap gap-2">
 										<button type="button" class="btn small" onclick={() => object(e, 'object')}>

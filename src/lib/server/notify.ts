@@ -59,6 +59,8 @@ type Notice = { seat: SeatId; kind: string; key: string; params: Record<string, 
 /** Who needs to know what after a command. */
 export function notices(before: Game, after: Game, events: GameEvent[]): Notice[] {
 	const out: Notice[] = [];
+	// At a table with paper everyone sees whose turn it is.
+	if (after.paper) return out;
 	const by = events[0]?.seat;
 	const world = { world: after.name };
 	const old = acting(before);
@@ -167,7 +169,7 @@ async function discord(id: string, before: Game, s: Game, events: GameEvent[]) {
 	if (!hook) return;
 	const wanted: string[] = JSON.parse(hook.events);
 	const lines = events.filter((e) => wanted.includes(KIND[e.type]) && !e.data.quiet).map((e) => sentence(e, s, s.lang));
-	const turn = wanted.includes('turn');
+	const turn = wanted.includes('turn') && !s.paper;
 	const next = turn ? notices(before, s, events).filter((n) => n.kind === 'turn') : [];
 	if (together(s) && acting(s).length) {
 		if (turn && events.some((e) => e.type === 'round')) lines.push(text('discord_msg_round', {}, s.lang));

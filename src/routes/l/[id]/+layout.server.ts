@@ -23,6 +23,14 @@ export const load = (e: any) => {
 				members(s).length < 8 &&
 				s.phase !== 'finished' &&
 				(s.phase !== 'playing' || s.settings.turns.late),
+			paper: !!s.paper,
+			/** People at the shared screen who can go on with a phone of their own. */
+			seats:
+				s.paper && !s.locked
+					? members(s)
+							.filter((p) => p.table)
+							.map(({ id, name, color, symbol }) => ({ id, name, color, symbol }))
+					: [],
 			players: members(s).map(({ name, color, symbol }) => ({ name, color, symbol }))
 		}
 	};

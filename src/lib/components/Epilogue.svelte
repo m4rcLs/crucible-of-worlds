@@ -13,7 +13,8 @@
 	const told = $derived(lobby.log.filter((e) => e.type === 'epilogue'));
 	const shown = $derived(lobby.log.findLast((e) => e.type === 'gods' && e.age === 2));
 	const now = $derived(teller(s));
-	const mine = $derived(!!now && now.seat === lobby.me);
+	/** At a table with paper, whoever leads the world writes down what the others say. */
+	const mine = $derived(!!now && (now.seat === lobby.me || (!!s.paper && lobby.isLead)));
 	let lines = $state(['', '', '']);
 	async function tell(e: SubmitEvent) {
 		e.preventDefault();
@@ -37,6 +38,9 @@
 	{#if now}
 		<section class="card p-4">
 			{#if mine}
+				{#if now.seat !== lobby.me}<p class="mb-1 flex items-center gap-2 text-lg">
+						<Badge seat={s.seats[now.seat]} size={24} />{s.seats[now.seat]?.name}
+					</p>{/if}
 				<h2 class="mb-1">{t('epilogue_as', { name: godName(2, now.god) })}</h2>
 				<p class="font-serif italic">{t(`god_2_${now.god}_c`)}.</p>
 				<p class="hint mt-2">{t('epilogue_rule')}</p>
