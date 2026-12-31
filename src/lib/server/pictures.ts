@@ -1,4 +1,4 @@
-import { and, count, eq } from 'drizzle-orm';
+import { and, count, eq, ne, sum } from 'drizzle-orm';
 import { find, type Game, type Ref, type SeatId } from '#lib/engine/index.ts';
 import {
 	MAP_PHOTO,
@@ -12,9 +12,12 @@ import {
 } from '#lib/shared.ts';
 import { hash } from './crypto.ts';
 import { db } from './db.ts';
+import { load, roomFor, store, sweepPictures } from './files.ts';
 import * as t from './schema.ts';
 
 const MOST = 100;
+/** Bytes of all pictures of a world together. */
+const MOST_BYTES = 15_000_000;
 /** The operator can switch pictures off for the whole site. */
 export const enabled = () => process.env.PICTURES !== 'off';
 
@@ -153,29 +156,37 @@ export function put(id: string, seat: SeatId, key: string, body: Uint8Array): st
 	if (body.length > size) return 'size';
 	const found = inspect(body);
 	if (!found || found.w > side || found.h > side) return 'file';
-	const n = db.select({ n: count() }).from(t.picture).where(eq(t.picture.lobby, id)).get()!.n;
-	if (n >= MOST && !now.list[key]) return 'full';
+	const others = db
+		.select({ n: count(), bytes: sum(t.picture.size).mapWith(Number) })
+		.from(t.picture)
+		.where(and(eq(t.picture.lobby, id), ne(t.picture.key, key)))
+		.get()!;
+	if (others.n >= MOST || (others.bytes ?? 0) + body.length > MOST_BYTES) return 'full';
+	if (!roomFor(body.length)) return 'disk';
 	const row = {
 		hash: hash(Buffer.from(body).toString('base64')).slice(0, 16),
 		mime: found.mime,
 		seat,
-		body: Buffer.from(body),
+		size: body.length,
 		at: Date.now()
 	};
+	store(row.hash, body);
 	db.insert(t.picture)
 		.values({ lobby: id, key, ...row })
 		.onConflictDoUpdate({ target: [t.picture.lobby, t.picture.key], set: row })
 		.run();
 	return null;
 }
-export const read = (id: string, key: string) =>
-	enabled()
-		? db
-				.select()
-				.from(t.picture)
-				.where(and(eq(t.picture.lobby, id), eq(t.picture.key, key)))
-				.get()
-		: undefined;
+export function read(id: string, key: string) {
+	if (!enabled()) return;
+	const row = db
+		.select()
+		.from(t.picture)
+		.where(and(eq(t.picture.lobby, id), eq(t.picture.key, key)))
+		.get();
+	const body = row && load(row.hash);
+	return body ? { ...row, body } : undefined;
+}
 export function drop(id: string, key: string) {
 	db.delete(t.picture)
 		.where(and(eq(t.picture.lobby, id), eq(t.picture.key, key)))
@@ -192,3 +203,15 @@ export function prune(id: string, s: Game) {
 	for (const { key } of db.select({ key: t.picture.key }).from(t.picture).where(eq(t.picture.lobby, id)).all())
 		if (!exists(s, key)) drop(id, key);
 }
+/** Files that no world uses any more stay as long as the backups that name them. */
+export const sweep = (now?: number) =>
+	sweepPictures(
+		new Set(
+			db
+				.selectDistinct({ hash: t.picture.hash })
+				.from(t.picture)
+				.all()
+				.map((x) => x.hash)
+		),
+		now
+	);

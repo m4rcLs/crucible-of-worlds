@@ -85,7 +85,7 @@
 			if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message ?? '');
 			image = null;
 		} catch (e: any) {
-			const known = ['off', 'full', 'file', 'size', 'rights'].includes(e.message);
+			const known = ['off', 'full', 'disk', 'file', 'size', 'rights'].includes(e.message);
 			toast(t(known ? `picture_no_${e.message}` : 'offline'), true);
 			if (whole) image = null;
 		} finally {

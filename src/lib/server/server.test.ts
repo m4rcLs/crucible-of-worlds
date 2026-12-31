@@ -1,8 +1,11 @@
-import { mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
+import Database from 'better-sqlite3';
 import { discordUser, PHOTO_SIZE, PICTURE_SIZE } from '#lib/shared.ts';
 
 const push = vi.hoisted(() => ({ send: vi.fn() }));
@@ -205,6 +208,92 @@ describe('pictures', () => {
 		app.pictures.put(id, seat, key, file);
 		run(id, seat, { do: 'forget' });
 		expect(app.pictures.read(id, key)).toBeUndefined();
+	});
+	const uploaded = () => {
+		const { id } = world();
+		const seat = turn(id);
+		const key = `race:${race(id, seat)}`;
+		app.pictures.agree(seat);
+		expect(app.pictures.put(id, seat, key, file)).toBeNull();
+		return { id, seat, key, path: join(dir, 'pictures', app.pictures.pictures(id, seat).list[key]) };
+	};
+	const DAY = 86_400_000;
+	test('are stored once, however many worlds use them, and not in the database', () => {
+		const [one, two] = [uploaded(), uploaded()];
+		expect(one.path).toBe(two.path);
+		expect(new Uint8Array(readFileSync(one.path))).toEqual(file);
+		app.pictures.drop(one.id, one.key);
+		app.pictures.sweep(Date.now() + 99 * DAY);
+		expect(app.pictures.read(two.id, two.key)?.body.length).toBe(file.length);
+	});
+	test('stay as long as a backup may need them, and then go for good', () => {
+		app.db.delete(app.schema.picture).run();
+		const { id, key, path } = uploaded();
+		const start = Date.now();
+		app.pictures.sweep(start + 20 * DAY);
+		app.pictures.drop(id, key);
+		app.pictures.sweep(start + 33 * DAY);
+		expect(existsSync(path)).toBe(true);
+		app.pictures.sweep(start + 34 * DAY);
+		expect(existsSync(path)).toBe(false);
+	});
+	test('a lost file is a missing picture, not an error', () => {
+		const { id, key, path } = uploaded();
+		rmSync(path);
+		expect(app.pictures.read(id, key)).toBeUndefined();
+	});
+	test('stop at 15 MB for each world, and when the disk is nearly full', () => {
+		const { id, seat, key } = uploaded();
+		const p = app.pictures;
+		app.db
+			.insert(app.schema.picture)
+			.values({ lobby: id, key: 'race:zz', hash: 'x', mime: 'image/webp', seat, size: 15_000_000 - file.length, at: 0 })
+			.run();
+		// Changing a picture does not count it twice.
+		expect(p.put(id, seat, key, file)).toBeNull();
+		app.db.update(app.schema.picture).set({ size: 15_000_000 }).where(eq(app.schema.picture.key, 'race:zz')).run();
+		expect(p.put(id, seat, key, file)).toBe('full');
+		p.drop(id, 'race:zz');
+		process.env.MIN_FREE_MB = '1e12';
+		expect(p.put(id, seat, key, file)).toBe('disk');
+		delete process.env.MIN_FREE_MB;
+		expect(p.put(id, seat, key, file)).toBeNull();
+	});
+	test('move out of the database of an earlier version without a loss', async () => {
+		const old = mkdtempSync(join(tmpdir(), 'crucible-old-'));
+		// The migrations as they were before pictures became files.
+		cpSync('drizzle', join(old, 'drizzle'), { recursive: true });
+		const list = join(old, 'drizzle/meta/_journal.json');
+		const journal = JSON.parse(readFileSync(list, 'utf8'));
+		journal.entries = journal.entries.slice(0, 7);
+		writeFileSync(list, JSON.stringify(journal));
+		const { migrate } = await import('drizzle-orm/better-sqlite3/migrator');
+		const { drizzle } = await import('drizzle-orm/better-sqlite3');
+		const raw = new Database(join(old, 'worlds.sqlite'));
+		migrate(drizzle(raw), { migrationsFolder: join(old, 'drizzle') });
+		raw
+			.prepare(
+				"insert into lobby (id, code, name, engine_version, created_at, last_activity) values ('w', 'ABC', 'Old', 1, 0, 0)"
+			)
+			.run();
+		const add = raw.prepare("insert into picture values ('w', ?, ?, 'image/webp', 's', ?, 5)");
+		const big = Buffer.alloc(300_000, 7);
+		add.run('race:r1', 'aaaa', Buffer.from(file));
+		add.run('race:r2', 'bbbb', big);
+		raw.close();
+		process.env.DATA_DIR = old;
+		try {
+			app = await boot();
+			expect(app.pictures.read('w', 'race:r1')).toMatchObject({ mime: 'image/webp', size: file.length, at: 5 });
+			expect(app.pictures.read('w', 'race:r2')!.body.equals(big)).toBe(true);
+			expect(app.sqlite.pragma('freelist_count', { simple: true })).toBe(0);
+			app = await boot();
+			expect(app.pictures.read('w', 'race:r2')!.body.length).toBe(big.length);
+		} finally {
+			process.env.DATA_DIR = dir;
+			app = await boot();
+			rmSync(old, { recursive: true });
+		}
 	});
 });
 
@@ -607,8 +696,10 @@ describe('secret gods', () => {
 test('a backup can be opened and holds the same worlds', async () => {
 	const { id } = world();
 	const file = await app.backup();
-	const { default: Database } = await import('better-sqlite3');
-	const copy = new Database(file, { readonly: true });
+	expect(file).toMatch(/worlds-[\d-]+\.sqlite\.gz$/);
+	const plain = gunzipSync(readFileSync(file));
+	expect(statSync(file).size).toBeLessThan(plain.length / 4);
+	const copy = new Database(plain);
 	expect(copy.pragma('integrity_check', { simple: true })).toBe('ok');
 	const count = (x: { prepare(q: string): any }) =>
 		x.prepare('select count(*) n from event where lobby = ?').get(id).n as number;
@@ -629,12 +720,18 @@ test('backups made by hand go after 14 days as well', async () => {
 	daysAgo('manual.sqlite-wal', 15);
 	daysAgo('manual-before-update.sqlite', 13);
 	daysAgo('notes.txt', 99);
+	for (let i = 1; i < 20; i++)
+		daysAgo(`worlds-${new Date(Date.now() - i * 86_400_000).toISOString().slice(0, 10)}.sqlite`, i);
 	await app.backup();
 	const left = readdirSync(join(dir, 'backups'));
 	expect(left).not.toContain('manual.sqlite');
 	expect(left).not.toContain('manual.sqlite-wal');
-	expect(left).toEqual(expect.arrayContaining(['manual-before-update.sqlite', 'notes.txt']));
-	expect(left.some((f) => f.startsWith('worlds-'))).toBe(true);
+	// What is still allowed to stay is compressed, and keeps its date.
+	expect(left).toEqual(expect.arrayContaining(['manual-before-update.sqlite.gz', 'notes.txt']));
+	const at = statSync(join(dir, 'backups', 'manual-before-update.sqlite.gz')).mtimeMs;
+	expect(Math.round((Date.now() - at) / 86_400_000)).toBe(13);
+	expect(left.filter((f) => f.startsWith('worlds-'))).toHaveLength(14);
+	expect(left.filter((f) => f.startsWith('worlds-') && !f.endsWith('.gz'))).toEqual([]);
 });
 
 describe('NPC gods', () => {

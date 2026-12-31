@@ -53,8 +53,8 @@ Players upload pictures for peoples, cities, orders and avatars (D-95). Without 
 | Who | Whoever created the thing, and the lead. The lead can also remove any picture and switch uploads off |
 | Format | JPEG, PNG or WebP. The browser crops it to a square and shrinks it to 1024 pixels before sending |
 | Hidden data | Is lost when the browser redraws the picture. The server also rejects files that still contain any, such as the place where a photo was taken |
-| Limits | 400 KB per picture, 100 pictures per world, a limit per address |
-| Storage | In the database, so that the nightly backup includes them. Deleted together with the world |
+| Limits | 400 KB per picture, 100 pictures and 15 MB per world, a limit per address (D-124) |
+| Storage | As files beside the database, each only once (D-123). No longer reachable as soon as it is removed or the world is deleted |
 | Access | Members of the world and holders of the read-only link, nobody else |
 | Notice | Shown before the first upload, see below (D-101) |
 | Reports | The existing report function also covers pictures |

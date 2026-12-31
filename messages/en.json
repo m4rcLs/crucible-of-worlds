@@ -2365,7 +2365,7 @@
 	"picture_zoom": "Enlarge",
 	"picture_unreadable": "This file cannot be read as a picture.",
 	"picture_no_off": "Pictures are switched off in this world.",
-	"picture_no_full": "This world already has 100 pictures. Remove one first.",
+	"picture_no_full": "This world already has 100 pictures or 15 MB of them. Remove one first.",
 	"picture_no_file": "This picture cannot be used. Try another file.",
 	"picture_no_size": "This picture is too large.",
 	"picture_no_rights": "Only its creator or the lead can change this picture.",
@@ -3040,5 +3040,6 @@
 	"g_companion_w": "companion world,companion worlds",
 	"task_commandOrder_artifact": "Create an artifact",
 	"task_commandAvatar_artifact": "Create an artifact",
-	"ev_device": "{name} now has a device of their own at the table."
+	"ev_device": "{name} now has a device of their own at the table.",
+	"picture_no_disk": "The server has no room for more pictures at the moment. Everything else keeps working."
 }

@@ -1,4 +1,4 @@
-import { blob, index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 export const lobby = sqliteTable(
 	'lobby',
@@ -118,7 +118,7 @@ export const chat = sqliteTable(
 	(t) => [index('chat_lobby').on(t.lobby, t.id)]
 );
 
-/** Pictures of creations. The key names the creation, such as "avatar:v3". */
+/** Pictures of creations. The key names the creation, such as "avatar:v3", and the hash the file with its content. */
 export const picture = sqliteTable(
 	'picture',
 	{
@@ -129,7 +129,7 @@ export const picture = sqliteTable(
 		hash: text('hash').notNull(),
 		mime: text('mime').notNull(),
 		seat: text('seat').notNull(),
-		body: blob('body', { mode: 'buffer' }).notNull(),
+		size: integer('size').notNull().default(0),
 		at: integer('at').notNull()
 	},
 	(t) => [primaryKey({ columns: [t.lobby, t.key] })]

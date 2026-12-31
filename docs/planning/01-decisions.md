@@ -167,6 +167,9 @@ Design: [12-next-features.md](12-next-features.md)
 | D-120 | Companion: corrections | The entry stays in the history as it was, and a later event says what is different. Readers only see the corrected entry |
 | D-121 | Companion: secret gods | The app never learns who is which god before the end of an age. It only keeps the tally sheet |
 | D-122 | Companion: photos of the map | One for each age, larger than other pictures (2,048 pixels, 1.5 MB). Every player of the world can add or change it. The same notice applies as for all pictures (D-101) |
+| D-123 | Where pictures are stored | Once, as files beside the database, instead of in every backup. A file no world uses any more stays for 14 days, so that every backup can still be restored completely |
+| D-124 | Limits for storage | 15 MB of pictures per world, besides the 100 pictures. No new pictures when less than 2 GB are free on the disk. Playing goes on |
+| D-125 | Cleaning up after an update | Only images of this game are removed. The version before stays, so that going back needs no build |
 
 Filled in by me, tell me if something is wrong: with 6 to 8 players everyone draws one god, because there are ten per age.
 An ordinary deck of playing cards replaces printed cards. The objective row always holds at least one simple objective. At most one objective per turn.

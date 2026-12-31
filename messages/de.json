@@ -2365,7 +2365,7 @@
 	"picture_zoom": "Vergrößern",
 	"picture_unreadable": "Diese Datei lässt sich nicht als Bild lesen.",
 	"picture_no_off": "Bilder sind in dieser Welt ausgeschaltet.",
-	"picture_no_full": "Diese Welt hat schon 100 Bilder. Entferne zuerst eines.",
+	"picture_no_full": "Diese Welt hat schon 100 Bilder oder 15 MB davon. Entferne zuerst eines.",
 	"picture_no_file": "Dieses Bild lässt sich nicht verwenden. Versuch es mit einer anderen Datei.",
 	"picture_no_size": "Dieses Bild ist zu groß.",
 	"picture_no_rights": "Nur wer es erschaffen hat oder die Leitung kann dieses Bild ändern.",
@@ -3040,5 +3040,6 @@
 	"g_companion_w": "Begleiterwelt,Begleiterwelten",
 	"task_commandOrder_artifact": "Artefakt erschaffen",
 	"task_commandAvatar_artifact": "Artefakt erschaffen",
-	"ev_device": "{name} hat jetzt ein eigenes Gerät am Tisch."
+	"ev_device": "{name} hat jetzt ein eigenes Gerät am Tisch.",
+	"picture_no_disk": "Der Server hat gerade keinen Platz für weitere Bilder. Alles andere funktioniert weiter."
 }

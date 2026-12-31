@@ -25,7 +25,6 @@ export const software = [
 	['Drizzle ORM', 'Apache-2.0'],
 	['better-sqlite3', 'MIT'],
 	['SQLite', 'Public Domain'],
-	['Valibot', 'MIT'],
 	['simplex-noise', 'MIT'],
 	['web-push', 'MPL-2.0'],
 	['uqr', 'MIT']
@@ -95,7 +94,7 @@ export const privacy: Both = {
 			text: [
 				[
 					'Worlds without any activity are deleted after 12 months, with a notice 30 days before. Worlds that never started are deleted after 30 days.',
-					'Backups are kept for 14 days. Deleted data disappears from them after that time.',
+					'Backups are kept for 14 days. Deleted data disappears from them after that time. A picture that was removed can no longer be opened by anyone, and its file is deleted after the same time.',
 					'Reports are deleted after 12 months.'
 				],
 				'The annals are public statistics. They add up all worlds, without practice worlds and without names or texts. Of a deleted world only its share of the sums remains, such as the number of its rounds and cities. These sums say nothing about any person.'
@@ -167,7 +166,7 @@ export const privacy: Both = {
 			text: [
 				[
 					'Welten ohne jede Aktivität werden nach 12 Monaten gelöscht, mit einem Hinweis 30 Tage vorher. Nie begonnene Welten werden nach 30 Tagen gelöscht.',
-					'Sicherungen werden 14 Tage aufbewahrt. Danach sind gelöschte Daten auch dort verschwunden.',
+					'Sicherungen werden 14 Tage aufbewahrt. Danach sind gelöschte Daten auch dort verschwunden. Ein entferntes Bild kann niemand mehr öffnen, und seine Datei wird nach derselben Zeit gelöscht.',
 					'Meldungen werden nach 12 Monaten gelöscht.'
 				],
 				'Die Annalen sind eine öffentliche Statistik. Sie zählen alle Welten zusammen, ohne Übungswelten und ohne Namen oder Texte. Von einer gelöschten Welt bleibt nur ihr Anteil an den Summen, zum Beispiel die Zahl ihrer Runden und Städte. Diese Summen sagen nichts über eine Person aus.'

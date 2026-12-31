@@ -1,6 +1,6 @@
 # Operations
 
-One container behind nginx. All data is in one volume: the database, a key file and the nightly backups.
+One container behind nginx. All data is in one volume: the database, the pictures, a key file and the nightly backups.
 
 **Only ever run one instance.** Every world is processed in the memory of that instance.
 
@@ -80,25 +80,39 @@ git pull
 ```
 
 ```bash
-podman-compose -p crucible -f deploy/compose.yaml up -d --build --force-recreate
+deploy/update.sh
 ```
 
-Every update leaves the old image behind, up to 1 GB. This removes images that no container uses any more:
-
-```bash
-podman image prune
-```
+The script makes a backup named after the new version, builds, restarts and waits until the game answers. Then it removes the
+images that the build left behind, up to 1 GB. It only touches images of this game, and keeps the version before under the name
+`previous`. If the game does not answer, it stops and cleans up nothing.
 
 Changes to the database run by themselves at the start. Open browsers reconnect after a few seconds, nobody loses anything.
-Make a backup first (next section): an older version cannot read a newer database.
+
+### Going back
+
+An older version cannot read a newer database. If the update changed the database (a new file in `drizzle/`), first
+[restore](#restore) the backup the script made, up to step 2. Then:
+
+```bash
+podman tag localhost/crucible-of-worlds:previous localhost/crucible-of-worlds:latest
+```
+
+```bash
+podman-compose -p crucible -f deploy/compose.yaml up -d --force-recreate
+```
 
 ## Backup
 
-Every night after 3:00 (UTC) the app writes a consistent copy to `/data/backups` and keeps the last 14.
-Backups made by hand, whose names start with `manual`, are deleted after 14 days as well, as the privacy notice says.
-Do the same with copies on other machines.
-Copy them to another machine, together with `/data/secret.key`. Without the key, the Discord addresses in the database are
-unreadable; everything else works.
+Every night after 3:00 (UTC) the app writes a consistent, compressed copy to `/data/backups` and keeps the last 14.
+Backups made by hand, whose names start with `manual`, are compressed the next night and deleted after 14 days as well, as the
+privacy notice says. Do the same with copies on other machines.
+
+Backups do not contain the pictures. These are in `/data/pictures`, each only once. A picture that no world uses any more stays
+there for 14 days, so that every backup still finds its pictures.
+
+**Copy `/data/backups`, `/data/pictures` and `/data/secret.key` to another machine.** Everything above is on one disk and is lost
+with it. Without the key, the Discord addresses in the database are unreadable; everything else works.
 
 Backup right now:
 
@@ -112,6 +126,10 @@ Copy to the current folder:
 podman cp crucible:/data/backups ./worlds-backups
 ```
 
+```bash
+podman cp crucible:/data/pictures ./worlds-pictures
+```
+
 ## Restore
 
 1. Stop the app:
@@ -123,8 +141,11 @@ podman cp crucible:/data/backups ./worlds-backups
 2. Put the backup in place. The two extra files of the old database must go, otherwise it would mix with the backup:
 
    ```bash
-   podman run --rm -v crucible_worlds:/data localhost/crucible-of-worlds:latest sh -c "cd /data && mkdir -p old && mv worlds.sqlite* old/ && cp backups/worlds-2027-01-31.sqlite worlds.sqlite"
+   podman run --rm -v crucible_worlds:/data localhost/crucible-of-worlds:latest sh -c "cd /data && mkdir -p old && mv worlds.sqlite* old/ && gunzip -c backups/worlds-2027-01-31.sqlite.gz > worlds.sqlite"
    ```
+
+   A backup made by hand on the same day is not compressed yet. For that one, use `cp` instead of `gunzip -c` and `>`.
+   If the pictures are lost as well, copy them back to `/data/pictures`.
 
 3. Start again and look at a world. Then delete `/data/old`.
 
@@ -155,21 +176,23 @@ podman cp crucible:/data/backups ./worlds-backups
   report and the key of the picture):
 
   ```bash
-  podman exec crucible node -e "const [w,k]=process.argv.slice(1);const p=new (require('better-sqlite3'))('/data/worlds.sqlite',{readonly:true}).prepare('select body from picture where lobby=? and key=?').get(w,k);require('fs').writeFileSync('/tmp/reported',p.body)" WORLD avatar:v3
+  podman exec crucible node -e "const [w,k]=process.argv.slice(1);const p=new (require('better-sqlite3'))('/data/worlds.sqlite',{readonly:true}).prepare('select hash from picture where lobby=? and key=?').get(w,k);require('fs').copyFileSync('/data/pictures/'+p.hash,'/tmp/reported')" WORLD avatar:v3
   ```
 
   ```bash
   podman cp crucible:/tmp/reported ./reported
   ```
 
-  To remove it for good:
+  To remove it for good, also for every backup:
 
   ```bash
-  podman exec crucible node -e "const [w,k]=process.argv.slice(1);console.log(new (require('better-sqlite3'))('/data/worlds.sqlite').prepare('delete from picture where lobby=? and key=?').run(w,k).changes,'removed')" WORLD avatar:v3
+  podman exec crucible node -e "const [w,k]=process.argv.slice(1);const d=new (require('better-sqlite3'))('/data/worlds.sqlite');const p=d.prepare('select hash from picture where lobby=? and key=?').get(w,k);require('fs').rmSync('/data/pictures/'+p.hash,{force:true});console.log(d.prepare('delete from picture where hash=?').run(p.hash).changes,'removed')" WORLD avatar:v3
   ```
 
-  Open pages may show it until they are loaded again, and backups contain it for up to 14 days. `PICTURES=off` in `deploy/.env` hides all
+  This also removes it from other worlds that use the same file. Open pages may show it until they are loaded again. `PICTURES=off` in `deploy/.env` hides all
   pictures of the whole site and refuses new ones.
+- **Disk:** a line with `"msg":"disk nearly full"` in the log means that less than `MIN_FREE_MB` is free. New pictures are then refused, and
+  everything else goes on. How much a world needs: [Storage](planning/06-architecture.md#storage).
 - **Deletion:** worlds that never started go after 30 days, others after 12 months without activity, with 30 days' notice.
 - **Web server log:** nginx normally records IP addresses. Keep that log short (a week is common) and make sure the privacy
   notice matches.
@@ -183,6 +206,7 @@ podman cp crucible:/data/backups ./worlds-backups
 | `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL` | Imprint and privacy notice |
 | `HOSTING_PROVIDER` | The company the server is rented from, named in the privacy notice |
 | `PICTURES` | `off` hides all uploaded pictures and refuses new ones |
+| `MIN_FREE_MB` | Megabytes that must stay free on the disk before new pictures are refused, 2000 if not set |
 | `SOURCE_URL` | Link to the source code on the credits page |
 | `DATA_DIR` | Data folder, `/data` in the container |
 | `NPC_PACE` | Milliseconds between two deeds of an NPC god while somebody watches, 2600 if not set |

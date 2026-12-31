@@ -80,6 +80,8 @@ function watchScrolling() {
 	let next = 0;
 	const look = () => {
 		const now = performance.now();
+		// Until the fonts are there, a page can be a few pixels taller or shorter. That is not a movement.
+		if (document.fonts.status !== 'loaded') since.clear();
 		for (const e of document.querySelectorAll('html, .scroll-y, [class*="overflow-"]')) {
 			const style = getComputedStyle(e);
 			if (!ids.has(e)) ids.set(e, next++);

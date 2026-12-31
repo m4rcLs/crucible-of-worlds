@@ -205,15 +205,29 @@ VM
 │    └─ forwards to 127.0.0.1:3000
 └─ podman-compose
    └─ app        SvelteKit on Node 26, only reachable from the VM itself
-        └─ volume: /data  (SQLite file, backups)
+        └─ volume: /data  (SQLite file, pictures, backups)
 ```
 
 - **Exactly one app instance.** The lobby queues are held in memory. This is ample for many hundred parallel lobbies and keeps operations simple.
 - **nginx:** the project supplies a ready site configuration: for the event stream, buffering off and a long read timeout, HTTP/2 on, and the visitor's address passed on for the limits. The certificate is set up the way you already do it on the VM.
 - **Address:** `worlds.m4rcls.de` is set as the app's origin, so that SvelteKit's protection against foreign requests works behind the proxy.
 - **Restart:** start through systemd after a reboot. On an update the server finishes running requests, and browsers reconnect automatically.
-- **Backup:** nightly consistent copy of the database, 14 kept. A copy outside the VM is recommended and needs a destination from you.
+- **Backup:** nightly consistent and compressed copy of the database, 14 kept. Pictures lie beside it as files, named after their
+  content, and stay for as long as a backup may need them (`files.ts`). A copy outside the VM is recommended and needs a destination from you.
 - **Monitoring:** health endpoint, structured logs without tokens or chat text.
+
+### Storage
+
+Measured in December 2026 with whole worlds played by NPC gods and the pictures on the server (68 KB on average).
+
+| World | Database | Pictures | With 14 backups |
+|---|---|---|---|
+| Small: 3 players, 18 rounds, 10 pictures | 0.6 MB | 0.7 MB | about 2 MB |
+| Medium: 5 players, 24 rounds, 25 pictures | 1.2 MB | 1.7 MB | about 5 MB |
+| Large: 7 players, 30 rounds, 50 pictures | 2.2 MB | 3.4 MB | about 8 MB |
+
+Four fifths of a world are the changes stored with every event. They shrink to about a tenth in a backup.
+The image of the program takes about 275 MB, of which 259 MB are Node and Debian.
 
 ## Project structure
 
@@ -230,7 +244,7 @@ src/
   service-worker/  push messages, faster loading
 messages/          interface texts, en.json and de.json
 drizzle/           database migrations
-deploy/            container, compose file, nginx site configuration
+deploy/            container, compose file, update script, nginx site configuration
 e2e/               browser tests
 scripts/           load test
 docs/              planning and operations

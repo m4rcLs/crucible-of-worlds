@@ -1,7 +1,9 @@
 import { and, eq, isNotNull, isNull, lt } from 'drizzle-orm';
 import { backup, db } from './db.ts';
+import { free, roomFor } from './files.ts';
 import { sweepLimits } from './limit.ts';
 import * as lobbies from './lobbies.ts';
+import * as pictures from './pictures.ts';
 import { wake } from './npc.ts';
 import { deliver, postDiscord, publicOrigin } from './notify.ts';
 import { unseal } from './crypto.ts';
@@ -75,7 +77,12 @@ async function hourly() {
 		lastBackup = day;
 		await retention();
 		await backup();
+		pictures.sweep();
 		console.log(JSON.stringify({ at: now.toISOString(), msg: 'backup written' }));
+		if (!roomFor(0))
+			console.error(
+				JSON.stringify({ at: now.toISOString(), msg: 'disk nearly full', freeMb: Math.round(free() / 1e6) })
+			);
 	}
 }
 
